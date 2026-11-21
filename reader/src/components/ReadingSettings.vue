@@ -88,12 +88,12 @@ defineEmits(['close', 'change', 'reset'])
 }
 
 .settings-sheet {
-  background: var(--bg-primary, #fff);
-  color: var(--text-primary, #1d1d1f);
+  background: var(--paper, #fbf7ec);
+  color: var(--paper-ink, #1e2a22);
   width: 100%;
   max-width: 460px;
-  border-radius: 16px 16px 0 0;
-  border: 1px solid var(--border-color, #d2d2d7);
+  border-radius: 12px 12px 0 0;
+  border: 1px solid var(--paper-line, #d8d2c4);
   border-bottom: none;
   box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.25);
   padding: 14px 16px calc(16px + env(safe-area-inset-bottom));
@@ -101,7 +101,7 @@ defineEmits(['close', 'change', 'reset'])
 
 @media (min-width: 520px) {
   .settings-overlay { align-items: center; }
-  .settings-sheet { border-radius: 16px; border-bottom: 1px solid var(--border-color, #d2d2d7); }
+  .settings-sheet { border-radius: 12px; border-bottom: 1px solid var(--paper-line, #d8d2c4); }
 }
 
 .sheet-header {
@@ -116,9 +116,14 @@ defineEmits(['close', 'change', 'reset'])
 .sheet-close {
   background: none;
   border: none;
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-size: 16px;
   cursor: pointer;
-  color: var(--text-secondary, #6e6e73);
+  color: var(--paper-muted, #5f6f63);
 }
 
 .setting-row {
@@ -126,13 +131,13 @@ defineEmits(['close', 'change', 'reset'])
   align-items: center;
   gap: 12px;
   padding: 9px 0;
-  border-top: 1px solid var(--border-color, #d2d2d7);
+  border-top: 1px solid var(--paper-line, #d8d2c4);
 }
 
 .setting-label {
   flex: 0 0 40px;
-  font-size: 12.5px;
-  color: var(--text-secondary, #6e6e73);
+  font-size: 12px;
+  color: var(--paper-muted, #5f6f63);
 }
 
 .seg {
@@ -143,20 +148,21 @@ defineEmits(['close', 'change', 'reset'])
 }
 
 .seg-btn {
-  border: 1px solid var(--border-color, #d2d2d7);
+  border: 1px solid var(--paper-line, #d8d2c4);
   background: transparent;
-  color: var(--text-primary, #1d1d1f);
-  border-radius: 8px;
-  padding: 5px 12px;
+  color: var(--paper-ink, #1e2a22);
+  border-radius: 3px;
+  min-height: 44px;
+  padding: 0 12px;
   font-size: 13px;
   cursor: pointer;
   min-width: 46px;
 }
 
 .seg-btn.on {
-  background: var(--accent-color, #1a73e8);
-  border-color: var(--accent-color, #1a73e8);
-  color: #fff;
+  background: var(--pine, #2f5d46);
+  border-color: var(--pine, #2f5d46);
+  color: var(--paper, #fbf7ec);
   font-weight: 600;
 }
 
@@ -169,17 +175,18 @@ defineEmits(['close', 'change', 'reset'])
 }
 
 .reset-btn {
-  border: 1px solid var(--border-color, #d2d2d7);
+  border: 1px solid var(--paper-line, #d8d2c4);
   background: transparent;
-  color: var(--text-primary, #1d1d1f);
-  border-radius: 8px;
-  padding: 5px 12px;
+  color: var(--paper-ink, #1e2a22);
+  border-radius: 3px;
+  min-height: 44px;
+  padding: 0 12px;
   font-size: 13px;
   cursor: pointer;
 }
 
 .sheet-note {
-  color: var(--text-secondary, #6e6e73);
-  font-size: 11.5px;
+  color: var(--paper-muted, #5f6f63);
+  font-size: 12px;
 }
 </style>
