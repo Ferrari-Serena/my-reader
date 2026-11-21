@@ -519,7 +519,7 @@ function forgetPending() {
   align-items: center;
   gap: 8px;
   margin: 8px 0 0;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted, #666);
 }
 .sync-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -529,7 +529,7 @@ function forgetPending() {
   justify-content: space-between;
   align-items: baseline;
   margin: 16px 0 6px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted, #666);
 }
 .sec b { font-size: 12px; color: var(--ink, #000); font-weight: 600; }
@@ -546,7 +546,7 @@ function forgetPending() {
   justify-content: space-between;
   align-items: baseline;
   gap: 10px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text, #333);
 }
 .krow b { font-size: 12px; color: var(--ink, #000); font-weight: 600; }
@@ -574,7 +574,7 @@ function forgetPending() {
 }
 .task:last-of-type { border-bottom: 0; padding-bottom: 0; }
 .task-main { min-width: 0; }
-.task .tl { font-size: 11px; color: var(--ink, #000); }
+.task .tl { font-size: 12px; color: var(--ink, #000); }
 .task .ts { margin-top: 1px; font-size: 12px; color: var(--muted, #666); }
 .task .tr { flex: 0 0 auto; font-size: 12px; color: var(--text, #333); text-align: right; white-space: nowrap; }
 .task .tr.bad { color: var(--danger, #b3261e); font-weight: 600; }
@@ -591,8 +591,8 @@ function forgetPending() {
 .retry .rd { font-size: 12px; color: var(--text, #333); line-height: 1.6; }
 .rbtn {
   flex: 0 0 auto;
-  min-height: 32px;
-  padding: 4px 10px;
+  min-height: 44px;
+  padding: 0 10px;
   border: 1px solid var(--text, #333);
   background: var(--bg, #fff);
   color: var(--text, #333);
@@ -617,7 +617,7 @@ function forgetPending() {
   border: 0;
   background: none;
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text, #333);
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -627,7 +627,7 @@ function forgetPending() {
 
 .login-prompt .btn { margin-top: 10px; }
 
-.label { display: block; margin: 10px 0 4px; font-size: 11px; color: var(--ink, #000); font-weight: 600; }
+.label { display: block; margin: 10px 0 4px; font-size: 12px; color: var(--ink, #000); font-weight: 600; }
 .input {
   width: 100%;
   box-sizing: border-box;
@@ -639,7 +639,7 @@ function forgetPending() {
   color: var(--text, #333);
   background: var(--bg, #fff);
 }
-.error { margin: 8px 0 0; font-size: 11px; color: var(--danger, #b3261e); font-weight: 600; }
+.error { margin: 8px 0 0; font-size: 12px; color: var(--danger, #b3261e); font-weight: 600; }
 
 .btn {
   display: flex;
@@ -671,7 +671,7 @@ function forgetPending() {
 .confirm-text { margin: 0 0 8px; font-size: 12px; color: var(--ink, #000); line-height: 1.6; }
 .actions { display: flex; gap: 8px; }
 .actions .btn { margin-top: 0; }
-.switch { margin: 10px 0 0; font-size: 11px; color: var(--muted, #666); }
+.switch { margin: 10px 0 0; font-size: 12px; color: var(--muted, #666); }
 .lnk { color: var(--text, #333); text-decoration: underline; }
 .lnk:hover { text-decoration: underline; }
 </style>
