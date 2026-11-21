@@ -137,25 +137,29 @@ function selectChapter(index) {
 }
 
 .nav-btn {
-  padding: 8px 16px;
-  background: var(--bg-secondary, #f5f5f5);
-  border: 1px solid var(--border-color, #d2d2d7);
-  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  background: var(--paper, #fbf7ec);
+  border: 1px solid var(--paper-line, #d8d2c4);
+  border-radius: 3px;
   font-size: 14px;
-  color: var(--text-primary, #1d1d1f);
+  color: var(--paper-ink, #1e2a22);
   cursor: pointer;
-  transition: opacity 0.2s;
+  transition: background 0.2s, color 0.2s;
 }
 
 .nav-btn:disabled {
-  opacity: 0.3;
+  opacity: 0.45;
   cursor: default;
 }
 
 .nav-btn:not(:disabled):hover {
-  background: var(--accent-color, #1a73e8);
-  color: white;
-  border-color: var(--accent-color, #1a73e8);
+  background: var(--pine, #2f5d46);
+  color: var(--paper, #fbf7ec);
+  border-color: var(--pine, #2f5d46);
 }
 
 .toc-btn {
@@ -173,7 +177,7 @@ function selectChapter(index) {
   flex: 1;
   text-align: center;
   font-size: 13px;
-  color: var(--text-secondary, #6e6e73);
+  color: var(--paper-muted, #5f6f63);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -181,20 +185,20 @@ function selectChapter(index) {
 
 .aa-btn {
   flex: 0 0 auto;
-  padding: 4px 10px;
+  padding: 0 10px;
   font-weight: 700;
   line-height: 1;
 }
 
 .notes-btn {
   flex: 0 0 auto;
-  padding: 4px 10px;
-  font-size: 12.5px;
+  padding: 0 10px;
+  font-size: 12px;
   line-height: 1;
 }
 
 .notes-count {
-  color: var(--text-secondary, #6e6e73);
+  color: var(--paper-muted, #5f6f63);
   margin-left: 2px;
 }
 
@@ -209,8 +213,11 @@ function selectChapter(index) {
 }
 
 .toc-dropdown {
-  background: var(--bg-primary, #fff);
-  border-radius: 16px 16px 0 0;
+  background: var(--paper, #fbf7ec);
+  color: var(--paper-ink, #1e2a22);
+  border: 1px solid var(--paper-line, #d8d2c4);
+  border-bottom: none;
+  border-radius: 12px 12px 0 0;
   max-height: 70vh;
   width: 100%;
   max-width: 500px;
@@ -223,17 +230,23 @@ function selectChapter(index) {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 16px;
-  border-bottom: 1px solid var(--border-color, #d2d2d7);
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--paper-line, #d8d2c4);
   font-weight: 600;
 }
 
 .toc-close {
   background: none;
   border: none;
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-size: 18px;
   cursor: pointer;
-  color: var(--text-secondary, #6e6e73);
+  color: var(--paper-muted, #5f6f63);
+  padding: 0;
 }
 
 .toc-list {
@@ -246,22 +259,23 @@ function selectChapter(index) {
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 12px 16px;
+  min-height: 44px;
+  padding: 8px 16px;
   background: none;
   border: none;
   cursor: pointer;
-  font-size: 15px;
-  color: var(--text-primary, #1d1d1f);
+  font-size: 14px;
+  color: var(--paper-ink, #1e2a22);
   text-align: left;
   transition: background 0.15s;
 }
 
 .toc-item:hover {
-  background: var(--bg-secondary, #f5f5f7);
+  background: var(--paper-surface, #f1ede2);
 }
 
 .toc-item.active {
-  background: var(--highlight-bg, #fff8e1);
+  background: var(--paper-highlight, #e8e2cf);
   font-weight: 600;
 }
 
@@ -269,7 +283,7 @@ function selectChapter(index) {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: var(--bg-secondary, #f5f5f7);
+  background: var(--paper-surface, #f1ede2);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -285,15 +299,16 @@ function selectChapter(index) {
 }
 
 .toc-check {
-  color: var(--accent-color, #1a73e8);
-  font-size: 10px;
+  color: var(--pine, #2f5d46);
+  font-size: 12px;
 }
 
 .toc-noaudio {
   flex-shrink: 0;
-  font-size: 11px;
-  color: var(--text-secondary, #6e6e73);
-  background: var(--bg-secondary, #f5f5f7);
+  font-size: 12px;
+  color: var(--paper-muted, #5f6f63);
+  background: var(--paper-surface, #f1ede2);
+  border: 1px solid var(--paper-line, #d8d2c4);
   border-radius: 999px;
   padding: 2px 8px;
   white-space: nowrap;
