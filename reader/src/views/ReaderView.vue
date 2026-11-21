@@ -2055,7 +2055,7 @@ onBeforeUnmount(() => {
 /* ---- 划线笔记（第 9 步）---- */
 
 .paragraph.flash-para {
-  background: rgba(26, 115, 232, 0.14);
+  background: rgba(47, 93, 70, 0.14);
   transition: background 0.25s;
 }
 
