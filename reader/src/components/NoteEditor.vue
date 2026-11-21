@@ -76,12 +76,12 @@ function save() { emit('save', { text: draftText.value, color: draftColor.value 
 }
 
 .note-editor {
-  background: var(--bg-primary, #fff);
-  color: var(--text-primary, #1d1d1f);
+  background: var(--paper, #fbf7ec);
+  color: var(--paper-ink, #1e2a22);
   width: 100%;
   max-width: 460px;
-  border-radius: 16px 16px 0 0;
-  border: 1px solid var(--border-color, #d2d2d7);
+  border-radius: 12px 12px 0 0;
+  border: 1px solid var(--paper-line, #d8d2c4);
   border-bottom: none;
   box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.25);
   padding: 14px 16px calc(16px + env(safe-area-inset-bottom));
@@ -89,7 +89,7 @@ function save() { emit('save', { text: draftText.value, color: draftColor.value 
 
 @media (min-width: 520px) {
   .note-editor-overlay { align-items: center; }
-  .note-editor { border-radius: 16px; border-bottom: 1px solid var(--border-color, #d2d2d7); }
+  .note-editor { border-radius: 12px; border-bottom: 1px solid var(--paper-line, #d8d2c4); }
 }
 
 .ne-head {
@@ -103,17 +103,23 @@ function save() { emit('save', { text: draftText.value, color: draftColor.value 
 .ne-close {
   background: none;
   border: none;
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-size: 16px;
   cursor: pointer;
-  color: var(--text-secondary, #6e6e73);
+  color: var(--paper-muted, #5f6f63);
+  padding: 0;
 }
 
 .ne-quote {
-  background: var(--bg-secondary, #f5f5f7);
-  border-left: 3px solid var(--accent-color, #1a73e8);
-  border-radius: 6px;
+  background: var(--paper-surface, #f1ede2);
+  border-left: 3px solid var(--pine, #2f5d46);
+  border-radius: 3px;
   padding: 8px 10px;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.6;
   margin: 6px 0 2px;
 }
@@ -127,8 +133,8 @@ function save() { emit('save', { text: draftText.value, color: draftColor.value 
 
 .ne-label {
   flex: 0 0 40px;
-  font-size: 12.5px;
-  color: var(--text-secondary, #6e6e73);
+  font-size: 12px;
+  color: var(--paper-muted, #5f6f63);
 }
 
 .ne-colors { display: flex; gap: 8px; }
@@ -142,7 +148,7 @@ function save() { emit('save', { text: draftText.value, color: draftColor.value 
   padding: 0;
 }
 
-.ne-color.on { outline: 2px solid var(--accent-color, #1a73e8); outline-offset: 1px; }
+.ne-color.on { outline: 2px solid var(--pine, #2f5d46); outline-offset: 1px; }
 
 .ne-color.c-yellow { background: #f6d365; }
 .ne-color.c-green { background: #8fd19e; }
@@ -152,12 +158,13 @@ function save() { emit('save', { text: draftText.value, color: draftColor.value 
 .ne-text {
   width: 100%;
   box-sizing: border-box;
-  border: 1px solid var(--border-color, #d2d2d7);
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text-primary, #1d1d1f);
-  padding: 8px 10px;
-  font-size: 13.5px;
+  min-height: 44px;
+  border: 1px solid var(--paper-line, #d8d2c4);
+  border-radius: 3px;
+  background: var(--paper, #fbf7ec);
+  color: var(--paper-ink, #1e2a22);
+  padding: 10px 12px;
+  font-size: 14px;
   font-family: inherit;
 }
 
@@ -170,23 +177,27 @@ function save() { emit('save', { text: draftText.value, color: draftColor.value 
 }
 
 .ne-btn {
-  border: 1px solid var(--border-color, #d2d2d7);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border: 1px solid var(--paper-line, #d8d2c4);
   background: transparent;
-  color: var(--text-primary, #1d1d1f);
-  border-radius: 8px;
-  padding: 6px 14px;
+  color: var(--paper-ink, #1e2a22);
+  border-radius: 3px;
+  padding: 0 14px;
   font-size: 13px;
   cursor: pointer;
 }
 
 .ne-btn.primary {
-  background: var(--accent-color, #1a73e8);
-  border-color: var(--accent-color, #1a73e8);
-  color: #fff;
+  background: var(--pine, #2f5d46);
+  border-color: var(--pine, #2f5d46);
+  color: var(--paper, #fbf7ec);
 }
 
 .ne-status {
-  color: var(--text-secondary, #6e6e73);
-  font-size: 11.5px;
+  color: var(--paper-muted, #5f6f63);
+  font-size: 12px;
 }
 </style>
