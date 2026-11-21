@@ -15,7 +15,12 @@
     <div v-if="loading" class="shelf-loading">加载中…</div>
 
     <div v-else-if="isEmpty" class="empty-state">
-      <div class="empty-icon">📚</div>
+      <div class="empty-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+        </svg>
+      </div>
       <h2>书架还是空的</h2>
       <p>把老师发的书、自己买的书放进来</p>
       <router-link to="/import" class="empty-import">＋ 导入第一本书</router-link>
@@ -422,6 +427,8 @@ onMounted(refresh)
   max-width: 720px;
   margin: 0 auto;
   padding: 14px 14px 16px;
+  color: var(--text, #333);
+  font-size: 14px;
 }
 
 .shelf-actions {
@@ -439,20 +446,21 @@ onMounted(refresh)
   padding: 0;
   min-height: 44px;
   font-size: 12px;
-  color: #333;
+  color: var(--text, #333);
   background: none;
+  cursor: pointer;
 }
 
 .add-book:hover {
-  color: #333;
+  color: var(--ink, #000);
 }
 
 .shelf-note {
   margin: 0 0 12px;
   padding: 8px 12px;
-  border-radius: 8px;
-  background: var(--bg-secondary, #f5f5f5);
-  color: var(--text-secondary, #6e6e73);
+  border-radius: 3px;
+  background: var(--surface, #f5f5f5);
+  color: var(--muted, #666);
   font-size: 13px;
 }
 
@@ -461,12 +469,12 @@ onMounted(refresh)
   position: relative;
   margin: 0 0 12px;
   padding: 10px 12px;
-  border: 1px solid var(--border-color, #e5e5e5);
-  border-left: 3px solid var(--accent-color, #1a73e8);
-  border-radius: 8px;
-  background: var(--bg-secondary, #f5f5f5);
-  color: var(--text-secondary, #6e6e73);
-  font-size: 12.5px;
+  border: 1px solid var(--line, #e5e5e5);
+  border-left: 3px solid var(--ink, #000);
+  border-radius: 3px;
+  background: var(--surface, #f5f5f5);
+  color: var(--muted, #666);
+  font-size: 12px;
   line-height: 1.6;
 }
 
@@ -483,31 +491,36 @@ onMounted(refresh)
   padding: 2px 4px;
   font: inherit;
   font-size: 12px;
-  color: var(--accent-color, #1a73e8);
+  color: var(--ink, #000);
   cursor: pointer;
 }
 
 .shelf-loading {
   padding: 48px 0;
   text-align: center;
-  color: var(--text-secondary, #6e6e73);
+  color: var(--muted, #666);
   font-size: 14px;
 }
 
 .empty-state {
   text-align: center;
   padding: 64px 16px;
-  color: var(--text-secondary, #6e6e73);
+  color: var(--muted, #666);
 }
 
 .empty-icon {
-  font-size: 48px;
-  margin-bottom: 12px;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 12px;
+  color: var(--muted, #666);
 }
+
+.empty-icon svg { display: block; width: 100%; height: 100%; }
 
 .empty-state h2 {
   margin: 0 0 8px;
-  color: var(--text-primary, #1d1d1f);
+  font-size: 20px;
+  color: var(--ink, #000);
 }
 
 /* 两个平级的切换标签（原来这里是 1fr/1fr 两栏网格）：按钮同一套样式、同一行，
@@ -516,7 +529,7 @@ onMounted(refresh)
   display: flex;
   gap: 8px;
   margin-bottom: 16px;
-  border-bottom: 1px solid var(--border-color, #e5e5e5);
+  border-bottom: 1px solid var(--line, #e5e5e5);
 }
 
 .shelf-tab {
@@ -527,21 +540,21 @@ onMounted(refresh)
   margin-bottom: -1px;
   border: 1px solid transparent;
   border-bottom: 2px solid transparent;
-  border-radius: 8px 8px 0 0;
+  border-radius: 3px 3px 0 0;
   background: transparent;
   font: inherit;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
-  color: var(--text-secondary, #6e6e73);
+  color: var(--muted, #666);
   cursor: pointer;
 }
 
-.shelf-tab:hover { color: var(--text-primary, #1d1d1f); }
+.shelf-tab:hover { color: var(--text, #333); }
 
 .shelf-tab.active {
-  color: var(--accent-color);
-  border-bottom-color: var(--accent-color);
-  background: var(--bg-secondary, #f5f5f5);
+  color: var(--ink, #000);
+  border-bottom-color: var(--ink, #000);
+  background: var(--surface, #f5f5f5);
 }
 
 .shelf-pane { min-height: 1px; }
@@ -553,15 +566,15 @@ onMounted(refresh)
   font-size: 16px;
   font-weight: 600;
   margin: 0 0 12px;
-  color: var(--text-primary, #1d1d1f);
-  border-bottom: 1px solid var(--border-color, #e5e5e5);
+  color: var(--text, #333);
+  border-bottom: 1px solid var(--line, #e5e5e5);
   padding-bottom: 8px;
 }
 
 .shelf-count {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 400;
-  color: var(--text-secondary, #6e6e73);
+  color: var(--muted, #666);
 }
 
 .category-filters {
@@ -572,18 +585,18 @@ onMounted(refresh)
 }
 
 .chip {
-  border: 1px solid var(--border-color, #e5e5e5);
+  border: 1px solid var(--line, #e5e5e5);
   border-radius: 999px;
   padding: 4px 10px;
   font-size: 12px;
-  background: var(--bg-secondary, #f5f5f5);
-  color: var(--text-secondary, #6e6e73);
+  background: var(--surface, #f5f5f5);
+  color: var(--muted, #666);
   cursor: pointer;
 }
 
 .chip.active {
-  border-color: var(--accent-color);
-  color: var(--accent-color);
+  border-color: var(--ink, #000);
+  color: var(--ink, #000);
 }
 
 .category-group + .category-group {
@@ -591,11 +604,9 @@ onMounted(refresh)
 }
 
 .category-title {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-secondary, #6e6e73);
+  color: var(--muted, #666);
   margin: 0 0 8px;
 }
 
@@ -608,7 +619,7 @@ onMounted(refresh)
 .missing-column {
   margin-top: 28px;
   padding-top: 4px;
-  border-top: 1px solid var(--border-color, #e5e5e5);
+  border-top: 1px solid var(--line, #e5e5e5);
 }
 
 .missing-row {
@@ -618,42 +629,37 @@ onMounted(refresh)
   flex-wrap: wrap;
   padding: 10px 12px;
   margin-bottom: 8px;
-  border: 1px solid var(--border-color, #e5e5e5);
-  border-left: 3px solid #c9821f;
-  border-radius: 8px;
-  background: var(--bg-secondary, #f5f5f5);
-  color: var(--text-primary, #1d1d1f);
+  border: 1px solid var(--line, #e5e5e5);
+  border-left: 3px solid var(--warning, #8a5a00);
+  border-radius: 3px;
+  background: var(--surface, #f5f5f5);
+  color: var(--text, #333);
   text-decoration: none;
 }
 
 .missing-row:hover {
-  border-color: var(--accent-color);
+  border-color: var(--ink, #000);
 }
 
 .missing-row-title { font-size: 14px; font-weight: 600; }
-.missing-row-meta { font-size: 12.5px; color: var(--text-secondary, #6e6e73); }
-.missing-row-go { margin-left: auto; font-size: 12.5px; color: var(--accent-color); }
+.missing-row-meta { font-size: 12px; color: var(--muted, #666); }
+.missing-row-go { margin-left: auto; font-size: 12px; color: var(--ink, #000); }
 
 /* 同一个位置有时是「查看」链接、有时是「下载」按钮（账号里有正文）——按钮要清掉默认外观 */
 .missing-row-go.as-button {
-  border: 1px solid var(--border-color, #e5e5e5);
-  border-radius: 8px;
-  background: var(--bg-primary, #fff);
+  border: 1px solid var(--line, #e5e5e5);
+  border-radius: 3px;
+  background: var(--bg, #fff);
   padding: 4px 10px;
   font: inherit;
-  font-size: 12.5px;
-  color: var(--accent-color);
+  font-size: 12px;
+  color: var(--ink, #000);
   cursor: pointer;
 }
 
 .missing-row-go.as-button:disabled { opacity: 0.6; cursor: default; }
 .empty-state {
   padding-top: 88px;
-}
-
-.empty-state h2 {
-  font-size: 16px;
-  color: #000;
 }
 
 .empty-import {
@@ -663,8 +669,8 @@ onMounted(refresh)
   min-height: 44px;
   line-height: 44px;
   border-radius: 3px;
-  background: #000;
-  color: #fff;
+  background: var(--ink, #000);
+  color: var(--bg, #fff);
   font-size: 12px;
   text-decoration: none;
 }
@@ -676,11 +682,11 @@ onMounted(refresh)
   margin: 14px auto 0;
   font-size: 12px;
   line-height: 1.6;
-  color: var(--text-secondary, #6e6e73);
+  color: var(--muted, #666);
 }
 /* UI-01 我的书：段头 + 单列列表 */
-.shelf-sec { display: flex; align-items: center; justify-content: space-between; margin: 10px 0 8px; font-size: 12px; color: var(--text-secondary, #6e6e73); }
-.shelf-sec-title { font-weight: 600; color: var(--text-primary, #1d1d1f); }
-.shelf-sec-link { border: none; background: none; padding: 2px 0; font: inherit; color: var(--accent-color, #1a73e8); cursor: pointer; }
+.shelf-sec { display: flex; align-items: center; justify-content: space-between; margin: 10px 0 8px; font-size: 12px; color: var(--muted, #666); }
+.shelf-sec-title { font-weight: 600; color: var(--text, #333); }
+.shelf-sec-link { border: none; background: none; padding: 2px 0; font: inherit; color: var(--ink, #000); cursor: pointer; }
 .my-books-list { display: flex; flex-direction: column; gap: 8px; }
 </style>
