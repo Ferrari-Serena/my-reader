@@ -86,12 +86,12 @@
           :class="['chip', { active: filter === f.value }]"
           @click="filter = f.value"
         >{{ f.label }}</button>
-        <select v-if="chapterOptions.length" v-model="chapterFilter" class="chapter-select">
+        <select v-if="chapterOptions.length" v-model="chapterFilter" class="chapter-select" aria-label="按章节筛选">
           <option value="">全部章节</option>
           <option v-for="ch in chapterOptions" :key="ch" :value="ch">{{ ch }}</option>
         </select>
       </div>
-      <select v-model="sortBy" class="sort-select">
+      <select v-model="sortBy" class="sort-select" aria-label="排序方式">
         <option value="recent">最近添加</option>
         <option value="alpha">A – Z</option>
         <option value="chapter">按章节排序</option>
