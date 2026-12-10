@@ -624,7 +624,7 @@ function forgetPending() {
   cursor: pointer;
 }
 .lnk:disabled { opacity: 0.55; cursor: default; }
-.lnk-tap { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; }
+.lnk-tap { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; padding: 0 8px; }
 
 .login-prompt .btn { margin-top: 10px; }
 

@@ -260,6 +260,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 8px;
   padding: 14px 0 6px;
+  min-height: 44px;
   font-size: 12px;
   color: var(--text, #333);
 }
