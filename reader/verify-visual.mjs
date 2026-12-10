@@ -88,6 +88,7 @@ async function capture(browser, r, vp, scheme) {
   await ctx.addInitScript(() => { try { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('mr-auth-seen', '1'); } catch (e) {} try { const F = 1704067200000; Date.now = () => F; } catch (e) {} });
   const page = await ctx.newPage();
   if (AUTH) { await page.route('**/api/auth/me', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ user: { id: 'u-dev', email: 'dev@example.test', emailVerified: true }, csrf: 'dev-csrf' }) })); }
+  if (AUTH && r.key === 'feedback') { await page.route('**/api/feedback/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ signedIn: true, items: [] }) })); }
   try {
     if (AUTH && r.key === 'reader') {
       await page.goto(BASE + '/', { waitUntil: 'load', timeout: 15000 }).catch(() => {});
@@ -100,12 +101,13 @@ async function capture(browser, r, vp, scheme) {
     }
     await page.goto(BASE + '/#' + r.path, { waitUntil: 'networkidle', timeout: 15000 }).catch(() => page.goto(BASE + '/#' + r.path, { waitUntil: 'load', timeout: 15000 }));
     await settle(page);
+    if (r.key === 'feedback') { await page.waitForFunction(() => !/加载中/.test(document.body.innerText), { timeout: 5000 }).catch(() => {}); await page.waitForTimeout(200); }
     const finalUrl = page.url();
     const buf = await page.screenshot({ fullPage: true, animations: 'disabled' });
     const { default: AxeBuilder } = await import('@axe-core/playwright');
     const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
     const contrast = res.violations.filter((v) => v.id === 'color-contrast');
-    const axe = { violations: res.violations.length, colorContrast: contrast.length, ids: res.violations.map((v) => v.id) };
+    const axe = { violations: res.violations.length, colorContrast: contrast.length, ids: res.violations.map((v) => v.id), contrastNodes: contrast.flatMap((v) => v.nodes.map((n) => ({ target: n.target, html: (n.html || '').slice(0, 120), data: [...(n.any || []), ...(n.all || [])].map((x) => x.data) }))) };
     const touch = await page.evaluate(() => {
       const sel = 'button,[role="button"],input:not([type="hidden"]),select,textarea,[role="tab"],a'; const fails = [];
       for (const el of Array.from(document.querySelectorAll(sel))) {
@@ -134,8 +136,9 @@ async function compareMode() {
 async function main() {
   const viteBin = path.join(HERE, 'node_modules', 'vite', 'bin', 'vite.js');
   const srv = spawn(process.execPath, [viteBin, '--port', String(PORT), '--strictPort', '--host', '127.0.0.1'], { cwd: HERE, stdio: 'ignore' });
-  const combos = [];
+  let combos = [];
   for (const r of ROUTE_SET) for (const vp of VIEWPORTS) for (const scheme of SCHEMES) combos.push({ r, vp, scheme });
+  if (process.env.VV_ONLY) { const f = String(process.env.VV_ONLY); combos = combos.filter((c) => `${c.r.key}-${c.vp.width}x${c.vp.height}-${c.scheme}`.includes(f)); }
   const perCombo = [];
   let allOk = true;
   try {
