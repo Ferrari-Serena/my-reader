@@ -15,14 +15,14 @@
           <template v-else>登录后可跨设备同步生词、笔记和进度</template>
         </div>
       </div>
-      <button v-if="auth.user.value" class="lnk" type="button" @click="confirmingOut = true">退出</button>
+      <button v-if="auth.user.value" class="lnk lnk-tap" type="button" @click="confirmingOut = true">退出</button>
       <router-link v-else class="lnk" to="/register">登录 / 注册</router-link>
     </section>
 
     <!-- 同步（原有功能，压成一行；不与线框的四块抢位） -->
     <div v-if="auth.user.value" class="sync-line">
       <span class="sync-text">{{ syncText }}</span>
-      <button class="lnk" type="button" :disabled="syncing" @click="sync.syncNow()">
+      <button class="lnk lnk-tap" type="button" :disabled="syncing" @click="sync.syncNow()">
         {{ syncing ? '同步中…' : '立即同步' }}
       </button>
     </div>
@@ -32,7 +32,7 @@
       <!-- 额度 -->
       <div class="sec">
         <b>额度</b>
-        <router-link class="lnk" :to="genLink">去生成音频</router-link>
+        <router-link class="lnk lnk-tap" :to="genLink">去生成音频</router-link>
       </div>
       <div class="blk">
         <template v-if="quota.known">
@@ -105,7 +105,7 @@
       <div class="blk">
         <div class="krow">
           <span>笔记与卡片</span>
-          <button class="lnk" type="button" :disabled="exportEmpty || exporting" @click="doExport">
+          <button class="lnk lnk-tap" type="button" :disabled="exportEmpty || exporting" @click="doExport">
             {{ exporting ? '导出中…' : '导出 JSON' }}
           </button>
         </div>
@@ -172,7 +172,7 @@
       <router-link to="/feedback">发送反馈</router-link>
       <template v-if="auth.user.value">
         <span>·</span>
-        <button class="lnk" type="button" @click="openDelete">删除账号</button>
+        <button class="lnk lnk-tap" type="button" @click="openDelete">删除账号</button>
       </template>
     </div>
 
@@ -624,6 +624,7 @@ function forgetPending() {
   cursor: pointer;
 }
 .lnk:disabled { opacity: 0.55; cursor: default; }
+.lnk-tap { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; }
 
 .login-prompt .btn { margin-top: 10px; }
 
