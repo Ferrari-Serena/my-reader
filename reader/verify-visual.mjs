@@ -1,21 +1,17 @@
 #!/usr/bin/env node
 /**
- * verify-visual.mjs — UI-41 M1b-1
+ * verify-visual.mjs — UI-41 M1b-2a（全部路由默认态 × 3 视口 × 明暗）
  *
- * 单路由 / 单视口 / light 的视觉回归基线（确定性 + 像素差判定）：
- *   - 起 vite dev（hash 路由, SPA）；
- *   - playwright 系统 Chrome（channel:'chrome', 免下浏览器）390x844 / dsr1 / light；
- *   - 确定性：emulateMedia(light, reducedMotion) + 清/播种 storage + 固定 Date.now +
- *     goto networkidle + document.fonts.ready + 冻结 animation/transition/caret/滚动条 +
- *     内容长度稳定轮询 + 双 rAF；
- *   - pngjs/pixelmatch 像素差 ≤0.1% 判过；失败落 diff 图；
- *   - axe WCAG A/AA 单列 color-contrast；按钮/输入/tabbar 44x44（内联文本链接豁免）。
+ * 复用 M1b-1 的确定性管线（networkidle + fonts.ready + 冻结 animation/transition +
+ * 内容稳定轮询 + 固定 Date.now + 清/播种 storage + 固定 viewport/dsr）。pngjs/pixelmatch ≤0.1%。
  *
  * 用法：
- *   node reader/verify-visual.mjs --update [VV_SAVE=b1]  # 写基线（可另存一份 .b1.png）
- *   node reader/verify-visual.mjs --check                # 与基线像素差≤0.1% + axe + 44px → exit0
- *   node reader/verify-visual.mjs --compare A.png B.png  # 两图为 ≤0.1%
- * 环境：VV_ROUTE(/legal) VV_PORT(5199) VV_CHANNEL(chrome)
+ *   node reader/verify-visual.mjs --update                 # 默认单路由 /legal
+ *   node reader/verify-visual.mjs --check
+ *   node reader/verify-visual.mjs --all --update           # 全路由 × {390x844,360x800,1280x800} × {light,dark}
+ *   node reader/verify-visual.mjs --all --check
+ *   node reader/verify-visual.mjs --compare A.png B.png
+ * 基线命名：visual-baselines/<key>-<w>x<h>-<scheme>.png
  */
 import { spawn } from 'node:child_process';
 import http from 'node:http';
@@ -27,137 +23,137 @@ import { PNG } from 'pngjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ARGV = process.argv.slice(2);
-const MODE = ARGV.includes('--compare') ? 'compare' : (ARGV.includes('--update') ? 'update' : 'check');
-const ROUTE = process.env.VV_ROUTE || '/legal';
-const VIEWPORT = { width: 390, height: 844 };
-const DSR = 1;
+const COMPARE = ARGV.includes('--compare');
+const ALL = ARGV.includes('--all');
+const MODE = COMPARE ? 'compare' : (ARGV.includes('--update') ? 'update' : 'check');
 const PORT = Number(process.env.VV_PORT || 5199);
 const BASE = `http://127.0.0.1:${PORT}`;
 const CHANNEL = process.env.VV_CHANNEL || 'chrome';
-const SAVE = process.env.VV_SAVE || '';
-const RATIO_MAX = 0.001; // 0.1%
+const RATIO_MAX = 0.001;
 const outDir = path.join(HERE, 'visual-baselines');
 fs.mkdirSync(outDir, { recursive: true });
-const slug = (ROUTE.replace(/^\/+/, '').replace(/[^a-z0-9]+/gi, '_') || 'root');
-const stem = `${slug}-${VIEWPORT.width}x${VIEWPORT.height}-light`;
-const shotPath = path.join(outDir, stem + '.png');
+
+const ROUTES = [
+  { key: 'books', path: '/books' },
+  { key: 'import', path: '/import' },
+  { key: 'reader', path: '/reader/1/1', param: true },
+  { key: 'generate', path: '/generate/1', param: true },
+  { key: 'vocabulary', path: '/vocabulary' },
+  { key: 'flashcards', path: '/flashcards' },
+  { key: 'quiz', path: '/quiz' },
+  { key: 'feedback', path: '/feedback' },
+  { key: 'register', path: '/register' },
+  { key: 'account', path: '/account' },
+  { key: 'legal', path: '/legal' },
+];
+const VIEWPORTS = ALL ? [{ width: 390, height: 844 }, { width: 360, height: 800 }, { width: 1280, height: 800 }] : [{ width: 390, height: 844 }];
+const SCHEMES = ALL ? ['light', 'dark'] : ['light'];
+const ROUTE_SET = ALL ? ROUTES : [{ key: 'legal', path: '/legal' }];
 
 function pngDiff(aBuf, bBuf) {
   const a = PNG.sync.read(aBuf), b = PNG.sync.read(bBuf);
   if (a.width !== b.width || a.height !== b.height) return { ratio: 1, mismatched: a.width * a.height, total: a.width * a.height, dim: `${a.width}x${a.height} vs ${b.width}x${b.height}`, out: null, w: a.width, h: a.height };
-  const w = a.width, h = a.height;
-  const out = Buffer.alloc(w * h * 4);
+  const w = a.width, h = a.height; const out = Buffer.alloc(w * h * 4);
   const n = pixelmatch(a.data, b.data, out, w, h, { threshold: 0.1 });
   return { ratio: n / (w * h), mismatched: n, total: w * h, out, w, h };
 }
-function writeDiffPng(d) { if (!d.out) return null; const p = shotPath.replace(/\.png$/, '.diff.png'); fs.writeFileSync(p, PNG.sync.write({ width: d.w, height: d.h, data: d.out })); return p; }
+const baselinePath = (r, vp, scheme) => path.join(outDir, `${r.key}-${vp.width}x${vp.height}-${scheme}.png`);
+function writeDiffPng(p, d) { if (!d.out) return null; const f = p.replace(/\.png$/, '.diff.png'); fs.writeFileSync(f, PNG.sync.write({ width: d.w, height: d.h, data: d.out })); return f; }
 
 function waitServer(url, timeoutMs = 60000) {
   return new Promise((resolve, reject) => {
     const t0 = Date.now();
-    const tick = () => {
-      const req = http.get(url, (r) => { r.resume(); resolve(true); });
-      req.on('error', () => { if (Date.now() - t0 > timeoutMs) reject(new Error('dev server 未就绪 ' + timeoutMs + 'ms')); else setTimeout(tick, 300); });
-      req.setTimeout(3000, () => { try { req.destroy(); } catch {} });
-    };
+    const tick = () => { const req = http.get(url, (r) => { r.resume(); resolve(true); }); req.on('error', () => { if (Date.now() - t0 > timeoutMs) reject(new Error('dev server 未就绪')); else setTimeout(tick, 300); }); req.setTimeout(3000, () => { try { req.destroy(); } catch {} }); };
     tick();
   });
 }
-
 const FREEZE_CSS = '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}html{scrollbar-width:none!important}::-webkit-scrollbar{display:none!important}';
 
 async function settle(page) {
-  await page.waitForLoadState('networkidle', { timeout: 30000 }).catch(() => {});
+  await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {});
   await page.addStyleTag({ content: FREEZE_CSS });
   await page.evaluate(async () => { try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {} });
   await page.evaluate(async () => {
-    const len = () => document.documentElement.outerHTML.length;
-    let prev = -1, stable = 0;
-    for (let i = 0; i < 80; i++) {
-      await new Promise((r) => requestAnimationFrame(() => r()));
-      const l = len();
-      if (l === prev) { if (++stable >= 5) break; } else stable = 0;
-      prev = l;
-      await new Promise((r) => setTimeout(r, 50));
-    }
+    const len = () => document.documentElement.outerHTML.length; let prev = -1, stable = 0;
+    for (let i = 0; i < 30; i++) { await new Promise((r) => requestAnimationFrame(() => r())); const l = len(); if (l === prev) { if (++stable >= 4) break; } else stable = 0; prev = l; await new Promise((r) => setTimeout(r, 50)); }
   });
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 }
 
-async function runCapture(browser) {
-  const ctx = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: DSR, colorScheme: 'light', hasTouch: false, reducedMotion: 'reduce' });
-  await ctx.addInitScript(() => {
-    try { localStorage.clear(); sessionStorage.clear(); } catch (e) {}
-    try { const FIXED = 1704067200000; Date.now = () => FIXED; } catch (e) {}
-  });
+async function capture(browser, r, vp, scheme) {
+  const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 1, colorScheme: scheme, hasTouch: false, reducedMotion: 'reduce' });
+  await ctx.addInitScript(() => { try { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('mr-auth-seen', '1'); } catch (e) {} try { const F = 1704067200000; Date.now = () => F; } catch (e) {} });
   const page = await ctx.newPage();
   try {
-    await page.goto(BASE + '/#' + ROUTE, { waitUntil: 'networkidle', timeout: 60000 }).catch(() => page.goto(BASE + '/#' + ROUTE, { waitUntil: 'load', timeout: 60000 }));
+    await page.goto(BASE + '/#' + r.path, { waitUntil: 'networkidle', timeout: 15000 }).catch(() => page.goto(BASE + '/#' + r.path, { waitUntil: 'load', timeout: 15000 }));
     await settle(page);
+    const finalUrl = page.url();
     const buf = await page.screenshot({ fullPage: true, animations: 'disabled' });
     const { default: AxeBuilder } = await import('@axe-core/playwright');
-    const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
-    const contrast = results.violations.filter((v) => v.id === 'color-contrast');
-    const axe = { violations: results.violations.length, colorContrast: contrast.length, ids: results.violations.map((v) => v.id) };
+    const res = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+    const contrast = res.violations.filter((v) => v.id === 'color-contrast');
+    const axe = { violations: res.violations.length, colorContrast: contrast.length, ids: res.violations.map((v) => v.id) };
     const touch = await page.evaluate(() => {
-      const sel = 'button,[role="button"],input:not([type="hidden"]),select,textarea,[role="tab"],a';
-      const fails = [];
+      const sel = 'button,[role="button"],input:not([type="hidden"]),select,textarea,[role="tab"],a'; const fails = [];
       for (const el of Array.from(document.querySelectorAll(sel))) {
-        const st = getComputedStyle(el);
-        if (st.display === 'none' || st.visibility === 'hidden') continue;
+        const st = getComputedStyle(el); if (st.display === 'none' || st.visibility === 'hidden') continue;
         if (el.tagName === 'A' && (st.display === 'inline' || el.closest('p'))) continue;
-        const r = el.getBoundingClientRect();
-        if (r.width === 0 && r.height === 0) continue;
-        if (r.width < 44 || r.height < 44) fails.push({ tag: el.tagName.toLowerCase(), text: (el.textContent || '').trim().slice(0, 24), w: Math.round(r.width), h: Math.round(r.height) });
+        const rr = el.getBoundingClientRect(); if (rr.width === 0 && rr.height === 0) continue;
+        if (rr.width < 44 || rr.height < 44) fails.push({ tag: el.tagName.toLowerCase(), text: (el.textContent || '').trim().slice(0, 20), w: Math.round(rr.width), h: Math.round(rr.height) });
       }
-      return { count: fails.length, failures: fails.slice(0, 50) };
+      return { count: fails.length, failures: fails.slice(0, 20) };
     });
-    return { buf, axe, touch };
+    return { buf, finalUrl, redirected: !finalUrl.endsWith('#' + r.path) && !finalUrl.includes('#' + r.path), axe, touch };
   } finally { await ctx.close(); }
 }
 
 async function compareMode() {
   const files = ARGV.slice(ARGV.indexOf('--compare') + 1).filter((x) => !x.startsWith('--'));
-  if (files.length < 2) { console.log(JSON.stringify({ ok: false, error: '--compare 需两个 PNG 路径' })); process.exit(2); }
-  const [A, B] = files.map((f) => path.resolve(f));
-  const d = pngDiff(fs.readFileSync(A), fs.readFileSync(B));
-  const pass = d.ratio <= RATIO_MAX;
-  console.log(JSON.stringify({ ok: pass, mode: 'compare', A, B, ratio: d.ratio, mismatched: d.mismatched, total: d.total, dim: d.dim || null, bytesA: fs.statSync(A).size, bytesB: fs.statSync(B).size, threshold: RATIO_MAX }));
-  process.exit(pass ? 0 : 1);
+  if (files.length < 2) { console.log(JSON.stringify({ ok: false, error: '需两 PNG' })); process.exit(2); }
+  const d = pngDiff(fs.readFileSync(path.resolve(files[0])), fs.readFileSync(path.resolve(files[1])));
+  console.log(JSON.stringify({ ok: d.ratio <= RATIO_MAX, mode: 'compare', ratio: d.ratio, mismatched: d.mismatched, total: d.total, dim: d.dim || null })); process.exit(d.ratio <= RATIO_MAX ? 0 : 1);
 }
 
 async function main() {
   const viteBin = path.join(HERE, 'node_modules', 'vite', 'bin', 'vite.js');
   const srv = spawn(process.execPath, [viteBin, '--port', String(PORT), '--strictPort', '--host', '127.0.0.1'], { cwd: HERE, stdio: 'ignore' });
-  let result;
+  const combos = [];
+  for (const r of ROUTE_SET) for (const vp of VIEWPORTS) for (const scheme of SCHEMES) combos.push({ r, vp, scheme });
+  const perCombo = [];
+  let allOk = true;
   try {
     await waitServer(BASE + '/', 60000);
     const { chromium } = await import('@playwright/test');
     const browser = await chromium.launch({ channel: CHANNEL, headless: true });
-    if (MODE === 'update') {
-      const a = await runCapture(browser);
-      fs.writeFileSync(shotPath, a.buf);
-      if (SAVE) fs.writeFileSync(path.join(outDir, stem + '.' + SAVE + '.png'), a.buf);
-      // 同一次运行内二次截图，量自稳性
-      const b = await runCapture(browser);
-      const self = pngDiff(a.buf, b.buf);
-      result = { ok: true, mode: 'update', route: ROUTE, viewport: `${VIEWPORT.width}x${VIEWPORT.height}`, scheme: 'light', browser: CHANNEL + ' (system)', screenshot: shotPath, bytes: a.buf.length, selfDiffRatio: self.ratio, selfDiffMismatched: self.mismatched, threshold: RATIO_MAX, axe: a.axe, touch: a.touch, touchPass: a.touch.count === 0, saved: SAVE || null };
-    } else {
-      const a = await runCapture(browser);
-      let d = null, diffPng = null;
-      if (fs.existsSync(shotPath)) { d = pngDiff(fs.readFileSync(shotPath), a.buf); if (d.ratio > RATIO_MAX) diffPng = writeDiffPng(d); }
-      const pixelOk = d ? d.ratio <= RATIO_MAX : false;
-      result = { ok: pixelOk && a.axe.colorContrast === 0, mode: 'check', route: ROUTE, viewport: `${VIEWPORT.width}x${VIEWPORT.height}`, scheme: 'light', browser: CHANNEL + ' (system)', screenshot: shotPath, pixel: d ? { ratio: d.ratio, mismatched: d.mismatched, total: d.total, dim: d.dim || null, pass: pixelOk, diffPng } : { pass: false, reason: 'no-baseline' }, axe: a.axe, touch: a.touch, touchPass: a.touch.count === 0 };
+    for (const { r, vp, scheme } of combos) {
+      const bp = baselinePath(r, vp, scheme);
+      const tag = `${r.key}-${vp.width}x${vp.height}-${scheme}`;
+      try {
+        const cap = await capture(browser, r, vp, scheme);
+        const rec = { tag, route: r.path, vp: `${vp.width}x${vp.height}`, scheme, bytes: cap.buf.length, redirected: cap.redirected, finalUrl: cap.finalUrl, axe: cap.axe, touch: cap.touch, touchPass: cap.touch.count === 0 };
+        if (MODE === 'update') { fs.writeFileSync(bp, cap.buf); rec.ok = true; }
+        else {
+          if (!fs.existsSync(bp)) { rec.ok = false; rec.pixel = { pass: false, reason: 'no-baseline' }; }
+          else { const d = pngDiff(fs.readFileSync(bp), cap.buf); const pass = d.ratio <= RATIO_MAX; if (!pass) rec.diffPng = writeDiffPng(bp, d); rec.pixel = { ratio: d.ratio, mismatched: d.mismatched, total: d.total, dim: d.dim || null, pass }; rec.ok = pass && cap.axe.colorContrast === 0; }
+        }
+        if (!rec.ok) allOk = false;
+        perCombo.push(rec);
+        process.stderr.write(`[${MODE}] ${tag} ok=${rec.ok}${rec.axe.colorContrast ? ' contrast=' + rec.axe.colorContrast : ''}${rec.touch.count ? ' touch=' + rec.touch.count : ''}\n`);
+      } catch (e) { allOk = false; perCombo.push({ tag, error: String((e && e.message) || e) }); process.stderr.write(`[${MODE}] ${tag} ERROR ${String(e && e.message || e).slice(0, 120)}\n`); }
     }
     await browser.close();
   } catch (e) {
-    console.log(JSON.stringify({ ok: false, mode: MODE, error: String((e && e.stack) || e) }));
-    try { srv.kill(); } catch {}
-    process.exit(2);
+    console.log(JSON.stringify({ ok: false, error: String((e && e.stack) || e), combos: combos.length })); try { srv.kill(); } catch {} process.exit(2);
   }
   try { srv.kill(); } catch {}
-  console.log(JSON.stringify(result));
-  process.exit(result.ok ? 0 : 1);
+  // 汇总
+  const touchFails = perCombo.filter((x) => x.touch && x.touch.count > 0).map((x) => ({ tag: x.tag, count: x.touch.count, failures: x.touch.failures }));
+  const redirects = perCombo.filter((x) => x.redirected).map((x) => ({ tag: x.tag, finalUrl: x.finalUrl }));
+  const errs = perCombo.filter((x) => x.error).map((x) => ({ tag: x.tag, error: x.error }));
+  const axeBad = perCombo.filter((x) => x.axe && (x.axe.violations > 0)).map((x) => ({ tag: x.tag, ids: x.axe.ids }));
+  const summary = { ok: allOk, mode: MODE, all: ALL, combos: combos.length, baselinesWritten: MODE === 'update' ? perCombo.filter((x) => x.ok).length : undefined, axeViolationCombos: axeBad.length, colorContrastCombos: perCombo.filter((x) => x.axe && x.axe.colorContrast > 0).length, touchFailCombos: touchFails.length, redirectCombos: redirects.length, errorCombos: errs.length, axeBad, touchFails, redirects, errors: errs, perCombo };
+  console.log(JSON.stringify(summary));
+  process.exit(allOk ? 0 : 1);
 }
 
-if (MODE === 'compare') compareMode(); else main().catch((e) => { console.error('VERIFY_VISUAL_ERROR', (e && e.stack) || e); process.exit(2); });
+if (COMPARE) compareMode(); else main().catch((e) => { console.error('VERIFY_VISUAL_ERROR', (e && e.stack) || e); process.exit(2); });
