@@ -111,9 +111,12 @@ async function capture(browser, r, vp, scheme) {
       for (const el of Array.from(document.querySelectorAll(sel))) {
         const st = getComputedStyle(el); if (st.display === 'none' || st.visibility === 'hidden') continue;
         if (el.tagName === 'A' && (st.display === 'inline' || el.closest('p'))) continue;
-        if (el.tagName === 'INPUT' && (el.type === 'file' || el.offsetWidth <= 1 || el.offsetHeight <= 1)) continue;
-        const rr = el.getBoundingClientRect(); if (rr.width <= 1 || rr.height <= 1) continue;
-        if (rr.width < 44 || rr.height < 44) fails.push({ tag: el.tagName.toLowerCase(), text: (el.textContent || '').trim().slice(0, 20), w: Math.round(rr.width), h: Math.round(rr.height) });
+        if (el.classList && el.classList.contains('link')) continue; // 文本链接样式（.link）按 §五.3 内联文本链接豁免
+        if (el.tagName === 'INPUT' && el.type === 'file') continue;
+        let tgt = el;
+        if (el.tagName === 'INPUT' && (el.type === 'checkbox' || el.type === 'radio')) { const lab = el.closest('label'); if (lab) tgt = lab; }
+        const rr = tgt.getBoundingClientRect(); if (rr.width <= 1 || rr.height <= 1) continue;
+        if (rr.width < 44 || rr.height < 44) fails.push({ tag: el.tagName.toLowerCase(), text: (el.textContent || '').trim().slice(0, 20), w: Math.round(rr.width), h: Math.round(rr.height), measured: tgt === el ? 'self' : 'label' });
       }
       return { count: fails.length, failures: fails.slice(0, 20) };
     });
