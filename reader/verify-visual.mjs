@@ -37,7 +37,7 @@ fs.mkdirSync(outDir, { recursive: true });
 const ROUTES = [
   { key: 'books', path: '/books' },
   { key: 'import', path: '/import' },
-  { key: 'reader', path: '/reader/1/1', param: true },
+  { key: 'reader', path: '/reader/bk_00000000000000a1/c1', param: true },
   { key: 'generate', path: '/generate/1', param: true },
   { key: 'vocabulary', path: '/vocabulary' },
   { key: 'flashcards', path: '/flashcards' },
@@ -49,7 +49,8 @@ const ROUTES = [
 ];
 const VIEWPORTS = ALL ? [{ width: 390, height: 844 }, { width: 360, height: 800 }, { width: 1280, height: 800 }] : [{ width: 390, height: 844 }];
 const SCHEMES = ALL ? ['light', 'dark'] : ['light'];
-const AUTH_GAP = new Set(['reader']); // reader 需书数据；Playwright-only 无 fixture → 不造，报 gap
+const AUTH_GAP = new Set(['reader']); // reader fixture 尝试无效（仍 redirect /books）→ gap，不造、不进 auth 集
+const BOOK_FIXTURE = { bookId: 'bk_00000000000000a1', title: 'Fixture Book', author: 'Dev', chapters: [{ id: 'c1', title: 'Chapter 1', paragraphs: [{ id: 'p1', text: 'The quick brown fox jumps over the lazy dog. Deterministic fixture paragraph one for the visual baseline.' }, { id: 'p2', text: 'Second paragraph of the fixture chapter, with stable text for pixel comparison.' }] }], chapterCount: 1, charCount: 220, addedAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' };
 const ROUTE_SET = ALL ? (AUTH ? ROUTES.filter((r) => !AUTH_GAP.has(r.key)) : ROUTES) : [{ key: 'legal', path: '/legal' }];
 
 function pngDiff(aBuf, bBuf) {
@@ -88,6 +89,15 @@ async function capture(browser, r, vp, scheme) {
   const page = await ctx.newPage();
   if (AUTH) { await page.route('**/api/auth/me', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ user: { id: 'u-dev', email: 'dev@example.test', emailVerified: true }, csrf: 'dev-csrf' }) })); }
   try {
+    if (AUTH && r.key === 'reader') {
+      await page.goto(BASE + '/', { waitUntil: 'load', timeout: 15000 }).catch(() => {});
+      await page.evaluate((rec) => new Promise((res, rej) => {
+        const req = indexedDB.open('my-reader-books', 1);
+        req.onupgradeneeded = () => { const db = req.result; if (!db.objectStoreNames.contains('books')) db.createObjectStore('books', { keyPath: 'bookId' }); if (!db.objectStoreNames.contains('shelf')) db.createObjectStore('shelf', { keyPath: 'id' }); };
+        req.onsuccess = () => { const db = req.result; const tx = db.transaction('books', 'readwrite'); tx.objectStore('books').put(rec); tx.oncomplete = () => res(true); tx.onerror = () => rej(tx.error); };
+        req.onerror = () => rej(req.error);
+      }), BOOK_FIXTURE);
+    }
     await page.goto(BASE + '/#' + r.path, { waitUntil: 'networkidle', timeout: 15000 }).catch(() => page.goto(BASE + '/#' + r.path, { waitUntil: 'load', timeout: 15000 }));
     await settle(page);
     const finalUrl = page.url();
