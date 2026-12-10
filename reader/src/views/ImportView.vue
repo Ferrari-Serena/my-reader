@@ -14,7 +14,7 @@
         <button class="btn primary" @click="pickFile">选择文件</button>
       </div>
 
-      <input ref="fileInput" class="sr-only" type="file" :accept="ACCEPT_ATTR" @change="onPicked" />
+      <input ref="fileInput" class="sr-only" type="file" :accept="ACCEPT_ATTR" @change="onPicked" aria-label="选择文件" />
 
       <p class="lead" v-if="!file">{{ copy.lead }}</p>
 
