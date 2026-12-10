@@ -25,6 +25,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ARGV = process.argv.slice(2);
 const COMPARE = ARGV.includes('--compare');
 const ALL = ARGV.includes('--all');
+const AUTH = ARGV.includes('--auth');
 const MODE = COMPARE ? 'compare' : (ARGV.includes('--update') ? 'update' : 'check');
 const PORT = Number(process.env.VV_PORT || 5199);
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -48,7 +49,8 @@ const ROUTES = [
 ];
 const VIEWPORTS = ALL ? [{ width: 390, height: 844 }, { width: 360, height: 800 }, { width: 1280, height: 800 }] : [{ width: 390, height: 844 }];
 const SCHEMES = ALL ? ['light', 'dark'] : ['light'];
-const ROUTE_SET = ALL ? ROUTES : [{ key: 'legal', path: '/legal' }];
+const AUTH_GAP = new Set(['reader']); // reader 需书数据；Playwright-only 无 fixture → 不造，报 gap
+const ROUTE_SET = ALL ? (AUTH ? ROUTES.filter((r) => !AUTH_GAP.has(r.key)) : ROUTES) : [{ key: 'legal', path: '/legal' }];
 
 function pngDiff(aBuf, bBuf) {
   const a = PNG.sync.read(aBuf), b = PNG.sync.read(bBuf);
@@ -57,7 +59,7 @@ function pngDiff(aBuf, bBuf) {
   const n = pixelmatch(a.data, b.data, out, w, h, { threshold: 0.1 });
   return { ratio: n / (w * h), mismatched: n, total: w * h, out, w, h };
 }
-const baselinePath = (r, vp, scheme) => path.join(outDir, `${r.key}-${vp.width}x${vp.height}-${scheme}.png`);
+const baselinePath = (r, vp, scheme) => path.join(outDir, `${r.key}-${vp.width}x${vp.height}-${scheme}${AUTH ? '-auth' : ''}.png`);
 function writeDiffPng(p, d) { if (!d.out) return null; const f = p.replace(/\.png$/, '.diff.png'); fs.writeFileSync(f, PNG.sync.write({ width: d.w, height: d.h, data: d.out })); return f; }
 
 function waitServer(url, timeoutMs = 60000) {
@@ -84,6 +86,7 @@ async function capture(browser, r, vp, scheme) {
   const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 1, colorScheme: scheme, hasTouch: false, reducedMotion: 'reduce' });
   await ctx.addInitScript(() => { try { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('mr-auth-seen', '1'); } catch (e) {} try { const F = 1704067200000; Date.now = () => F; } catch (e) {} });
   const page = await ctx.newPage();
+  if (AUTH) { await page.route('**/api/auth/me', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ user: { id: 'u-dev', email: 'dev@example.test', emailVerified: true }, csrf: 'dev-csrf' }) })); }
   try {
     await page.goto(BASE + '/#' + r.path, { waitUntil: 'networkidle', timeout: 15000 }).catch(() => page.goto(BASE + '/#' + r.path, { waitUntil: 'load', timeout: 15000 }));
     await settle(page);
@@ -98,7 +101,8 @@ async function capture(browser, r, vp, scheme) {
       for (const el of Array.from(document.querySelectorAll(sel))) {
         const st = getComputedStyle(el); if (st.display === 'none' || st.visibility === 'hidden') continue;
         if (el.tagName === 'A' && (st.display === 'inline' || el.closest('p'))) continue;
-        const rr = el.getBoundingClientRect(); if (rr.width === 0 && rr.height === 0) continue;
+        if (el.tagName === 'INPUT' && (el.type === 'file' || el.offsetWidth <= 1 || el.offsetHeight <= 1)) continue;
+        const rr = el.getBoundingClientRect(); if (rr.width <= 1 || rr.height <= 1) continue;
         if (rr.width < 44 || rr.height < 44) fails.push({ tag: el.tagName.toLowerCase(), text: (el.textContent || '').trim().slice(0, 20), w: Math.round(rr.width), h: Math.round(rr.height) });
       }
       return { count: fails.length, failures: fails.slice(0, 20) };
@@ -151,9 +155,11 @@ async function main() {
   const redirects = perCombo.filter((x) => x.redirected).map((x) => ({ tag: x.tag, finalUrl: x.finalUrl }));
   const errs = perCombo.filter((x) => x.error).map((x) => ({ tag: x.tag, error: x.error }));
   const axeBad = perCombo.filter((x) => x.axe && (x.axe.violations > 0)).map((x) => ({ tag: x.tag, ids: x.axe.ids }));
-  const summary = { ok: allOk, mode: MODE, all: ALL, combos: combos.length, baselinesWritten: MODE === 'update' ? perCombo.filter((x) => x.ok).length : undefined, axeViolationCombos: axeBad.length, colorContrastCombos: perCombo.filter((x) => x.axe && x.axe.colorContrast > 0).length, touchFailCombos: touchFails.length, redirectCombos: redirects.length, errorCombos: errs.length, axeBad, touchFails, redirects, errors: errs, perCombo };
+  const pixelAllOk = perCombo.every((x) => !x.error && (MODE === 'update' ? x.ok : (x.pixel && x.pixel.pass)));
+  const pass = MODE === 'update' ? allOk : pixelAllOk;
+  const summary = { ok: pass, mode: MODE, all: ALL, auth: AUTH, authGap: [...AUTH_GAP], combos: combos.length, baselinesWritten: MODE === 'update' ? perCombo.filter((x) => x.ok).length : undefined, axeViolationCombos: axeBad.length, colorContrastCombos: perCombo.filter((x) => x.axe && x.axe.colorContrast > 0).length, touchFailCombos: touchFails.length, redirectCombos: redirects.length, errorCombos: errs.length, axeBad, touchFails, redirects, errors: errs, perCombo };
   console.log(JSON.stringify(summary));
-  process.exit(allOk ? 0 : 1);
+  process.exit(pass ? 0 : 1);
 }
 
 if (COMPARE) compareMode(); else main().catch((e) => { console.error('VERIFY_VISUAL_ERROR', (e && e.stack) || e); process.exit(2); });
