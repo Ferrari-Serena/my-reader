@@ -238,6 +238,7 @@ onBeforeUnmount(() => {
   background: var(--bg, #fff);
 }
 .input:focus { outline: 2px solid var(--ink, #000); outline-offset: -1px; }
+.input::placeholder { color: var(--muted, #666); opacity: 1; }
 .pw-row { display: flex; gap: 8px; align-items: stretch; }
 .pw-row .input { flex: 1; }
 .eye {
@@ -256,13 +257,13 @@ onBeforeUnmount(() => {
 .notice { color: var(--text, #333); font-size: 12px; margin-top: 10px; }
 .agree {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 8px;
   padding: 14px 0 6px;
   font-size: 12px;
   color: var(--text, #333);
 }
-.agree input { width: 18px; height: 18px; margin-top: 1px; accent-color: var(--ink, #000); }
+.agree input { width: 18px; height: 18px; padding: 13px; box-sizing: content-box; margin: 0; accent-color: var(--ink, #000); }
 .agree a { color: var(--text, #333); text-decoration: underline; }
 .btn {
   display: flex;
@@ -288,4 +289,7 @@ onBeforeUnmount(() => {
   padding: 0 2px;
 }
 .foot { margin-top: 24px; font-size: 12px; color: var(--muted, #666); text-align: center; }
+@media (prefers-color-scheme: dark) {
+  .error { color: #ff8a80; }
+}
 </style>
