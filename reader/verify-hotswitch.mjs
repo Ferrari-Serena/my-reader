@@ -22,7 +22,8 @@ function t(name, cond, detail = '') {
 }
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const at = (s, needle) => s.indexOf(needle)
-const read = (rel) => readFileSync(join(__dirname, rel), 'utf8')
+// 源码断言统一按 LF 读：Windows checkout 的 CRLF 只是工作区换行，不该让 `\n` 参与的正则误红。
+const read = (rel) => readFileSync(join(__dirname, rel), 'utf8').replace(/\r\n/g, '\n')
 
 // ═══ buildParagraphStarts ═══
 console.log('\n[ttsChunks — 章文本与段落起点同源]')
