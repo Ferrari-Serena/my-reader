@@ -1,24 +1,13 @@
 /* === CSS Variables (Light Theme) === */
 :root {
-  --bg-primary: #ffffff;
-  --bg-secondary: #f5f5f7;
+  /* ReaderView 正文按 §四 step 8 保留的旧 token（新屏请用下面的 Design tokens v1） */
   --text-primary: #1d1d1f;
-  --text-secondary: #6e6e73;
-  --border-color: #d2d2d7;
   --accent-color: #1a73e8;
-  --accent-hover: #1557b0;
   --highlight-bg: #fff3cd;
   --success-color: #34c759;
-  --danger-color: #ff3b30;
 
   /* 词组高亮（阅读页） */
   --phrase-bg: rgba(52, 199, 89, 0.10);
-
-  /* FSRS 评级按钮 */
-  --rating-again: #ff3b30;
-  --rating-hard: #ff9500;
-  --rating-good: #34c759;
-  --rating-easy: #007aff;
 
   /* 测验反馈 */
   --quiz-correct-bg: rgba(52, 199, 89, 0.12);
@@ -28,26 +17,15 @@
   --font-serif: 'Georgia', 'Times New Roman', serif;
 }
 
-/* === Dark Theme === */
+/* === Dark Theme（旧 token；仅 ReaderView 仍需） === */
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg-primary: #1c1c1e;
-    --bg-secondary: #2c2c2e;
     --text-primary: #f5f5f7;
-    --text-secondary: #a1a1a6;
-    --border-color: #48484a;
     --accent-color: #4da3ff;
-    --accent-hover: #6db5ff;
     --highlight-bg: #3d3520;
     --success-color: #30d158;
-    --danger-color: #ff453a;
 
     --phrase-bg: rgba(48, 209, 88, 0.16);
-
-    --rating-again: #ff453a;
-    --rating-hard: #ff9f0a;
-    --rating-good: #30d158;
-    --rating-easy: #0a84ff;
 
     --quiz-correct-bg: rgba(48, 209, 88, 0.18);
     --quiz-wrong-bg: rgba(255, 69, 58, 0.16);
@@ -99,7 +77,7 @@
   --shadow-none: none;
   --shadow-sheet: 0 -8px 30px rgba(0, 0, 0, 0.18);
 
-  /* A 系统色（迁移时映射到现有 --*-primary / --border-color；先不定义 --accent，避免改 AccountView 蓝链） */
+  /* A 系统色（step 14 已把全局 base 迁到这里；旧 --*-primary 仅 ReaderView 正文保留） */
   --bg: #ffffff;
   --surface: #f5f5f5;
   --ink: #000000;
@@ -107,6 +85,9 @@
   --muted: #666666;
   --faint: #767676;
   --line: #e5e5e5;
+  --success: #1a7f37;
+  --warning: #8a5a00;
+  --danger: #b3261e;
 
   /* C 阅读主题 · 森系纸感 */
   --paper: #fbf7ec;
@@ -131,6 +112,9 @@
     --muted: #a1a1a6;
     --faint: #8e8e93;
     --line: #48484a;
+    --success: #30d158;
+    --warning: #ff9f0a;
+    --danger: #ff453a;
 
     --paper: #1e1a15;
     --paper-surface: #2a241d;
@@ -164,8 +148,8 @@ html {
 
 body {
   font-family: var(--font-sans);
-  background: var(--bg-primary);
-  color: var(--text-primary);
+  background: var(--bg);
+  color: var(--text);
   line-height: 1.5;
   min-height: 100dvh;
 }
@@ -177,11 +161,11 @@ body {
 /* === Typography === */
 h1, h2, h3, h4, h5, h6 {
   line-height: 1.3;
-  color: var(--text-primary);
+  color: var(--ink);
 }
 
 a {
-  color: var(--accent-color);
+  color: var(--ink);
   text-decoration: none;
 }
 
@@ -199,7 +183,7 @@ button {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--border-color);
+  background: var(--line);
   border-radius: 3px;
 }
 
@@ -218,12 +202,12 @@ button {
 
 /* === Focus styles === */
 :focus-visible {
-  outline: 2px solid var(--accent-color);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
 /* === Selection === */
 ::selection {
-  background: var(--accent-color);
-  color: white;
+  background: var(--ink);
+  color: var(--bg);
 }

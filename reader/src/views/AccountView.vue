@@ -15,14 +15,14 @@
           <template v-else>登录后可跨设备同步生词、笔记和进度</template>
         </div>
       </div>
-      <button v-if="auth.user.value" class="lnk" type="button" @click="confirmingOut = true">退出</button>
-      <router-link v-else class="lnk" to="/register">登录 / 注册</router-link>
+      <button v-if="auth.user.value" class="lnk lnk-tap" type="button" @click="confirmingOut = true">退出</button>
+      <router-link v-else class="lnk lnk-tap" to="/register">登录 / 注册</router-link>
     </section>
 
     <!-- 同步（原有功能，压成一行；不与线框的四块抢位） -->
     <div v-if="auth.user.value" class="sync-line">
       <span class="sync-text">{{ syncText }}</span>
-      <button class="lnk" type="button" :disabled="syncing" @click="sync.syncNow()">
+      <button class="lnk lnk-tap" type="button" :disabled="syncing" @click="sync.syncNow()">
         {{ syncing ? '同步中…' : '立即同步' }}
       </button>
     </div>
@@ -32,7 +32,7 @@
       <!-- 额度 -->
       <div class="sec">
         <b>额度</b>
-        <router-link class="lnk" :to="genLink">去生成音频</router-link>
+        <router-link class="lnk lnk-tap" :to="genLink">去生成音频</router-link>
       </div>
       <div class="blk">
         <template v-if="quota.known">
@@ -105,7 +105,7 @@
       <div class="blk">
         <div class="krow">
           <span>笔记与卡片</span>
-          <button class="lnk" type="button" :disabled="exportEmpty || exporting" @click="doExport">
+          <button class="lnk lnk-tap" type="button" :disabled="exportEmpty || exporting" @click="doExport">
             {{ exporting ? '导出中…' : '导出 JSON' }}
           </button>
         </div>
@@ -172,7 +172,7 @@
       <router-link to="/feedback">发送反馈</router-link>
       <template v-if="auth.user.value">
         <span>·</span>
-        <button class="lnk" type="button" @click="openDelete">删除账号</button>
+        <button class="lnk lnk-tap" type="button" @click="openDelete">删除账号</button>
       </template>
     </div>
 
@@ -519,7 +519,7 @@ function forgetPending() {
   align-items: center;
   gap: 8px;
   margin: 8px 0 0;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted, #666);
 }
 .sync-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -529,7 +529,7 @@ function forgetPending() {
   justify-content: space-between;
   align-items: baseline;
   margin: 16px 0 6px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted, #666);
 }
 .sec b { font-size: 12px; color: var(--ink, #000); font-weight: 600; }
@@ -546,7 +546,7 @@ function forgetPending() {
   justify-content: space-between;
   align-items: baseline;
   gap: 10px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text, #333);
 }
 .krow b { font-size: 12px; color: var(--ink, #000); font-weight: 600; }
@@ -574,7 +574,7 @@ function forgetPending() {
 }
 .task:last-of-type { border-bottom: 0; padding-bottom: 0; }
 .task-main { min-width: 0; }
-.task .tl { font-size: 11px; color: var(--ink, #000); }
+.task .tl { font-size: 12px; color: var(--ink, #000); }
 .task .ts { margin-top: 1px; font-size: 12px; color: var(--muted, #666); }
 .task .tr { flex: 0 0 auto; font-size: 12px; color: var(--text, #333); text-align: right; white-space: nowrap; }
 .task .tr.bad { color: var(--danger, #b3261e); font-weight: 600; }
@@ -591,8 +591,8 @@ function forgetPending() {
 .retry .rd { font-size: 12px; color: var(--text, #333); line-height: 1.6; }
 .rbtn {
   flex: 0 0 auto;
-  min-height: 32px;
-  padding: 4px 10px;
+  min-height: 44px;
+  padding: 0 10px;
   border: 1px solid var(--text, #333);
   background: var(--bg, #fff);
   color: var(--text, #333);
@@ -617,17 +617,18 @@ function forgetPending() {
   border: 0;
   background: none;
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text, #333);
   text-decoration: underline;
   text-underline-offset: 2px;
   cursor: pointer;
 }
 .lnk:disabled { opacity: 0.55; cursor: default; }
+.lnk-tap { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; padding: 0 8px; }
 
 .login-prompt .btn { margin-top: 10px; }
 
-.label { display: block; margin: 10px 0 4px; font-size: 11px; color: var(--ink, #000); font-weight: 600; }
+.label { display: block; margin: 10px 0 4px; font-size: 12px; color: var(--ink, #000); font-weight: 600; }
 .input {
   width: 100%;
   box-sizing: border-box;
@@ -639,7 +640,7 @@ function forgetPending() {
   color: var(--text, #333);
   background: var(--bg, #fff);
 }
-.error { margin: 8px 0 0; font-size: 11px; color: var(--danger, #b3261e); font-weight: 600; }
+.error { margin: 8px 0 0; font-size: 12px; color: var(--danger, #b3261e); font-weight: 600; }
 
 .btn {
   display: flex;
@@ -671,7 +672,7 @@ function forgetPending() {
 .confirm-text { margin: 0 0 8px; font-size: 12px; color: var(--ink, #000); line-height: 1.6; }
 .actions { display: flex; gap: 8px; }
 .actions .btn { margin-top: 0; }
-.switch { margin: 10px 0 0; font-size: 11px; color: var(--muted, #666); }
+.switch { margin: 10px 0 0; font-size: 12px; color: var(--muted, #666); }
 .lnk { color: var(--text, #333); text-decoration: underline; }
 .lnk:hover { text-decoration: underline; }
 </style>

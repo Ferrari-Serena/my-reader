@@ -67,10 +67,16 @@ export async function importBook(input, options = {}) {
   let parsed
   let bookId
   if (format === 'pdf') {
+    // bookId 必须先算：pdf.js 的 getDocument 会把 data 的底层 ArrayBuffer 转给 worker，
+    // 原 buffer 随即被 detach；parsePdf 之后再哈希只会得到空文件的指纹（2026-12-12 实测，
+    // 两个不同 PDF 都算成 bk_e3b0c44298fc1c14）。顺序反了，第二本 PDF 起就会被判「已在书架」。
+    bookId = await bookIdFromBytes(bytes)
     // PDF 路径不动：pdfjs 在 Worker 里还要额外处理 workerSrc，不在本任务范围。
     parsed = await parsePdf(bytes, { ...options, title })
     throwIfAborted(signal)
-    bookId = await bookIdFromBytes(bytes)
+    // 无文字层（扫描件）：parsePdf 按 b2 口径返回零章节；导入 UI 还没接 OCR，
+    // 不能让它落到 makeBook 的 EMPTY_CONTENT —— 用户该看到「扫描件」口径，而不是「没有可读文字」。
+    if (!parsed.textChars) throw new ImportError('PDF_NO_TEXT', 'no text layer')
   } else if (canUseWorker(options)) {
     // 先算 bookId 再交接：worker 拿到的是副本，但指纹顺序仍先定，
     // 也避免任何 transfer 语义变化把原始字节弄丢。

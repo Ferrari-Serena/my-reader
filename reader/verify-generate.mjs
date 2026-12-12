@@ -166,7 +166,10 @@ console.log('\n[audioEncode — lamejs 独立未改动副本（选项 B）]')
   t('上游件在（npm install 可复原）', existsSync(upstream))
   const a = existsSync(vendor) ? readFileSync(vendor) : Buffer.alloc(0)
   const b = existsSync(upstream) ? readFileSync(upstream) : Buffer.alloc(1)
-  t('与 node_modules/lamejs/lame.min.js 逐字节相同（未改动）', a.length > 0 && a.equals(b))
+  // 跨平台按行尾归一比较：Windows checkout 会把 vendor 的 LF 换成 CRLF，
+  // 这只是工作区换行，不是内容改动（否则这条在 Windows 上必红）。
+  const norm = (buf) => buf.toString('utf8').replace(/\r\n/g, '\n')
+  t('与 node_modules/lamejs/lame.min.js 相同（未改动；行尾归一）', a.length > 0 && norm(a) === norm(b))
   t('LAME_VENDOR_PATH = /vendor/lame.min.js', LAME_VENDOR_PATH === '/vendor/lame.min.js')
   t('MP3_KBPS = 48 ／ FRAME_SAMPLES = 1152（与 tts.py 同档）', MP3_KBPS === 48 && FRAME_SAMPLES === 1152)
 }
@@ -578,7 +581,7 @@ console.log('\n[chapterGen — 编排与失败分流（不加载 kokoro-js）]')
     t('信号合并有 AbortSignal.any 缺失时的兜底',
       /AbortSignal\.any/.test(eng) && /addEventListener\('abort'/.test(eng))
     t('fetch 路由装在 ensureMirror（面板与探针共用一条路；此前面板那条漏装）',
-      /installMirrorRouting\(\)\n\s+if \(!mirrorPromise\)/.test(eng))
+      /installMirrorRouting\(\)\s+if \(!mirrorPromise\)/.test(eng))
   }
 }
 

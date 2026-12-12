@@ -52,14 +52,14 @@ export function checkSpelling(userInput, correctWord) {
 /** 生成差异高亮的 HTML 片段（用于 v-html 展示） */
 export function diffHtml(userInput, correctWord) {
   const { correct, diff } = checkSpelling(userInput, correctWord)
-  if (correct) return `<span style="color:var(--success-color)">${correctWord}</span>`
+  if (correct) return `<span style="color:var(--success)">${correctWord}</span>`
 
   const chars = [...correctWord]
   const wrongPositions = new Set(diff.map(d => d.pos))
   let out = ''
   for (let i = 0; i < chars.length; i++) {
     if (wrongPositions.has(i)) {
-      out += `<mark style="background:#ff3b3033;color:var(--danger-color);border-radius:2px;padding:0 1px">${chars[i]}</mark>`
+      out += `<mark style="background:#ff3b3033;color:var(--danger);border-radius:2px;padding:0 1px">${chars[i]}</mark>`
     } else {
       out += chars[i]
     }

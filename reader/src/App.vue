@@ -165,15 +165,16 @@ function goBack() {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  background: var(--bg-primary, #fff);
+  background: var(--bg, #fff);
+  color: var(--text, #333);
 }
 
 .app-header {
   display: flex;
   align-items: center;
   padding: 12px 16px;
-  background: var(--bg-primary, #fff);
-  border-bottom: 1px solid var(--border-color, #d2d2d7);
+  background: var(--bg, #fff);
+  border-bottom: 1px solid var(--line, #e5e5e5);
   position: sticky;
   top: 0;
   z-index: 100;
@@ -183,18 +184,23 @@ function goBack() {
 .back-btn {
   background: none;
   border: none;
-  color: var(--accent-color, #1a73e8);
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink, #000);
   font-size: 16px;
   cursor: pointer;
-  padding: 4px 8px;
+  padding: 0 8px;
   margin-right: 8px;
 }
 
 .app-title {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 600;
   margin: 0;
-  color: var(--text-primary, #1d1d1f);
+  color: var(--ink, #000);
 }
 
 .app-main {
@@ -250,9 +256,9 @@ function goBack() {
   align-items: center;
   gap: 12px;
   padding: 8px 16px;
-  background: #eef4ff;
-  border-bottom: 1px solid var(--border-color, #d2d2d7);
-  color: var(--text-primary, #1d1d1f);
+  background: var(--surface, #f5f5f5);
+  border-bottom: 1px solid var(--line, #e5e5e5);
+  color: var(--text, #333);
   font-size: 14px;
 }
 
@@ -266,22 +272,26 @@ function goBack() {
   align-items: flex-start;
   gap: 2px;
   padding: 8px 16px;
-  background: #fff8e6;
-  border-bottom: 1px solid var(--border-color, #d2d2d7);
-  color: var(--text-primary, #1d1d1f);
+  background: rgba(138, 90, 0, 0.08);
+  border-bottom: 1px solid var(--line, #e5e5e5);
+  color: var(--warning, #8a5a00);
   font-size: 13px;
 }
 
 .offline-text.muted {
-  color: var(--text-secondary, #6e6e73);
+  color: var(--muted, #666);
 }
 
 .update-btn {
-  background: var(--accent-color, #1a73e8);
-  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  background: var(--ink, #000);
+  color: var(--bg, #fff);
   border: none;
-  border-radius: 6px;
-  padding: 6px 12px;
+  border-radius: 3px;
+  padding: 0 12px;
   font-size: 14px;
   cursor: pointer;
 }

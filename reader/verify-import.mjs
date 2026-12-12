@@ -554,6 +554,20 @@ console.log('\n[index.js — importBook 端到端]')
   tEq('importBook 把内嵌封面带成 data URL', cov.coverUrl.startsWith('data:image/png;base64,'), true)
   t('importBook 产出的封面过白名单', isCoverDataUrl(cov.coverUrl))
 
+  // PDF 端到端：bookId 必须是**原始文件字节**的指纹。pdf.js 会把 data 的 buffer 转走，
+  // 若先 parse 再哈希，两个不同 PDF 都会算成 SHA-256("") 的前 16 位（2026-12-12 实测）。
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
+  pdfjs.GlobalWorkerOptions.workerSrc = new URL('./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs', import.meta.url).href
+  const pdfBytes = read('text-layer.pdf')
+  const pdf2Bytes = new Uint8Array([...read('text-layer.pdf'), ...new TextEncoder().encode('\n% different bytes\n')])
+  const wantPdfId = 'bk_' + createHash('sha256').update(Buffer.from(pdfBytes)).digest('hex').slice(0, 16)
+  const pdfBook = await importBook({ name: 'text-layer.pdf', bytes: pdfBytes }, { pdfjs })
+  tEq('PDF bookId = 原始文件字节的 SHA-256（不被 pdf.js 抽空）', pdfBook.bookId, wantPdfId)
+  tEq('PDF bookId 形状', /^bk_[0-9a-f]{16}$/.test(pdfBook.bookId), true)
+  const pdf2 = await importBook({ name: 'text-layer-2.pdf', bytes: pdf2Bytes }, { pdfjs })
+  t('不同 PDF 内容给不同 id', pdf2.bookId !== pdfBook.bookId)
+  tEq('扫描件 PDF（无文字层）-> PDF_NO_TEXT', await codeOf(() => importBook({ name: 'scanned.pdf', bytes: read('no-text-layer.pdf') }, { pdfjs })), 'PDF_NO_TEXT')
+
   tEq('.mobi -> UNSUPPORTED_FORMAT', await codeOf(() => importBook({ name: 'a.mobi', bytes: new Uint8Array([1, 2, 3, 4]) })), 'UNSUPPORTED_FORMAT')
   tEq('空文件 -> EMPTY_CONTENT', await codeOf(() => importBook({ name: 'a.txt', bytes: new Uint8Array(0) })), 'EMPTY_CONTENT')
   const oversize = new Uint8Array(MAX_FILE_BYTES + 1)

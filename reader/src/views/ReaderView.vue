@@ -1713,8 +1713,8 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 6px;
   min-height: 48px;
-  background: var(--bg-primary, #fff);
-  border-bottom: 1px solid var(--border-color, #d2d2d7);
+  background: var(--paper, #fbf7ec);
+  border-bottom: 1px solid var(--paper-line, #d8d2c4);
 }
 
 .topbar-back {
@@ -1724,7 +1724,7 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--accent-color, #1a73e8);
+  color: var(--pine, #2f5d46);
   font-size: 14px;
   text-decoration: none;
   white-space: nowrap;
@@ -1736,7 +1736,7 @@ onBeforeUnmount(() => {
   text-align: center;
   font-size: 14px;
   font-weight: 600;
-  color: var(--text-primary, #1d1d1f);
+  color: var(--paper-ink, #1e2a22);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1744,11 +1744,15 @@ onBeforeUnmount(() => {
 
 .topbar-btn {
   flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
   min-height: 44px;
   padding: 0 8px;
   border: none;
   background: none;
-  color: var(--accent-color, #1a73e8);
+  color: var(--pine, #2f5d46);
   font-size: 13px;
   cursor: pointer;
   white-space: nowrap;
@@ -1760,7 +1764,7 @@ onBeforeUnmount(() => {
 }
 
 .topbar-count {
-  color: var(--text-secondary, #6e6e73);
+  color: var(--paper-muted, #5f6f63);
 }
 
 /* 顶栏已经给了章名／笔记／Aa，ChapterNav 的 label-row 在阅读页不再重复一遍
@@ -1772,7 +1776,7 @@ onBeforeUnmount(() => {
 /* 进度行（线框 v0.2 的 progrow）：真数据，只有章节粒度百分比，没有编造的剩余时长 */
 .progress-row {
   padding: 6px 0 8px;
-  border-bottom: 1px solid var(--border-color, #d2d2d7);
+  border-bottom: 1px solid var(--paper-line, #d8d2c4);
 }
 
 .progress-text {
@@ -1780,19 +1784,19 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 4px;
-  font-size: 11px;
-  color: var(--text-secondary, #6e6e73);
+  font-size: 12px;
+  color: var(--paper-muted, #5f6f63);
 }
 
 .progress-bar {
   height: 2px;
-  background: var(--bg-secondary, #e5e5e5);
+  background: var(--paper-line, #d8d2c4);
 }
 
 .progress-bar i {
   display: block;
   height: 100%;
-  background: var(--text-primary, #333);
+  background: var(--pine, #2f5d46);
   transition: width 0.2s;
 }
 
@@ -1803,20 +1807,20 @@ onBeforeUnmount(() => {
   left: 0;
   right: 0;
   z-index: 150;
-  background: var(--bg-primary, #fff);
+  background: var(--paper, #fbf7ec);
 }
 .loading-state,
 .error-state {
   text-align: center;
   padding: 48px 16px;
-  color: var(--text-secondary, #6e6e73);
+  color: var(--paper-muted, #5f6f63);
 }
 
 .spinner {
   width: 32px;
   height: 32px;
-  border: 3px solid var(--border-color, #d2d2d7);
-  border-top-color: var(--accent-color, #1a73e8);
+  border: 3px solid var(--paper-line, #d8d2c4);
+  border-top-color: var(--pine, #2f5d46);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
   margin: 0 auto 12px;
@@ -1828,11 +1832,13 @@ onBeforeUnmount(() => {
 
 .error-state button {
   margin-top: 12px;
-  padding: 8px 20px;
-  background: var(--accent-color, #1a73e8);
-  color: white;
+  min-height: 44px;
+  padding: 0 20px;
+  background: var(--pine, #2f5d46);
+  color: var(--paper, #fbf7ec);
   border: none;
-  border-radius: 8px;
+  border-radius: 3px;
+  font-size: 14px;
   cursor: pointer;
 }
 
@@ -1868,9 +1874,9 @@ onBeforeUnmount(() => {
 .para-play {
   border: none;
   background: none;
-  color: var(--accent-color, #1a73e8);
+  color: var(--pine, #2f5d46);
   cursor: pointer;
-  font-size: 11px;
+  font-size: 12px;
   opacity: 0.45;
   padding: 0 2px;
   margin-right: 6px;
@@ -1958,9 +1964,9 @@ onBeforeUnmount(() => {
 .image-word-tooltip {
   position: absolute;
   transform: translate(-50%, -100%);
-  background: var(--bg-primary, #ffffff);
-  border: 1px solid var(--border-color, #d2d2d7);
-  border-radius: 8px;
+  background: var(--paper-surface, #f1ede2);
+  border: 1px solid var(--paper-line, #d8d2c4);
+  border-radius: 12px;
   padding: 6px 12px;
   display: flex;
   align-items: center;
@@ -1973,15 +1979,15 @@ onBeforeUnmount(() => {
 
 .tooltip-word {
   font-weight: 600;
-  color: var(--text-primary, #1d1d1f);
+  color: var(--paper-ink, #1e2a22);
 }
 
 .tooltip-btn {
   border: none;
-  background: var(--accent-color, #1a73e8);
-  color: white;
+  background: var(--pine, #2f5d46);
+  color: var(--paper, #fbf7ec);
   padding: 3px 10px;
-  border-radius: 4px;
+  border-radius: 3px;
   cursor: pointer;
   font-size: 13px;
   transition: opacity 0.15s;
@@ -1999,22 +2005,22 @@ onBeforeUnmount(() => {
   gap: 8px;
   margin: 20px 0 32px;
   font-size: 15px;
-  color: var(--text-secondary, #6e6e73);
+  color: var(--paper-muted, #5f6f63);
 }
 
 .jumper-btn {
-  border: 1px solid var(--border-color, #d2d2d7);
-  background: var(--bg-primary, #ffffff);
-  color: var(--text-primary, #1d1d1f);
+  border: 1px solid var(--paper-line, #d8d2c4);
+  background: var(--paper, #fbf7ec);
+  color: var(--paper-ink, #1e2a22);
   padding: 6px 14px;
-  border-radius: 6px;
+  border-radius: 3px;
   cursor: pointer;
   font-size: 16px;
   transition: background 0.15s;
 }
 
 .jumper-btn:hover:not(:disabled) {
-  background: var(--highlight-bg, #fff3cd);
+  background: var(--paper-highlight, #e8e2cf);
 }
 
 .jumper-btn:disabled {
@@ -2023,24 +2029,24 @@ onBeforeUnmount(() => {
 }
 
 .jumper-label {
-  color: var(--text-secondary, #6e6e73);
+  color: var(--paper-muted, #5f6f63);
 }
 
 .page-input {
   width: 56px;
   padding: 4px 8px;
-  border: 1px solid var(--border-color, #d2d2d7);
-  border-radius: 6px;
+  border: 1px solid var(--paper-line, #d8d2c4);
+  border-radius: 3px;
   text-align: center;
   font-size: 15px;
-  color: var(--text-primary, #1d1d1f);
-  background: var(--bg-primary, #ffffff);
+  color: var(--paper-ink, #1e2a22);
+  background: var(--paper, #fbf7ec);
 }
 
 .page-input:focus {
   outline: none;
-  border-color: var(--accent-color, #1a73e8);
-  box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.15);
+  border-color: var(--pine, #2f5d46);
+  box-shadow: 0 0 0 2px rgba(47, 93, 70, 0.18);
 }
 
 /* Image mode: wider container for full-page images */
@@ -2053,7 +2059,7 @@ onBeforeUnmount(() => {
 /* ---- 划线笔记（第 9 步）---- */
 
 .paragraph.flash-para {
-  background: rgba(26, 115, 232, 0.14);
+  background: rgba(47, 93, 70, 0.14);
   transition: background 0.25s;
 }
 
@@ -2085,16 +2091,16 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 6px;
-  background: var(--bg-primary, #fff);
-  border: 1px solid var(--border-color, #d2d2d7);
-  border-radius: 999px;
+  background: var(--paper, #fbf7ec);
+  border: 1px solid var(--paper-line, #d8d2c4);
+  border-radius: 12px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
   padding: 6px 10px;
 }
 
 .note-bar-label {
   font-size: 12px;
-  color: var(--text-secondary, #6e6e73);
+  color: var(--paper-muted, #5f6f63);
 }
 
 .note-color {
@@ -2114,13 +2120,13 @@ onBeforeUnmount(() => {
 .note-bar-sep {
   width: 1px;
   height: 18px;
-  background: var(--border-color, #d2d2d7);
+  background: var(--paper-line, #d8d2c4);
 }
 
 .note-bar-btn {
   border: none;
   background: none;
-  color: var(--accent-color, #1a73e8);
+  color: var(--pine, #2f5d46);
   font-size: 13px;
   cursor: pointer;
   padding: 2px 4px;
@@ -2137,9 +2143,9 @@ onBeforeUnmount(() => {
   max-width: 560px;
   margin: 48px auto;
   padding: 20px 18px;
-  border: 1px solid var(--border-color, #d2d2d7);
+  border: 1px solid var(--paper-line, #d8d2c4);
   border-radius: 12px;
-  background: var(--bg-secondary, #f5f5f7);
+  background: var(--paper-surface, #f1ede2);
   text-align: center;
 }
 
@@ -2147,14 +2153,14 @@ onBeforeUnmount(() => {
   margin: 0 0 8px;
   font-size: 16px;
   font-weight: 600;
-  color: var(--text-primary, #1d1d1f);
+  color: var(--paper-ink, #1e2a22);
 }
 
 .missing-body {
   margin: 0;
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.7;
-  color: var(--text-secondary, #6e6e73);
+  color: var(--paper-muted, #5f6f63);
 }
 
 .missing-actions {
@@ -2166,20 +2172,24 @@ onBeforeUnmount(() => {
 }
 
 .missing-btn {
-  border: 1px solid var(--border-color, #d2d2d7);
-  background: var(--bg-primary, #ffffff);
-  color: var(--accent-color, #1a73e8);
-  border-radius: 8px;
-  padding: 7px 16px;
-  font-size: 13.5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border: 1px solid var(--paper-line, #d8d2c4);
+  background: var(--paper, #fbf7ec);
+  color: var(--pine, #2f5d46);
+  border-radius: 3px;
+  padding: 0 16px;
+  font-size: 14px;
   cursor: pointer;
   text-decoration: none;
 }
 
 .missing-why {
   margin: 14px 0 0;
-  font-size: 11.5px;
-  color: var(--text-secondary, #6e6e73);
+  font-size: 12px;
+  color: var(--paper-muted, #5f6f63);
   word-break: break-word;
 }
 </style>
