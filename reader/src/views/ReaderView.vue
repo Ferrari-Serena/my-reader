@@ -1744,6 +1744,10 @@ onBeforeUnmount(() => {
 
 .topbar-btn {
   flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
   min-height: 44px;
   padding: 0 8px;
   border: none;

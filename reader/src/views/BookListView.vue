@@ -486,6 +486,11 @@ onMounted(refresh)
   position: absolute;
   top: 8px;
   right: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
   border: none;
   background: none;
   padding: 2px 4px;
@@ -687,6 +692,6 @@ onMounted(refresh)
 /* UI-01 我的书：段头 + 单列列表 */
 .shelf-sec { display: flex; align-items: center; justify-content: space-between; margin: 10px 0 8px; font-size: 12px; color: var(--muted, #666); }
 .shelf-sec-title { font-weight: 600; color: var(--text, #333); }
-.shelf-sec-link { border: none; background: none; padding: 2px 0; font: inherit; color: var(--ink, #000); cursor: pointer; }
+.shelf-sec-link { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border: none; background: none; padding: 2px 0; font: inherit; color: var(--ink, #000); cursor: pointer; }
 .my-books-list { display: flex; flex-direction: column; gap: 8px; }
 </style>

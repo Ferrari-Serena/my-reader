@@ -16,7 +16,7 @@
         </div>
       </div>
       <button v-if="auth.user.value" class="lnk lnk-tap" type="button" @click="confirmingOut = true">退出</button>
-      <router-link v-else class="lnk" to="/register">登录 / 注册</router-link>
+      <router-link v-else class="lnk lnk-tap" to="/register">登录 / 注册</router-link>
     </section>
 
     <!-- 同步（原有功能，压成一行；不与线框的四块抢位） -->

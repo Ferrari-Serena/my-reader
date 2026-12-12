@@ -140,6 +140,7 @@ function selectChapter(index) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-width: 44px;
   min-height: 44px;
   padding: 0 16px;
   background: var(--paper, #fbf7ec);
