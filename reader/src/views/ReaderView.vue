@@ -13,24 +13,58 @@
         aria-haspopup="dialog"
         @click="tocOpen = true"
       >目录</button>
-      <button
-        v-if="audioQueueSize > 0"
-        class="topbar-btn"
-        title="从第一章音频连续播放（跳过无音频章）"
-        @click="playWholeBook"
-      >播放整本（{{ audioQueueSize }} 章）</button>
-      <button
-        v-if="audioQueueSize > 0 && audioQueueIndex >= 0"
-        class="topbar-btn"
-        title="从当前章开始连续播放（跳过无音频章）"
-        @click="playFromCurrent"
-      >从本章播</button>
-      <template v-if="currentChapter && !isImageBook">
-        <button class="topbar-btn" title="划线笔记" aria-haspopup="dialog" @click="openNotesPanel">
-          笔记 <span class="topbar-count">{{ bookNotes.length }}</span>
-        </button>
-        <button class="topbar-btn topbar-aa" title="阅读设置" aria-haspopup="dialog" @click="settingsOpen = true">Aa</button>
-      </template>
+      <!-- B＋C：一行顶栏，次级操作收进「更多」；单章书不显示「整本播放」（没有意义）。 -->
+      <div v-if="hasMoreActions" class="topbar-more" @keydown.esc.stop="closeMore">
+        <button
+          ref="moreBtn"
+          class="topbar-btn topbar-dots"
+          title="更多"
+          aria-haspopup="menu"
+          aria-controls="reader-more-menu"
+          :aria-expanded="moreOpen ? 'true' : 'false'"
+          @click="toggleMore"
+        >⋯</button>
+        <div
+          v-if="moreOpen"
+          id="reader-more-menu"
+          ref="moreMenu"
+          class="topbar-menu"
+          role="menu"
+          @keydown.esc.stop="closeMore"
+        >
+          <button
+            v-if="audioQueueSize > 1"
+            class="topbar-menu-item"
+            role="menuitem"
+            title="从第一章音频连续播放（跳过无音频章）"
+            @click="runMore(playWholeBook)"
+          >播放整本（{{ audioQueueSize }} 章）</button>
+          <button
+            v-if="audioQueueSize > 1 && audioQueueIndex >= 0"
+            class="topbar-menu-item"
+            role="menuitem"
+            title="从当前章开始连续播放（跳过无音频章）"
+            @click="runMore(playFromCurrent)"
+          >从本章播</button>
+          <button
+            v-if="currentChapter && !isImageBook"
+            class="topbar-menu-item"
+            role="menuitem"
+            title="划线笔记"
+            aria-haspopup="dialog"
+            @click="runMore(openNotesPanel)"
+          >笔记 <span class="topbar-count">{{ bookNotes.length }}</span></button>
+          <button
+            v-if="currentChapter && !isImageBook"
+            class="topbar-menu-item aa-btn"
+            role="menuitem"
+            title="阅读设置"
+            aria-haspopup="dialog"
+            @click="runMore(openSettings)"
+          >Aa <span class="topbar-count">阅读设置</span></button>
+        </div>
+      </div>
+      <div v-if="moreOpen" class="topbar-menu-backdrop" @click="closeMore"></div>
     </header>
 
     <!-- 进度行（线框 v0.2 的 progrow）：全书已读走真实章节表 ＋ 本机存档位置；
@@ -694,6 +728,26 @@ const audioQueue = createAudioQueue()
 let audioQueueItems = [] // 与队列同序：{ chapterId, chapterIndex }，chapterIndex 是全章表下标
 const audioQueueIndex = ref(-1) // 当前章在队列中的位置；-1 = 当前章没有音频
 const audioQueueSize = ref(0)
+
+// B＋C：顶栏「更多」菜单。单章书（audioQueueSize<=1）不显示整本播放。
+const moreOpen = ref(false)
+const moreBtn = ref(null)
+const moreMenu = ref(null)
+const hasMoreActions = computed(() => audioQueueSize.value > 1 || (!!currentChapter.value && !isImageBook.value))
+function toggleMore() {
+  moreOpen.value = !moreOpen.value
+  if (moreOpen.value) nextTick(() => moreMenu.value?.querySelector('button')?.focus())
+}
+function closeMore() {
+  if (!moreOpen.value) return
+  moreOpen.value = false
+  nextTick(() => moreBtn.value?.focus())
+}
+function runMore(fn) {
+  moreOpen.value = false
+  fn()
+}
+function openSettings() { settingsOpen.value = true }
 
 function syncAudioQueueIndex() {
   const id = currentChapter.value?.id || ''
@@ -1758,9 +1812,62 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 
-.topbar-aa {
+.topbar-more {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.topbar-dots {
+  font-size: 18px;
   font-weight: 700;
-  font-size: 15px;
+  letter-spacing: 1px;
+}
+
+.topbar-menu {
+  position: absolute;
+  top: 46px;
+  right: 0;
+  z-index: 92;
+  min-width: 196px;
+  padding: 6px 0;
+  background: var(--paper, #fbf7ec);
+  border: 1px solid var(--paper-line, #d8d2c4);
+  border-radius: 6px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
+}
+
+.topbar-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  color: var(--paper-ink, #1e2a22);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.topbar-menu-item:hover,
+.topbar-menu-item:focus-visible {
+  background: var(--paper-surface, #f1ede2);
+}
+
+.topbar-menu-item.aa-btn {
+  font-weight: 700;
+}
+
+.topbar-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 89;
+  background: transparent;
 }
 
 .topbar-count {
