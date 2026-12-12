@@ -32,6 +32,7 @@ import { handleBookSync } from './booksync.js'
 import { handleBookAudio } from './bookaudio.js'
 import { handleAuth, purgeDeletedAccounts, sessionUserId } from './authapi.js'
 import { handleFeedback } from './feedback.js'
+import { handleAdmin } from './admin.js'
 import { handleAudioGen, handleAudioPromote, handleAudioCampaignAdmin, handleAudioQuota, runAudioGenTick, TICK_CRON, PURGE_CRON } from './audiogen.js'
 import { handleInputToken } from './inputtoken.js'
 import { handleStagingToken } from './stagingtoken.js'
@@ -279,6 +280,10 @@ async function handleRequest(request, env, url) {
     // 反馈端点分发（第 13 步 · D11）：/api/feedback（提交免登录；列表／改状态用 METRICS_TOKEN）
     const feedbackRes = await handleFeedback(request, env)
     if (feedbackRes !== null) return feedbackRes
+
+    // 运营后台只读（W-18 / M3）：/api/admin/*，独立只读 token（ADMIN_READ_TOKEN）
+    const adminRes = await handleAdmin(request, env)
+    if (adminRes !== null) return adminRes
 
     // 词组缓存版本：/api/phrase/config（公开，只回版本号，不含密钥）
     const phraseConfigRes = await handlePhraseConfig(request, env)

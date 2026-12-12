@@ -1,0 +1,6 @@
+functions/
+wrangler.toml
+verify-admin.mjs
+README.md
+.assetsignore
+node_modules/

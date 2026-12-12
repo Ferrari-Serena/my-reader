@@ -1,0 +1,7 @@
+name = "my-reader-admin"
+pages_build_output_dir = "."
+compatibility_date = "2026-12-12"
+
+# 只放非密配置；只读令牌用 `wrangler pages secret put` 设置，不进仓。
+[vars]
+WORKER_ORIGIN = "https://my-reader.ferrari11.com"
