@@ -62,11 +62,13 @@ const chainFiles = chain.map(s => s.replace(/^node\s+/, ''))
 const expected = [
   'verify-core.mjs', 'verify-senses.mjs', 'verify-vueimports.mjs', 'verify-sync.mjs',
   'verify-review.mjs', 'verify-booksync.mjs', 'verify-import.mjs', 'verify-books.mjs',
-  'verify-importui.mjs', 'smoke-test.mjs', 'verify-authui.mjs', 'verify-audio.mjs',
-  'verify-genui.mjs', 'verify-generate.mjs', 'verify-hotswitch.mjs', 'verify-feedbackui.mjs',
-  'verify-sw.mjs', 'verify-offline.mjs', 'verify-phrasecloud.mjs', 'verify-zhdict.mjs',
+  'verify-importui.mjs', 'smoke-test.mjs', 'verify-authui.mjs', 'verify-accountui.mjs',
+  'verify-exportui.mjs', 'verify-reviewui.mjs', 'verify-quizui.mjs', 'verify-legalview.mjs',
+  'verify-audio.mjs', 'verify-genui.mjs', 'verify-generate.mjs', 'verify-hotswitch.mjs',
+  'verify-feedbackui.mjs', 'verify-sw.mjs', 'verify-offline.mjs', 'verify-phrasecloud.mjs',
+  'verify-zhdict.mjs',
 ]
-t('npm test 是 20 个 node 脚本的顺序链', chainFiles.length === 20 && expected.every(f => chainFiles.includes(f)))
+t('npm test 是 25 个 node 脚本的顺序链', chainFiles.length === expected.length && expected.every(f => chainFiles.includes(f)))
 t('npm run build = vite build', pkg.scripts?.build === 'vite build')
 t('六态测试在 npm test 链末（verify-zhdict.mjs）', chainFiles[chainFiles.length - 1] === 'verify-zhdict.mjs')
 
@@ -118,6 +120,15 @@ item('目录', has(nav, /toc-btn/) && has(nav, /toc-dropdown/) && has(nav, /v-fo
 
 item('Aa', (has(nav, /aa-btn/) || has(reader, /aa-btn/)) && has(reader, /@settings="settingsOpen = true"/) && settings.includes('defineProps') ? 'PRESENT' : 'MISSING',
   'ChapterNav Aa → ReadingSettings 抽屉')
+
+// B＋C：顶栏一行＋「更多」菜单；单章不显示整本播放（2026-12-12）
+t('顶栏更多：单章不显示整本播放（audioQueueSize > 1 才出）',
+  has(reader, /audioQueueSize > 1/) && has(reader, /播放整本（/))
+t('顶栏更多：菜单 a11y（aria-haspopup/expanded、role=menu/menuitem、Esc）',
+  has(reader, /aria-haspopup="menu"/) && has(reader, /aria-expanded="moreOpen/) &&
+  has(reader, /role="menu"/) && has(reader, /role="menuitem"/) && has(reader, /keydown\.esc/))
+t('顶栏更多：外点关闭（backdrop → closeMore）',
+  has(reader, /topbar-menu-backdrop/) && has(reader, /@click="closeMore"/))
 
 const readerProgress = has(reader, /class="progrow"|progress-row|全书已读|剩余约/)
 const progressUsedInReader = has(reader, /progressOfBook/)
