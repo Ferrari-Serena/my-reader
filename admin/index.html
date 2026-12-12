@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>my-reader · 运营后台（只读）</title>
+<link rel="stylesheet" href="./style.css">
+<script src="./app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>my-reader · 运营后台</h1>
+    <p class="sub">只读 · 数据来自 Worker <code>/api/admin/*</code> · 受 Cloudflare Access 保护</p>
+  </div>
+  <div class="top-right">
+    <span id="asof" class="asof">—</span>
+    <button id="refresh" class="btn" type="button">刷新</button>
+  </div>
+</header>
+
+<p id="error" class="error" hidden></p>
+
+<main class="grid">
+  <section class="card" aria-labelledby="reg-title">
+    <div class="card-head">
+      <h2 id="reg-title">注册</h2>
+      <span id="reg-total" class="muted">—</span>
+    </div>
+    <div id="reg-body" class="body">加载中…</div>
+  </section>
+
+  <section class="card" aria-labelledby="fb-title">
+    <div class="card-head">
+      <h2 id="fb-title">反馈待办</h2>
+      <span id="fb-counts" class="muted">—</span>
+    </div>
+    <div id="fb-body" class="body">加载中…</div>
+  </section>
+
+  <section class="card wide" aria-labelledby="usage-title">
+    <div class="card-head">
+      <h2 id="usage-title">核心用量</h2>
+      <span class="muted">model_calls / rate_429 / abstain / cache_hits</span>
+    </div>
+    <div id="usage-body" class="body">加载中…</div>
+  </section>
+</main>
+
+<footer class="foot">
+  只读页面：没有写按钮、没有导出、不回传反馈正文／联系方式／账号标识。
+</footer>
+</body>
+</html>
