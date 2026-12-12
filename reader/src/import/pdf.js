@@ -215,6 +215,10 @@ function paragraphsVis(paragraphs) {
   return n
 }
 
+/**
+ * 注意：pdfjs 的 getDocument 会把 data 的底层 ArrayBuffer 转给 worker，**调用后 bytes 可能已被 detach**。
+ * 需要保留原始字节做指纹／二次读取的调用方，必须在本函数之前先处理完（bookId 已按此顺序修正）。
+ */
 export async function parsePdf(bytes, { pdfjs, onProgress, signal, title = '', ocrByPage } = {}) {
   const lib = await loadPdfjs(pdfjs)
   const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)
