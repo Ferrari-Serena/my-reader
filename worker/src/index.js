@@ -33,6 +33,7 @@ import { handleBookAudio } from './bookaudio.js'
 import { handleAuth, purgeDeletedAccounts, sessionUserId } from './authapi.js'
 import { handleFeedback } from './feedback.js'
 import { handleAdmin } from './admin.js'
+import { handleOcr, purgeOcrUsage } from './ocr.js'
 import { handleAudioGen, handleAudioPromote, handleAudioCampaignAdmin, handleAudioQuota, runAudioGenTick, TICK_CRON, PURGE_CRON } from './audiogen.js'
 import { handleInputToken } from './inputtoken.js'
 import { handleStagingToken } from './stagingtoken.js'
@@ -159,6 +160,12 @@ export default {
       } catch (e) {
         console.error('scheduled purge failed:', e && e.message, e && e.stack)
       }
+      try {
+        const r = await purgeOcrUsage(env, Date.now())
+        console.log('scheduled ocr purge:', JSON.stringify(r))
+      } catch (e) {
+        console.error('scheduled ocr purge failed:', e && e.message, e && e.stack)
+      }
       return
     }
     if (cron === TICK_CRON) {
@@ -284,6 +291,10 @@ async function handleRequest(request, env, url) {
     // 运营后台只读（W-18 / M3）：/api/admin/*，独立只读 token（ADMIN_READ_TOKEN）
     const adminRes = await handleAdmin(request, env)
     if (adminRes !== null) return adminRes
+
+    // BYO-OCR 服务端端点（W-16）：/api/ocr/page（会话＋日配额；图像不留存）
+    const ocrRes = await handleOcr(request, env)
+    if (ocrRes !== null) return ocrRes
 
     // 词组缓存版本：/api/phrase/config（公开，只回版本号，不含密钥）
     const phraseConfigRes = await handlePhraseConfig(request, env)
