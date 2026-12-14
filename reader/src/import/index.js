@@ -9,6 +9,7 @@ import { MAX_FILE_BYTES, MAX_FILE_MB, formatOf, makeBook, collapse } from './boo
 import { parseTxt } from './txt.js'
 import { parseEpub } from './epub.js'
 import { parsePdf } from './pdf.js'
+import { pagesNeedingOcr } from './ocrClient.js'
 import { runParseInWorker, hasWorkerSupport } from './workerClient.js'
 import { bookIdFromBytes } from '../utils/bookId.js'
 
@@ -71,10 +72,30 @@ export async function importBook(input, options = {}) {
     // 原 buffer 随即被 detach；parsePdf 之后再哈希只会得到空文件的指纹（2026-12-12 实测，
     // 两个不同 PDF 都算成 bk_e3b0c44298fc1c14）。顺序反了，第二本 PDF 起就会被判「已在书架」。
     bookId = await bookIdFromBytes(bytes)
+    // 二次解析用的副本：pdfjs 的 getDocument 会把传入 buffer 转走（detach），
+    // OCR 合并后要再跑一次 parsePdf，所以先留一份。
+    const pdfBytes = bytes instanceof Uint8Array ? bytes.slice() : new Uint8Array(bytes)
     // PDF 路径不动：pdfjs 在 Worker 里还要额外处理 workerSrc，不在本任务范围。
     parsed = await parsePdf(bytes, { ...options, title })
     throwIfAborted(signal)
-    // 无文字层（扫描件）：parsePdf 按 b2 口径返回零章节；导入 UI 还没接 OCR，
+    // BYO-OCR 接线（b2）：有「正文可能不在文字层」的页且 UI 给了同意回调，
+    // 交给 UI 在第一个字节送出前决定送不送（同意屏）；送了就带 ocrByPage 重解析走 mergePage。
+    if (!options.ocrByPage && typeof options.requestOcr === 'function') {
+      const need = pagesNeedingOcr(parsed.verdicts)
+      if (need.length) {
+        const ocrByPage = await options.requestOcr({
+          pages: need,
+          total: parsed.verdicts.length,
+          textChars: parsed.textChars,
+          bytes: pdfBytes.slice(),
+        })
+        throwIfAborted(signal)
+        if (ocrByPage instanceof Map && ocrByPage.size) {
+          parsed = await parsePdf(pdfBytes, { ...options, title, ocrByPage })
+        }
+      }
+    }
+    // 无文字层（扫描件）：未走 OCR 或 OCR 后仍无可读文字。
     // 不能让它落到 makeBook 的 EMPTY_CONTENT —— 用户该看到「扫描件」口径，而不是「没有可读文字」。
     if (!parsed.textChars) throw new ImportError('PDF_NO_TEXT', 'no text layer')
   } else if (canUseWorker(options)) {

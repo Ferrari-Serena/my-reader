@@ -28,7 +28,14 @@ export const PDF_LOAD_OPTIONS = {
   verbosity: 0,
 }
 
-async function loadPdfjs(injected) {
+/** 页图栅格化（BYO-OCR 送页）：要真正渲染，所以不能 disableFontFace */
+export const PDF_OCR_LOAD_OPTIONS = {
+  useWorkerFetch: false,
+  isEvalSupported: false,
+  verbosity: 0,
+}
+
+export async function loadPdfjs(injected) {
   if (injected) return injected
   const mod = await import('pdfjs-dist')
   if (!mod.GlobalWorkerOptions.workerSrc) {

@@ -40,7 +40,7 @@ export const IMPORT_ERRORS = {
   },
   PDF_NO_TEXT: {
     message: '这个 PDF 没有文字层——多半是扫描件。',
-    hint: '扫描件识别在 M2。现在请先自行 OCR，或导入一份有文字层的版本。',
+    hint: '这本可能是扫描件：重新导入，在同意屏里选「开始识别」；或换一份有文字层的版本。',
   },
   PDF_INVALID: {
     message: '这个文件不是能读的 PDF。',

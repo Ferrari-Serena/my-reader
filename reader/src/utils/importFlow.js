@@ -177,13 +177,13 @@ export function canStart({ consent, file, busy, heavy, heavyConfirmed } = {}) {
 export function importCopy(signedIn) {
   if (signedIn) {
     return {
-      lead: 'EPUB、PDF（含文字层）或 TXT。文件在本机读取，保存在你的账号里，登录的其他设备也能读。',
+      lead: 'EPUB、PDF 或 TXT。文件在本机读取，书体保存在你的账号里，登录的其他设备也能读；扫描页只有你同意后才会送出页图做文字识别。',
       deviceHint: '导入的书存在你的账号里，不只在当前这一台设备。',
       outcomeHint: '这本书已在你的账号里；在另一台登录的设备打开「我的书」即可读。'
     }
   }
   return {
-    lead: 'EPUB、PDF（含文字层）或 TXT。文件只在本机读取，不会上传。',
+    lead: 'EPUB、PDF 或 TXT。文件只在本机读取，不会上传；扫描页的在线识别需要登录。',
     deviceHint: '导入的书只留在当前设备；登录后会跟随账号。',
     outcomeHint: '这本书只在当前设备；没有已录制音频时，播放器会用浏览器的声音。'
   }
