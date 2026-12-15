@@ -49,6 +49,49 @@
       <p class="hint" v-if="!file">{{ copy.deviceHint }}</p>
     </section>
 
+    <!-- BYO-OCR 同意屏（b2）：整屏步骤，默认不勾选；禁用原因常显 -->
+    <section class="card ocr-consent" v-if="step === IMPORT_STEP.OCR && ocrPhase === 'consent' && ocrPrompt">
+      <h2>有 {{ ocrPrompt.pages.length }} 页的正文可能不在文字层</h2>
+      <p class="lead">只送出正文可能不在文字层的 {{ ocrPrompt.pages.length }} 页图像（全书共 {{ ocrPrompt.total }} 页），不送整本 PDF。</p>
+      <ul class="ocr-terms">
+        <li>识别成功即删页图；只有出错的页会保留，最多 24 小时，到期自动删除。</li>
+        <li>识别过程中可以停止，停止后不再送新的页；已经送出的页收不回。没识别的页只有原文字层可读。</li>
+        <li>识别到的文字会尝试补进这本书；原文字更完整的页保留原文。原始文件不会存进应用。</li>
+      </ul>
+      <label class="consent">
+        <input type="checkbox" v-model="ocrConsent" :disabled="!loggedIn" />
+        <span>我同意把这 {{ ocrPrompt.pages.length }} 页图像送出做文字识别</span>
+      </label>
+      <p class="hint" v-if="!loggedIn">登录后才能使用在线识别。</p>
+      <p class="hint" v-else-if="!ocrConsent">先勾选同意</p>
+      <button class="btn primary wide" :disabled="!loggedIn || !ocrConsent" @click="startOcr">开始识别</button>
+      <button class="btn ghost wide" :disabled="!ocrPrompt.textChars" @click="skipOcr">不识别，只读文字层</button>
+      <p class="hint" v-if="!ocrPrompt.textChars">这本书没有可读的文字层。</p>
+      <p class="hint" v-else>扫描页的正文不会出现在书里，之后也不能补识别。</p>
+      <p class="hint"><button class="link" @click="cancel">取消导入</button></p>
+    </section>
+
+    <!-- BYO-OCR 部分失败 / 已停止 / 零成功（态 4／5／8） -->
+    <section class="card ocr-outcome" v-if="step === IMPORT_STEP.OCR && ocrPhase === 'outcome' && ocrOutcome">
+      <template v-if="ocrOutcome.type === 'partial'">
+        <h2>已识别 {{ ocrOutcome.blocks.size }} 页，{{ ocrOutcome.failed.length }} 页没成功</h2>
+        <button class="btn primary wide" @click="continueWithOcr">继续读这 {{ ocrOutcome.blocks.size }} 页</button>
+        <button class="btn ghost wide" @click="retryFailedOcr">重试没成功的 {{ ocrOutcome.failed.length }} 页</button>
+        <p class="hint"><button class="link" @click="cancel">放弃并取消导入</button></p>
+      </template>
+      <template v-else-if="ocrOutcome.type === 'stopped'">
+        <h2>已停止识别</h2>
+        <p class="lead">已停止：第 {{ ocrOutcome.sent }} 页之后不再送；已送出的 {{ ocrOutcome.sent }} 页收不回。</p>
+        <button class="btn primary wide" @click="continueWithOcr">继续读已识别的页</button>
+        <p class="hint"><button class="link" @click="cancel">放弃并取消导入</button></p>
+      </template>
+      <template v-else-if="ocrOutcome.type === 'zero'">
+        <h2>没有一页识别成功</h2>
+        <button class="btn primary wide" v-if="ocrOutcome.textChars > 0" @click="skipOcrFromOutcome">只读文字层</button>
+        <p class="hint"><button class="link" @click="cancel">{{ ocrOutcome.textChars > 0 ? '取消导入' : '返回' }}</button></p>
+      </template>
+    </section>
+
     <!-- 解析中 -->
     <section class="card" v-if="busy">
       <div class="frow">
@@ -66,9 +109,11 @@
       </div>
       <div class="pct" v-if="percent !== null"><span>{{ stageLabel }}</span><span>{{ Math.round(percent) }}%</span></div>
       <div class="row" style="margin-top:16px">
+        <button class="btn ghost wide" v-if="ocrRunning" @click="stopOcr">停止识别</button>
         <button class="btn ghost wide" @click="cancel">取消导入</button>
       </div>
-      <p class="hint">取消后本次导入作废，需重新选择文件。</p>
+      <p class="hint" v-if="ocrRunning">停止后不再送新的页；已送出的页收不回。</p>
+      <p class="hint" v-else>取消后本次导入作废，需重新选择文件。</p>
     </section>
 
     <!-- 完成 -->
@@ -80,6 +125,7 @@
         <p class="outcome-meta">{{ result.chapterCount }} 章</p>
         <router-link class="btn primary wide" :to="`/reader/${result.id}`">去阅读</router-link>
         <button class="btn ghost wide" @click="resetAll">再导一本</button>
+        <p class="hint" v-if="skippedOcrNote">已按文字层导入；扫描页的正文不在书里。</p>
         <p class="hint"><router-link to="/books">回书架</router-link></p>
       </div>
     </section>
@@ -102,6 +148,8 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { importBook } from '../import/index.js'
+import { runOcrPages } from '../import/ocrClient.js'
+import { ImportError } from '../import/errors.js'
 import { loadBook, saveBook } from '../storage/index.js'
 import { metaOf } from '../utils/bookShelf.js'
 import {
@@ -135,11 +183,22 @@ const step = ref(IMPORT_STEP.IDLE)
 const progress = ref(null)
 const result = ref(null)
 const error = ref(null)
+// BYO-OCR 同意层（b2）：ocrPhase = '' | 'consent'（待同意屏）| 'running'（识别中）
+const ocrPrompt = ref(null)
+const ocrPhase = ref('') // '' | 'consent' | 'running' | 'outcome'
+const ocrConsent = ref(false)
+const ocrOutcome = ref(null) // { type: 'partial'|'stopped'|'zero', ... }
+const skippedOcrNote = ref(false)
 
 // 只有一次在飞的导入：取消就是 abort 它
 let controller = null
+let ocrStop = false
+let ocrPending = null // { resolve, reject } —— importBook 的 requestOcr 钩子在这里等用户决定
 
-const busy = computed(() => [IMPORT_STEP.READING, IMPORT_STEP.PARSING, IMPORT_STEP.SAVING].includes(step.value))
+const loggedIn = computed(() => !!auth.user.value)
+const ocrRunning = computed(() => step.value === IMPORT_STEP.OCR && ocrPhase.value === 'running')
+const busy = computed(() =>
+  [IMPORT_STEP.READING, IMPORT_STEP.PARSING, IMPORT_STEP.SAVING].includes(step.value) || ocrRunning.value)
 const percent = computed(() => progressPercent(progress.value))
 const fillStyle = computed(() => (percent.value === null ? {} : { width: `${percent.value}%` }))
 const stageLabel = computed(() => stepText(step.value))
@@ -157,12 +216,14 @@ const startable = computed(() =>
 
 const stepIndex = computed(() => {
   if (step.value === IMPORT_STEP.DONE) return 3
-  if ([IMPORT_STEP.READING, IMPORT_STEP.PARSING, IMPORT_STEP.SAVING, IMPORT_STEP.ERROR].includes(step.value)) return 2
+  if ([IMPORT_STEP.READING, IMPORT_STEP.PARSING, IMPORT_STEP.OCR, IMPORT_STEP.SAVING, IMPORT_STEP.ERROR].includes(step.value)) return 2
   return 1
 })
 
 const stageRows = computed(() => {
-  const cur = step.value === IMPORT_STEP.READING ? 1 : step.value === IMPORT_STEP.PARSING ? 2 : step.value === IMPORT_STEP.SAVING ? 3 : 0
+  const cur = step.value === IMPORT_STEP.READING ? 1
+    : (step.value === IMPORT_STEP.PARSING || step.value === IMPORT_STEP.OCR) ? 2
+      : step.value === IMPORT_STEP.SAVING ? 3 : 0
   return ['读取文件', '解析文字', '保存到书架'].map((label, i) => {
     const n = i + 1
     return {
@@ -191,6 +252,128 @@ function resetOutcome() {
   progress.value = null
   result.value = null
   error.value = null
+  ocrPrompt.value = null
+  ocrPhase.value = ''
+  ocrConsent.value = false
+  ocrOutcome.value = null
+  skippedOcrNote.value = false
+  ocrPending = null
+}
+
+// —— BYO-OCR 同意层（b2）——
+// importBook 在页级判定后（第一个字节送出前）调 requestOcr：这里挂起，等用户在整屏里二选一。
+function requestOcr(info) {
+  return new Promise((resolve, reject) => {
+    ocrPrompt.value = { pages: info.pages.slice(), total: info.total, textChars: info.textChars, bytes: info.bytes }
+    ocrConsent.value = false
+    ocrStop = false
+    ocrPhase.value = 'consent'
+    progress.value = null
+    step.value = IMPORT_STEP.OCR
+    ocrPending = { resolve, reject }
+  })
+}
+
+function settleOcr(blocks, err) {
+  const p = ocrPending
+  ocrPending = null
+  ocrPrompt.value = null
+  ocrPhase.value = ''
+  ocrOutcome.value = null
+  if (err) {
+    if (p) p.reject(err)
+    return
+  }
+  if (p) p.resolve(blocks)
+  step.value = IMPORT_STEP.PARSING
+  progress.value = null
+}
+
+// 识别结果分流（态 4／5／8）：全部成功才直接放行；部分失败/停止/零成功停在结果屏让用户选
+function handleOcrResult(res, existing) {
+  const blocks = existing instanceof Map ? existing : new Map()
+  for (const [k, v] of res.blocksByPage) blocks.set(k, v)
+  const k = blocks.size
+  const m = res.failed.length
+  if (k === 0) {
+    ocrOutcome.value = { type: 'zero', textChars: ocrPrompt.value ? ocrPrompt.value.textChars : 0 }
+    ocrPhase.value = 'outcome'
+    return
+  }
+  if (m > 0) {
+    ocrOutcome.value = { type: 'partial', blocks, failed: res.failed.slice() }
+    ocrPhase.value = 'outcome'
+    return
+  }
+  if (res.stopped) {
+    ocrOutcome.value = { type: 'stopped', blocks, sent: res.sent }
+    ocrPhase.value = 'outcome'
+    return
+  }
+  settleOcr(blocks)
+}
+
+async function startOcr() {
+  if (!ocrPrompt.value || !ocrConsent.value || !loggedIn.value) return
+  const info = ocrPrompt.value
+  ocrStop = false
+  ocrPhase.value = 'running'
+  progress.value = null
+  try {
+    const res = await runOcrPages({
+      bytes: info.bytes,
+      pages: info.pages,
+      signal: controller ? controller.signal : undefined,
+      shouldStop: () => ocrStop,
+      onProgress: (p) => { progress.value = p }
+    })
+    handleOcrResult(res)
+  } catch (e) {
+    settleOcr(null, e)
+  }
+}
+
+function continueWithOcr() {
+  if (!ocrOutcome.value) return
+  settleOcr(ocrOutcome.value.blocks)
+}
+
+async function retryFailedOcr() {
+  if (!ocrOutcome.value || ocrOutcome.value.type !== 'partial' || !ocrPrompt.value) return
+  const blocks = ocrOutcome.value.blocks
+  const pages = ocrOutcome.value.failed.slice()
+  ocrOutcome.value = null
+  ocrStop = false
+  ocrPhase.value = 'running'
+  progress.value = null
+  try {
+    const res = await runOcrPages({
+      bytes: ocrPrompt.value.bytes,
+      pages,
+      signal: controller ? controller.signal : undefined,
+      shouldStop: () => ocrStop,
+      onProgress: (p) => { progress.value = p }
+    })
+    handleOcrResult(res, blocks)
+  } catch (e) {
+    settleOcr(null, e)
+  }
+}
+
+function skipOcr() {
+  if (!ocrPrompt.value || !ocrPrompt.value.textChars) return
+  skippedOcrNote.value = true
+  settleOcr(null)
+}
+
+function skipOcrFromOutcome() {
+  if (!ocrPrompt.value || !ocrPrompt.value.textChars) return
+  skippedOcrNote.value = true
+  settleOcr(null)
+}
+
+function stopOcr() {
+  ocrStop = true
 }
 
 function resetAll() {
@@ -243,7 +426,8 @@ async function start() {
     const book = await importBook(picked, {
       title: titleGuess.value,
       signal,
-      onProgress: (p) => { progress.value = p }
+      onProgress: (p) => { progress.value = p },
+      requestOcr
     })
 
     step.value = IMPORT_STEP.SAVING
@@ -277,6 +461,7 @@ async function start() {
 }
 
 function cancel() {
+  if (ocrPending && (ocrPhase.value === 'consent' || ocrPhase.value === 'outcome')) settleOcr(null, new ImportError('CANCELLED'))
   if (controller) controller.abort()
 }
 </script>
@@ -322,6 +507,14 @@ function cancel() {
   margin-top: 3px;
   flex: 0 0 auto;
   accent-color: var(--ink, #000);
+}
+
+.ocr-terms {
+  margin: 0 0 14px;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted, #666);
 }
 
 .row {

@@ -101,7 +101,7 @@ console.log('\n[importFlow — 错误码文案]')
   t('超限：把 {max} 换成真上限', big.message.includes(String(IMPORT_LIMITS.MAX_FILE_MB)))
 
   const noText = F.errorText(new ImportError('PDF_NO_TEXT'))
-  t('无文本层：说扫描件、说 OCR', /扫描件/.test(noText.message) && /OCR/.test(noText.hint))
+  t('无文本层：说扫描件、给识别退路', /扫描件/.test(noText.message) && /开始识别/.test(noText.hint))
 
   const unavail = F.errorText(new BookStoreError('UNAVAILABLE'))
   t('书库不可用：说隐私模式', /Private browsing/i.test(unavail.hint))
