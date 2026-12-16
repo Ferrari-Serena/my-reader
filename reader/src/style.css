@@ -1,3 +1,12 @@
+/* === Fonts v2（自托管 Source Serif 4 · Latin 子集 · OFL-1.1） === */
+@font-face {
+  font-family: 'Source Serif 4';
+  src: url('./assets/fonts/source-serif-4-latin.woff2') format('woff2');
+  font-weight: 400 600;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* === CSS Variables (Light Theme) === */
 :root {
   /* ReaderView 正文按 §四 step 8 保留的旧 token（新屏请用下面的 Design tokens v1） */
@@ -130,6 +139,72 @@
   }
 }
 
+/* === Design tokens v2 · 批 0（2026-12-16；只加新变量名，不改 v1 旧值；--shadow-sheet 属 v1 旧名，批 5 才换） === */
+:root {
+  /* fonts */
+  --font-display: 'Source Serif 4', 'Noto Serif SC', 'Songti SC', 'Noto Serif CJK SC', serif;
+  --font-reading: 'Source Serif 4', 'Noto Serif SC', 'Songti SC', 'Noto Serif CJK SC', serif;
+
+  /* 系统层 Light */
+  --card: #FFFFFF;
+  --accent: #2F5D46;
+  --accent-hover: #244A37;
+  --accent-text: #FFFFFF;
+  --soft-pine: #E9F0EA;
+  --radius-card: 16px;
+  --radius-btn: 999px;
+  --shadow-card: 0 1px 2px rgba(24, 32, 26, 0.03), 0 10px 26px rgba(24, 32, 26, 0.05);
+  --btn-shadow: 0 6px 16px rgba(47, 93, 70, 0.18);
+
+  /* 动效 */
+  --dur-fast: 120ms;
+  --dur: 180ms;
+  --dur-slow: 240ms;
+  --dur-page: 320ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* 组件派生 */
+  --sheet-bg: #FFFDF8;
+  --sheet-line: #E7E0D0;
+  --sheet-ink: #1E2A22;
+  --sheet-text: #33443A;
+  --sheet-muted: #5F6F63;
+  --sheet-handle: #D8D1C1;
+  --chip-bg: #E8F1EA;
+  --chip-ink: #2F5D46;
+  --tab-idle: #5F6A63;
+  --tab-active: #2F5D46;
+  --avatar-bg: #E9F0EA;
+  --avatar-ink: #244A37;
+  --avatar-line: #D6E3D9;
+  --control-line: #7A857D;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --card: #1B211D;
+    --accent: #8FB59E;
+    --accent-hover: #A9C8B5;
+    --accent-text: #122018;
+    --soft-pine: #24362B;
+
+    --sheet-bg: #201C17;
+    --sheet-line: #4A4136;
+    --sheet-ink: #EAE2D2;
+    --sheet-text: #E8E4D8;
+    --sheet-muted: #B7B1A6;
+    --sheet-handle: #5A5043;
+    --chip-bg: #24362B;
+    --chip-ink: #8FB59E;
+    --tab-idle: #A8B0A8;
+    --tab-active: #8FB59E;
+    --avatar-bg: #24362B;
+    --avatar-ink: #8FB59E;
+    --avatar-line: #33483B;
+    --control-line: #859087;
+  }
+}
+
 /* === Reset & Base === */
 *,
 *::before,
@@ -202,7 +277,7 @@ button {
 
 /* === Focus styles === */
 :focus-visible {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -210,4 +285,16 @@ button {
 ::selection {
   background: var(--ink);
   color: var(--bg);
+}
+
+/* === Reduced motion === */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

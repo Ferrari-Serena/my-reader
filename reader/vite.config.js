@@ -346,7 +346,7 @@ export function mrSwPrecache(opts = {}) {
       const files = new Set(PUBLIC_SHELL)
       for (const [name, out] of Object.entries(bundle)) {
         if (/\.(js|css|html)$/.test(name)) files.add('/' + name)
-        else if (out.type === 'asset' && /\.(svg|png|json)$/.test(name)) files.add('/' + name)
+        else if (out.type === 'asset' && /\.(svg|png|json|woff2)$/.test(name)) files.add('/' + name)
       }
       const source = opts.template != null ? String(opts.template) : readFileSync(SW_TEMPLATE, 'utf8')
       try {
