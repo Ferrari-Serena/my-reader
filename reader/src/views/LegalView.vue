@@ -244,7 +244,7 @@ async function submit() {
   color: var(--text, #333);
   background: var(--surface, #f5f5f5);
 }
-.dh2 { margin: 4px 0 2px; font-size: 16px; color: var(--ink, #000); font-weight: 600; }
+.dh2 { margin: 4px 0 2px; font-family: var(--font-display); font-size: 22px; line-height: 28px; color: var(--ink, #000); font-weight: 600; }
 .meta2 { margin: 0 0 12px; font-size: 12px; color: var(--muted, #666); line-height: 1.7; }
 .pline { height: 10px; background: var(--line, #e5e5e5); border-radius: 2px; margin-bottom: 8px; }
 .pline.m { width: 92%; }
@@ -258,7 +258,7 @@ async function submit() {
   min-height: 44px;
   padding: 0 10px;
   border: 1px solid var(--faint, #767676);
-  border-radius: 3px;
+  border-radius: 12px;
   background: var(--bg, #fff);
   color: var(--text, #333);
   font: inherit;
@@ -278,13 +278,13 @@ async function submit() {
   justify-content: center;
   margin-top: 12px;
   border: 1px solid var(--faint, #767676);
-  border-radius: 3px;
+  border-radius: var(--radius-btn);
   background: var(--bg, #fff);
   color: var(--text, #333);
   font: inherit;
   font-size: 12px;
 }
-.btn.p { background: var(--ink, #000); border-color: var(--ink, #000); color: var(--bg, #fff); }
+.btn.p { background: var(--accent); border-color: var(--accent); color: var(--accent-text); box-shadow: var(--btn-shadow); }
 .btn:disabled { opacity: 0.55; }
 
 .cent { text-align: center; padding-top: 10px; }
