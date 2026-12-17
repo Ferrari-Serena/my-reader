@@ -475,15 +475,18 @@ function cancel() {
 }
 
 .card {
-  background: var(--surface, #f5f5f5);
-  border-radius: 3px;
+  background: var(--card);
+  border-radius: var(--radius-card);
   padding: 20px;
   margin-bottom: 16px;
+  box-shadow: var(--shadow-card);
 }
 
 .card h2 {
   margin: 0 0 8px;
-  font-size: 20px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 28px;
   color: var(--ink, #000);
 }
 
@@ -506,7 +509,7 @@ function cancel() {
 .consent input {
   margin-top: 3px;
   flex: 0 0 auto;
-  accent-color: var(--ink, #000);
+  accent-color: var(--accent);
 }
 
 .ocr-terms {
@@ -529,8 +532,8 @@ function cancel() {
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  border: 1px solid var(--line, #e5e5e5);
-  border-radius: 3px;
+  border: 1px solid var(--faint, #767676);
+  border-radius: var(--radius-btn);
   padding: 0 16px;
   font-size: 14px;
   background: var(--bg, #fff);
@@ -539,9 +542,10 @@ function cancel() {
 }
 
 .btn.primary {
-  background: var(--ink, #000);
-  border-color: var(--ink, #000);
-  color: var(--bg, #fff);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  box-shadow: var(--btn-shadow);
   font-weight: 600;
 }
 
@@ -589,7 +593,7 @@ function cancel() {
   margin-top: 12px;
   padding: 10px 12px;
   border: 1px solid var(--warning, #8a5a00);
-  border-radius: 3px;
+  border-radius: 12px;
 }
 
 .heavy-warn .warn { margin: 0 0 8px; }
@@ -614,8 +618,8 @@ function cancel() {
 }
 
 .bar {
-  height: 6px;
-  border-radius: 2px;
+  height: 4px;
+  border-radius: 999px;
   background: var(--line, #e5e5e5);
   overflow: hidden;
 }
@@ -627,7 +631,7 @@ function cancel() {
 
 .fill {
   height: 100%;
-  background: var(--ink, #000);
+  background: var(--accent);
   transition: width 0.15s linear;
 }
 
@@ -670,10 +674,10 @@ function cancel() {
 .step { flex: 1; font-size: 12px; text-align: center; padding: 4px 0; border: 1px solid var(--line, #e5e5e5); border-radius: 3px; color: var(--muted, #666); }
 .step.on { border-color: var(--ink, #000); color: var(--ink, #000); font-weight: 600; }
 .step.done { border-color: var(--muted, #666); color: var(--text, #333); }
-.drop { border: 1px dashed var(--line, #e5e5e5); border-radius: 3px; padding: 18px 12px; text-align: center; background: var(--bg, #fff); }
+.drop { border: 1px dashed var(--faint, #767676); border-radius: var(--radius-card); padding: 18px 12px; text-align: center; background: var(--card); }
 .drop-big { font-size: 15px; font-weight: 600; color: var(--ink, #000); }
 .drop-sub { font-size: 12px; color: var(--muted, #666); margin: 4px 0 10px; }
-.frow { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line, #e5e5e5); border-radius: 3px; padding: 8px; margin-top: 10px; font-size: 13px; }
+.frow { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line, #e5e5e5); border-radius: 12px; padding: 8px; margin-top: 10px; font-size: 13px; }
 .fname { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .link { border: none; background: none; padding: 0; color: var(--muted, #666); text-decoration: underline; font: inherit; cursor: pointer; }
 .checks { margin-top: 12px; }
