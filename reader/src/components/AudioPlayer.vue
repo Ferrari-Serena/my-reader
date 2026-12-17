@@ -683,8 +683,8 @@ onUnmounted(() => {
   flex-direction: column;
   padding: 10px 16px;
   padding-bottom: max(10px, env(safe-area-inset-bottom));
-  background: var(--paper, #fbf7ec);
-  border-top: 1px solid var(--paper-line, #d8d2c4);
+  background: var(--paper);
+  border-top: 1px solid var(--paper-line);
   /* 定位交给 ReaderView 的 .bottom-dock（2026-10-07 Ferrari 裁 A）：生成入口与面板要长在
      播放器正上方，三件必须在**同一个** fixed 容器里排队 —— 各自 fixed 就叠不到一起。 */
   box-shadow: 0 -2px 8px rgba(0,0,0,0.08);
@@ -696,8 +696,8 @@ onUnmounted(() => {
   border-radius: 50%;
   box-shadow: var(--btn-shadow);
   border: none;
-  background: var(--pine, #2f5d46);
-  color: var(--paper, #fbf7ec);
+  background: var(--pine);
+  color: var(--paper);
   font-size: 18px;
   cursor: pointer;
   display: flex;
@@ -722,7 +722,7 @@ onUnmounted(() => {
   border: none;
   border-radius: 50%;
   background: none;
-  color: var(--pine, #2f5d46);
+  color: var(--pine);
   font-size: 16px;
   line-height: 1;
   cursor: pointer;
@@ -733,7 +733,7 @@ onUnmounted(() => {
 }
 
 .track-btn:hover:not(:disabled) {
-  background: var(--paper-surface, #f1ede2);
+  background: var(--paper-surface);
 }
 
 .track-btn:disabled {
@@ -745,7 +745,7 @@ onUnmounted(() => {
   width: 16px;
   height: 16px;
   border: 2px solid rgba(251, 247, 236, 0.35);
-  border-top-color: var(--paper, #fbf7ec);
+  border-top-color: var(--paper);
   border-radius: 50%;
   animation: spin 0.6s linear infinite;
 }
@@ -765,7 +765,7 @@ onUnmounted(() => {
   font-size: 14px;
   font-weight: 500;
   font-family: var(--font-display);
-  color: var(--paper-ink, #1e2a22);
+  color: var(--paper-ink);
 }
 
 .track-btn:focus-visible {
@@ -775,7 +775,7 @@ onUnmounted(() => {
 
 .audio-source {
   font-size: 12px;
-  color: var(--paper-muted, #5f6f63);
+  color: var(--paper-muted);
 }
 
 .audio-row {
@@ -793,7 +793,7 @@ onUnmounted(() => {
 
 .seek-time {
   font-size: 12px;
-  color: var(--paper-muted, #5f6f63);
+  color: var(--paper-muted);
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 }
@@ -803,7 +803,7 @@ onUnmounted(() => {
   height: 4px;
   -webkit-appearance: none;
   appearance: none;
-  background: var(--paper-line, #d8d2c4);
+  background: var(--paper-line);
   border-radius: 2px;
   cursor: pointer;
 }
@@ -813,7 +813,7 @@ onUnmounted(() => {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: var(--pine, #2f5d46);
+  background: var(--pine);
   border: none;
 }
 
@@ -822,7 +822,7 @@ onUnmounted(() => {
   height: 14px;
   border: none;
   border-radius: 50%;
-  background: var(--pine, #2f5d46);
+  background: var(--pine);
 }
 
 .fallback-btn {
@@ -832,17 +832,17 @@ onUnmounted(() => {
   min-height: 44px;
   font-size: 12px;
   padding: 0 12px;
-  border: 1px solid var(--pine, #2f5d46);
+  border: 1px solid var(--pine);
   border-radius: var(--radius-btn);
   background: transparent;
-  color: var(--pine, #2f5d46);
+  color: var(--pine);
   cursor: pointer;
   white-space: nowrap;
 }
 
 .fallback-btn:hover {
-  background: var(--pine, #2f5d46);
-  color: var(--paper, #fbf7ec);
+  background: var(--pine);
+  color: var(--paper);
 }
 
 .track-btn:focus-visible {

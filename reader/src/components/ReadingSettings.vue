@@ -88,12 +88,12 @@ defineEmits(['close', 'change', 'reset'])
 }
 
 .settings-sheet {
-  background: var(--paper, #fbf7ec);
-  color: var(--paper-ink, #1e2a22);
+  background: var(--paper);
+  color: var(--paper-ink);
   width: 100%;
   max-width: 460px;
   border-radius: var(--radius-card) var(--radius-card) 0 0;
-  border: 1px solid var(--paper-line, #d8d2c4);
+  border: 1px solid var(--paper-line);
   border-bottom: none;
   box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.25);
   padding: 14px 16px calc(16px + env(safe-area-inset-bottom));
@@ -101,7 +101,7 @@ defineEmits(['close', 'change', 'reset'])
 
 @media (min-width: 520px) {
   .settings-overlay { align-items: center; }
-  .settings-sheet { border-radius: var(--radius-card); border-bottom: 1px solid var(--paper-line, #d8d2c4); }
+  .settings-sheet { border-radius: var(--radius-card); border-bottom: 1px solid var(--paper-line); }
 }
 
 .sheet-header {
@@ -124,7 +124,7 @@ defineEmits(['close', 'change', 'reset'])
   justify-content: center;
   font-size: 16px;
   cursor: pointer;
-  color: var(--paper-muted, #5f6f63);
+  color: var(--paper-muted);
 }
 
 .setting-row {
@@ -132,13 +132,13 @@ defineEmits(['close', 'change', 'reset'])
   align-items: center;
   gap: 12px;
   padding: 9px 0;
-  border-top: 1px solid var(--paper-line, #d8d2c4);
+  border-top: 1px solid var(--paper-line);
 }
 
 .setting-label {
   flex: 0 0 40px;
   font-size: 12px;
-  color: var(--paper-muted, #5f6f63);
+  color: var(--paper-muted);
 }
 
 .seg {
@@ -149,9 +149,9 @@ defineEmits(['close', 'change', 'reset'])
 }
 
 .seg-btn {
-  border: 1px solid var(--paper-line, #d8d2c4);
+  border: 1px solid var(--paper-line);
   background: transparent;
-  color: var(--paper-ink, #1e2a22);
+  color: var(--paper-ink);
   border-radius: var(--radius-btn);
   min-height: 44px;
   padding: 0 12px;
@@ -161,9 +161,9 @@ defineEmits(['close', 'change', 'reset'])
 }
 
 .seg-btn.on {
-  background: var(--pine, #2f5d46);
-  border-color: var(--pine, #2f5d46);
-  color: var(--paper, #fbf7ec);
+  background: var(--pine);
+  border-color: var(--pine);
+  color: var(--paper);
   font-weight: 600;
 }
 
@@ -176,9 +176,9 @@ defineEmits(['close', 'change', 'reset'])
 }
 
 .reset-btn {
-  border: 1px solid var(--paper-line, #d8d2c4);
+  border: 1px solid var(--paper-line);
   background: transparent;
-  color: var(--paper-ink, #1e2a22);
+  color: var(--paper-ink);
   border-radius: var(--radius-btn);
   min-height: 44px;
   padding: 0 12px;
@@ -187,7 +187,7 @@ defineEmits(['close', 'change', 'reset'])
 }
 
 .sheet-note {
-  color: var(--paper-muted, #5f6f63);
+  color: var(--paper-muted);
   font-size: 12px;
 }
 </style>

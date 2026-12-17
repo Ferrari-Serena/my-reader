@@ -248,9 +248,9 @@ export default { inheritAttrs: false }
 }
 
 .popup-card {
-  background: var(--bg, #fff);
-  color: var(--text, #333);
-  border: 1px solid var(--line, #e5e5e5);
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
   border-bottom: none;
   border-radius: var(--radius-card) var(--radius-card) 0 0;
   width: 100%;
@@ -274,7 +274,7 @@ export default { inheritAttrs: false }
   font-weight: 600;
   line-height: 28px;
   margin: 0;
-  color: var(--ink, #000);
+  color: var(--ink);
 }
 
 .popup-close {
@@ -286,7 +286,7 @@ export default { inheritAttrs: false }
   align-items: center;
   justify-content: center;
   font-size: 20px;
-  color: var(--muted, #666);
+  color: var(--muted);
   cursor: pointer;
   padding: 0;
 }
@@ -295,7 +295,7 @@ export default { inheritAttrs: false }
   display: flex;
   align-items: center;
   gap: 8px;
-  color: var(--muted, #666);
+  color: var(--muted);
   padding: 16px 0;
 }
 
@@ -307,20 +307,20 @@ export default { inheritAttrs: false }
   flex-wrap: wrap;
   padding: 8px 12px;
   margin-bottom: 12px;
-  background: var(--surface, #f5f5f5);
-  border-left: 3px solid var(--pine, #2f5d46);
+  background: var(--surface);
+  border-left: 3px solid var(--pine);
   border-radius: var(--radius-btn);
 }
 
 .phrase-text {
   font-weight: 600;
   font-size: 15px;
-  color: var(--ink, #000);
+  color: var(--ink);
 }
 
 .phrase-defs {
   font-size: 13px;
-  color: var(--muted, #666);
+  color: var(--muted);
 }
 
 /* 词组义项四块弹窗（§5.7） */
@@ -330,7 +330,7 @@ export default { inheritAttrs: false }
 
 .sense-block {
   padding: 12px 0;
-  border-bottom: 1px solid var(--line, #e5e5e5);
+  border-bottom: 1px solid var(--line);
 }
 
 .sense-block:last-child {
@@ -342,7 +342,7 @@ export default { inheritAttrs: false }
   margin: 0 0 8px;
   font-size: 12px;
   font-weight: 600;
-  color: var(--muted, #666);
+  color: var(--muted);
 }
 
 .sense-current {
@@ -350,20 +350,20 @@ export default { inheritAttrs: false }
   font-size: 18px;
   font-weight: 700;
   line-height: 1.4;
-  color: var(--ink, #000);
+  color: var(--ink);
 }
 
 .sense-unresolved {
   margin: 0;
   font-size: 14px;
   line-height: 1.5;
-  color: var(--muted, #666);
+  color: var(--muted);
 }
 
 .sense-source {
   margin: 4px 0 0;
   font-size: 12px;
-  color: var(--muted, #666);
+  color: var(--muted);
 }
 
 .sense-list {
@@ -375,7 +375,7 @@ export default { inheritAttrs: false }
   margin-bottom: 6px;
   font-size: 15px;
   line-height: 1.5;
-  color: var(--text, #333);
+  color: var(--text);
 }
 
 .sense-item.sense-hit {
@@ -384,13 +384,13 @@ export default { inheritAttrs: false }
 
 .sense-item.sense-current {
   font-weight: 700;
-  color: var(--pine, #2f5d46);
+  color: var(--pine);
 }
 
 .sense-star {
   margin-left: 4px;
   font-size: 12px;
-  color: var(--pine, #2f5d46);
+  color: var(--pine);
   white-space: nowrap;
 }
 
@@ -398,21 +398,21 @@ export default { inheritAttrs: false }
   margin: 0 0 6px;
   font-size: 13px;
   line-height: 1.5;
-  color: var(--muted, #666);
+  color: var(--muted);
 }
 
 .sense-literal {
   margin: 0;
   font-size: 14px;
   line-height: 1.5;
-  color: var(--text, #333);
+  color: var(--text);
 }
 
 .spinner-sm {
   width: 16px;
   height: 16px;
-  border: 2px solid var(--line, #e5e5e5);
-  border-top-color: var(--ink, #000);
+  border: 2px solid var(--line);
+  border-top-color: var(--ink);
   border-radius: 50%;
   animation: spin 0.6s linear infinite;
 }
@@ -430,27 +430,27 @@ export default { inheritAttrs: false }
 }
 
 .phonetic {
-  color: var(--muted, #666);
+  color: var(--muted);
   font-size: 14px;
 }
 
 .pos-tag {
   font-size: 12px;
   padding: 2px 8px;
-  background: var(--surface, #f5f5f5);
-  border: 1px solid var(--line, #e5e5e5);
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 999px;
-  color: var(--muted, #666);
+  color: var(--muted);
   font-style: italic;
 }
 
 .level-tag {
   font-size: 12px;
   padding: 2px 8px;
-  background: var(--surface, #f5f5f5);
-  border: 1px solid var(--line, #e5e5e5);
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 999px;
-  color: var(--muted, #666);
+  color: var(--muted);
   font-weight: 600;
 }
 
@@ -463,7 +463,7 @@ export default { inheritAttrs: false }
   margin-bottom: 6px;
   font-size: 15px;
   line-height: 1.5;
-  color: var(--text, #333);
+  color: var(--text);
 }
 
 .popup-chapters {
@@ -476,16 +476,16 @@ export default { inheritAttrs: false }
 
 .chapters-label {
   font-size: 12px;
-  color: var(--muted, #666);
+  color: var(--muted);
 }
 
 .chapter-badge {
   font-size: 12px;
   padding: 2px 8px;
-  background: var(--surface, #f5f5f5);
-  border: 1px solid var(--line, #e5e5e5);
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 999px;
-  color: var(--muted, #666);
+  color: var(--muted);
 }
 
 .popup-actions {
@@ -500,36 +500,36 @@ export default { inheritAttrs: false }
   justify-content: center;
   min-height: 44px;
   padding: 0 16px;
-  border: 1px solid var(--line, #e5e5e5);
+  border: 1px solid var(--line);
   border-radius: var(--radius-btn);
-  background: var(--bg, #fff);
+  background: var(--bg);
   font-size: 14px;
   cursor: pointer;
-  color: var(--text, #333);
+  color: var(--text);
   transition: background 0.2s;
 }
 
 .action-btn:hover {
-  background: var(--surface, #f5f5f5);
+  background: var(--surface);
 }
 
 .action-btn.saved {
-  border-color: var(--success, #1a7f37);
-  color: var(--success, #1a7f37);
+  border-color: var(--success);
+  color: var(--success);
   background: transparent;
 }
 
 .notfound-hint {
   font-size: 13px;
-  color: var(--muted, #666);
+  color: var(--muted);
   font-style: italic;
   margin: 4px 0 12px;
 }
 
 .action-btn.primary {
-  background: var(--ink, #000);
-  color: var(--bg, #fff);
-  border-color: var(--ink, #000);
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
   box-shadow: var(--btn-shadow);
   box-shadow: var(--btn-shadow);
 }
@@ -537,13 +537,13 @@ export default { inheritAttrs: false }
 .popup-notfound {
   text-align: center;
   padding: 16px 0;
-  color: var(--muted, #666);
+  color: var(--muted);
 }
 
 /* 六态：未收／网络·限额／离线 */
 .popup-state {
   padding: 12px 0;
-  color: var(--muted, #666);
+  color: var(--muted);
   font-size: 14px;
   line-height: 1.5;
 }
@@ -584,17 +584,17 @@ export default { inheritAttrs: false }
   }
   .popup-card {
     border-radius: 12px;
-    border-bottom: 1px solid var(--line, #e5e5e5);
+    border-bottom: 1px solid var(--line);
     max-height: 70vh;
   }
 }
-.popup-handle { width: 36px; height: 4px; background: var(--line, #e5e5e5); border-radius: 2px; margin: 0 auto 10px; }
+.popup-handle { width: 36px; height: 4px; background: var(--line); border-radius: 2px; margin: 0 auto 10px; }
 .popup-title { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-.popup-ipa { font-size: 12px; color: var(--muted, #666); }
-.popup-pos { font-size: 12px; border: 1px solid var(--line, #e5e5e5); border-radius: 3px; padding: 1px 4px; color: var(--muted, #666); }
+.popup-ipa { font-size: 12px; color: var(--muted); }
+.popup-pos { font-size: 12px; border: 1px solid var(--line); border-radius: 3px; padding: 1px 4px; color: var(--muted); }
 .popup-header-actions { display: flex; align-items: center; gap: 8px; }
-.popup-speak { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; border: 1px solid var(--line, #e5e5e5); background: transparent; border-radius: 3px; padding: 0 8px; font-size: 12px; color: var(--text, #333); cursor: pointer; }
-.cloud-note { border: 1px dashed var(--line, #e5e5e5); border-radius: 3px; padding: 8px 10px; margin: 10px 0; background: var(--surface, #f5f5f5); }
+.popup-speak { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; border: 1px solid var(--line); background: transparent; border-radius: 3px; padding: 0 8px; font-size: 12px; color: var(--text); cursor: pointer; }
+.cloud-note { border: 1px dashed var(--line); border-radius: 3px; padding: 8px 10px; margin: 10px 0; background: var(--surface); }
 
 .popup-close:focus-visible {
   outline: 2px solid var(--accent);
@@ -602,5 +602,5 @@ export default { inheritAttrs: false }
 }
 .cloud-note .sense-unresolved { margin: 0; }
 .action-btn.wide { flex: 1; padding: 0 12px; font-size: 13px; }
-.popup-foot { border-top: 1px solid var(--line, #e5e5e5); text-align: center; font-size: 12px; color: var(--muted, #666); padding: 8px 0 12px; margin-top: 10px; }
+.popup-foot { border-top: 1px solid var(--line); text-align: center; font-size: 12px; color: var(--muted); padding: 8px 0 12px; margin-top: 10px; }
 </style>

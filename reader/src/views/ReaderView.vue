@@ -1767,8 +1767,8 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 6px;
   min-height: 48px;
-  background: var(--paper, #fbf7ec);
-  border-bottom: 1px solid var(--paper-line, #d8d2c4);
+  background: var(--paper);
+  border-bottom: 1px solid var(--paper-line);
 }
 
 .topbar-back {
@@ -1778,7 +1778,7 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--pine, #2f5d46);
+  color: var(--pine);
   font-size: 14px;
   text-decoration: none;
   white-space: nowrap;
@@ -1792,7 +1792,7 @@ onBeforeUnmount(() => {
   font-size: 14px;
   font-weight: 600;
   font-family: var(--font-display);
-  color: var(--paper-ink, #1e2a22);
+  color: var(--paper-ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1808,7 +1808,7 @@ onBeforeUnmount(() => {
   padding: 0 8px;
   border: none;
   background: none;
-  color: var(--pine, #2f5d46);
+  color: var(--pine);
   font-size: 13px;
   cursor: pointer;
   white-space: nowrap;
@@ -1832,8 +1832,8 @@ onBeforeUnmount(() => {
   z-index: 92;
   min-width: 196px;
   padding: 6px 0;
-  background: var(--paper, #fbf7ec);
-  border: 1px solid var(--paper-line, #d8d2c4);
+  background: var(--paper);
+  border: 1px solid var(--paper-line);
   border-radius: var(--radius-card);
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
 }
@@ -1848,7 +1848,7 @@ onBeforeUnmount(() => {
   padding: 0 14px;
   border: 0;
   background: none;
-  color: var(--paper-ink, #1e2a22);
+  color: var(--paper-ink);
   font: inherit;
   font-size: 13px;
   text-align: left;
@@ -1858,7 +1858,7 @@ onBeforeUnmount(() => {
 
 .topbar-menu-item:hover,
 .topbar-menu-item:focus-visible {
-  background: var(--paper-surface, #f1ede2);
+  background: var(--paper-surface);
 }
 
 .topbar-menu-item.aa-btn {
@@ -1873,7 +1873,7 @@ onBeforeUnmount(() => {
 }
 
 .topbar-count {
-  color: var(--paper-muted, #5f6f63);
+  color: var(--paper-muted);
 }
 
 /* 顶栏已经给了章名／笔记／Aa，ChapterNav 的 label-row 在阅读页不再重复一遍
@@ -1885,7 +1885,7 @@ onBeforeUnmount(() => {
 /* 进度行（线框 v0.2 的 progrow）：真数据，只有章节粒度百分比，没有编造的剩余时长 */
 .progress-row {
   padding: 6px 0 8px;
-  border-bottom: 1px solid var(--paper-line, #d8d2c4);
+  border-bottom: 1px solid var(--paper-line);
 }
 
 .progress-text {
@@ -1894,18 +1894,18 @@ onBeforeUnmount(() => {
   gap: 12px;
   margin-bottom: 4px;
   font-size: 12px;
-  color: var(--paper-muted, #5f6f63);
+  color: var(--paper-muted);
 }
 
 .progress-bar {
   height: 2px;
-  background: var(--paper-line, #d8d2c4);
+  background: var(--paper-line);
 }
 
 .progress-bar i {
   display: block;
   height: 100%;
-  background: var(--pine, #2f5d46);
+  background: var(--pine);
   transition: width 0.2s;
 }
 
@@ -1916,20 +1916,20 @@ onBeforeUnmount(() => {
   left: 0;
   right: 0;
   z-index: 150;
-  background: var(--paper, #fbf7ec);
+  background: var(--paper);
 }
 .loading-state,
 .error-state {
   text-align: center;
   padding: 48px 16px;
-  color: var(--paper-muted, #5f6f63);
+  color: var(--paper-muted);
 }
 
 .spinner {
   width: 32px;
   height: 32px;
-  border: 3px solid var(--paper-line, #d8d2c4);
-  border-top-color: var(--pine, #2f5d46);
+  border: 3px solid var(--paper-line);
+  border-top-color: var(--pine);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
   margin: 0 auto 12px;
@@ -1943,8 +1943,8 @@ onBeforeUnmount(() => {
   margin-top: 12px;
   min-height: 44px;
   padding: 0 20px;
-  background: var(--pine, #2f5d46);
-  color: var(--paper, #fbf7ec);
+  background: var(--pine);
+  color: var(--paper);
   border: none;
   border-radius: 3px;
   font-size: 14px;
@@ -1962,21 +1962,21 @@ onBeforeUnmount(() => {
   font-family: var(--font-display);
   line-height: 1.3;
   margin-bottom: 24px;
-  color: var(--text-primary, #1d1d1f);
+  color: var(--text-primary);
 }
 
 .paragraph {
   font-size: var(--reader-font-size, 17px);
   line-height: var(--reader-line-height, 1.75);
   margin-bottom: 16px;
-  color: var(--text-primary, #1d1d1f);
+  color: var(--text-primary);
   text-align: justify;
   hyphens: auto;
 }
 
 .paragraph.playing-para {
-  background: var(--highlight-bg, #fff3cd);
-  box-shadow: 0 0 0 6px var(--highlight-bg, #fff3cd);
+  background: var(--highlight-bg);
+  box-shadow: 0 0 0 6px var(--highlight-bg);
   border-radius: 4px;
   transition: background 0.3s, box-shadow 0.3s;
 }
@@ -1984,7 +1984,7 @@ onBeforeUnmount(() => {
 .para-play {
   border: none;
   background: none;
-  color: var(--pine, #2f5d46);
+  color: var(--pine);
   cursor: pointer;
   font-size: 12px;
   opacity: 0.45;
@@ -2006,21 +2006,21 @@ onBeforeUnmount(() => {
 }
 
 .word:hover {
-  background: var(--highlight-bg, #fff3cd);
+  background: var(--highlight-bg);
 }
 
 .word.annotated {
-  border-bottom: 2px solid var(--accent-color, #e6a817);
+  border-bottom: 2px solid var(--accent-color);
 }
 
 .word.saved {
-  border-bottom: 2px dotted var(--success-color, #34c759);
+  border-bottom: 2px dotted var(--success-color);
 }
 
 /* 词组高亮：命中的完整词组（连带中间空白，视觉连续）。命中即标（不要求成分词已收藏）；优先级高于 saved/annotated */
 .word.phrase {
   background: var(--phrase-bg, rgba(52, 199, 89, 0.10));
-  border-bottom: 2px solid var(--success-color, #34c759);
+  border-bottom: 2px solid var(--success-color);
   border-radius: 0;
 }
 
@@ -2074,8 +2074,8 @@ onBeforeUnmount(() => {
 .image-word-tooltip {
   position: absolute;
   transform: translate(-50%, -100%);
-  background: var(--paper-surface, #f1ede2);
-  border: 1px solid var(--paper-line, #d8d2c4);
+  background: var(--paper-surface);
+  border: 1px solid var(--paper-line);
   border-radius: 12px;
   padding: 6px 12px;
   display: flex;
@@ -2089,13 +2089,13 @@ onBeforeUnmount(() => {
 
 .tooltip-word {
   font-weight: 600;
-  color: var(--paper-ink, #1e2a22);
+  color: var(--paper-ink);
 }
 
 .tooltip-btn {
   border: none;
-  background: var(--pine, #2f5d46);
-  color: var(--paper, #fbf7ec);
+  background: var(--pine);
+  color: var(--paper);
   padding: 3px 10px;
   border-radius: 3px;
   cursor: pointer;
@@ -2115,13 +2115,13 @@ onBeforeUnmount(() => {
   gap: 8px;
   margin: 20px 0 32px;
   font-size: 15px;
-  color: var(--paper-muted, #5f6f63);
+  color: var(--paper-muted);
 }
 
 .jumper-btn {
-  border: 1px solid var(--paper-line, #d8d2c4);
-  background: var(--paper, #fbf7ec);
-  color: var(--paper-ink, #1e2a22);
+  border: 1px solid var(--paper-line);
+  background: var(--paper);
+  color: var(--paper-ink);
   padding: 6px 14px;
   border-radius: var(--radius-btn);
   box-shadow: var(--btn-shadow);
@@ -2131,7 +2131,7 @@ onBeforeUnmount(() => {
 }
 
 .jumper-btn:hover:not(:disabled) {
-  background: var(--paper-highlight, #e8e2cf);
+  background: var(--paper-highlight);
 }
 
 .jumper-btn:disabled {
@@ -2140,23 +2140,23 @@ onBeforeUnmount(() => {
 }
 
 .jumper-label {
-  color: var(--paper-muted, #5f6f63);
+  color: var(--paper-muted);
 }
 
 .page-input {
   width: 56px;
   padding: 4px 8px;
-  border: 1px solid var(--paper-line, #d8d2c4);
+  border: 1px solid var(--paper-line);
   border-radius: 3px;
   text-align: center;
   font-size: 15px;
-  color: var(--paper-ink, #1e2a22);
-  background: var(--paper, #fbf7ec);
+  color: var(--paper-ink);
+  background: var(--paper);
 }
 
 .page-input:focus {
   outline: none;
-  border-color: var(--pine, #2f5d46);
+  border-color: var(--pine);
   box-shadow: 0 0 0 2px rgba(47, 93, 70, 0.18);
 }
 
@@ -2181,7 +2181,7 @@ onBeforeUnmount(() => {
 }
 
 .paragraph.note-lost.playing-para {
-  box-shadow: inset 3px 0 0 #c9821f, 0 0 0 6px var(--highlight-bg, #fff3cd);
+  box-shadow: inset 3px 0 0 #c9821f, 0 0 0 6px var(--highlight-bg);
 }
 
 .word.note-yellow { background: #f6d365; }
@@ -2202,8 +2202,8 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 6px;
-  background: var(--paper, #fbf7ec);
-  border: 1px solid var(--paper-line, #d8d2c4);
+  background: var(--paper);
+  border: 1px solid var(--paper-line);
   border-radius: 12px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
   padding: 6px 10px;
@@ -2211,7 +2211,7 @@ onBeforeUnmount(() => {
 
 .note-bar-label {
   font-size: 12px;
-  color: var(--paper-muted, #5f6f63);
+  color: var(--paper-muted);
 }
 
 .note-color {
@@ -2231,13 +2231,13 @@ onBeforeUnmount(() => {
 .note-bar-sep {
   width: 1px;
   height: 18px;
-  background: var(--paper-line, #d8d2c4);
+  background: var(--paper-line);
 }
 
 .note-bar-btn {
   border: none;
   background: none;
-  color: var(--pine, #2f5d46);
+  color: var(--pine);
   font-size: 13px;
   cursor: pointer;
   padding: 2px 4px;
@@ -2254,9 +2254,9 @@ onBeforeUnmount(() => {
   max-width: 560px;
   margin: 48px auto;
   padding: 20px 18px;
-  border: 1px solid var(--paper-line, #d8d2c4);
+  border: 1px solid var(--paper-line);
   border-radius: 12px;
-  background: var(--paper-surface, #f1ede2);
+  background: var(--paper-surface);
   text-align: center;
 }
 
@@ -2264,14 +2264,14 @@ onBeforeUnmount(() => {
   margin: 0 0 8px;
   font-size: 16px;
   font-weight: 600;
-  color: var(--paper-ink, #1e2a22);
+  color: var(--paper-ink);
 }
 
 .missing-body {
   margin: 0;
   font-size: 14px;
   line-height: 1.7;
-  color: var(--paper-muted, #5f6f63);
+  color: var(--paper-muted);
 }
 
 .missing-actions {
@@ -2287,9 +2287,9 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  border: 1px solid var(--paper-line, #d8d2c4);
-  background: var(--paper, #fbf7ec);
-  color: var(--pine, #2f5d46);
+  border: 1px solid var(--paper-line);
+  background: var(--paper);
+  color: var(--pine);
   border-radius: 3px;
   padding: 0 16px;
   font-size: 14px;
@@ -2300,7 +2300,7 @@ onBeforeUnmount(() => {
 .missing-why {
   margin: 14px 0 0;
   font-size: 12px;
-  color: var(--paper-muted, #5f6f63);
+  color: var(--paper-muted);
   word-break: break-word;
 }
 </style>

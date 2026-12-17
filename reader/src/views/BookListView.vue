@@ -427,7 +427,7 @@ onMounted(refresh)
   max-width: 720px;
   margin: 0 auto;
   padding: 14px 14px 16px;
-  color: var(--text, #333);
+  color: var(--text);
   font-size: 14px;
 }
 
@@ -446,21 +446,21 @@ onMounted(refresh)
   padding: 0;
   min-height: 44px;
   font-size: 12px;
-  color: var(--text, #333);
+  color: var(--text);
   background: none;
   cursor: pointer;
 }
 
 .add-book:hover {
-  color: var(--ink, #000);
+  color: var(--ink);
 }
 
 .shelf-note {
   margin: 0 0 12px;
   padding: 8px 12px;
   border-radius: 12px;
-  background: var(--surface, #f5f5f5);
-  color: var(--muted, #666);
+  background: var(--surface);
+  color: var(--muted);
   font-size: 13px;
 }
 
@@ -469,11 +469,11 @@ onMounted(refresh)
   position: relative;
   margin: 0 0 12px;
   padding: 10px 12px;
-  border: 1px solid var(--line, #e5e5e5);
+  border: 1px solid var(--line);
   border-left: 3px solid var(--accent);
   border-radius: 12px;
-  background: var(--surface, #f5f5f5);
-  color: var(--muted, #666);
+  background: var(--surface);
+  color: var(--muted);
   font-size: 12px;
   line-height: 1.6;
 }
@@ -496,28 +496,28 @@ onMounted(refresh)
   padding: 2px 4px;
   font: inherit;
   font-size: 12px;
-  color: var(--ink, #000);
+  color: var(--ink);
   cursor: pointer;
 }
 
 .shelf-loading {
   padding: 48px 0;
   text-align: center;
-  color: var(--muted, #666);
+  color: var(--muted);
   font-size: 14px;
 }
 
 .empty-state {
   text-align: center;
   padding: 64px 16px;
-  color: var(--muted, #666);
+  color: var(--muted);
 }
 
 .empty-icon {
   width: 48px;
   height: 48px;
   margin: 0 auto 12px;
-  color: var(--muted, #666);
+  color: var(--muted);
 }
 
 .empty-icon svg { display: block; width: 100%; height: 100%; }
@@ -527,7 +527,7 @@ onMounted(refresh)
   font-family: var(--font-display);
   font-size: 22px;
   line-height: 28px;
-  color: var(--ink, #000);
+  color: var(--ink);
 }
 
 /* 两个平级的切换标签（原来这里是 1fr/1fr 两栏网格）：按钮同一套样式、同一行，
@@ -536,7 +536,7 @@ onMounted(refresh)
   display: flex;
   gap: 8px;
   margin-bottom: 16px;
-  border-bottom: 1px solid var(--line, #e5e5e5);
+  border-bottom: 1px solid var(--line);
 }
 
 .shelf-tab {
@@ -552,11 +552,11 @@ onMounted(refresh)
   font: inherit;
   font-size: 14px;
   font-weight: 600;
-  color: var(--muted, #666);
+  color: var(--muted);
   cursor: pointer;
 }
 
-.shelf-tab:hover { color: var(--text, #333); }
+.shelf-tab:hover { color: var(--text); }
 
 .shelf-tab.active {
   color: var(--accent);
@@ -574,15 +574,15 @@ onMounted(refresh)
   font-size: 20px;
   font-weight: 600;
   margin: 0 0 12px;
-  color: var(--text, #333);
-  border-bottom: 1px solid var(--line, #e5e5e5);
+  color: var(--text);
+  border-bottom: 1px solid var(--line);
   padding-bottom: 8px;
 }
 
 .shelf-count {
   font-size: 12px;
   font-weight: 400;
-  color: var(--muted, #666);
+  color: var(--muted);
 }
 
 .category-filters {
@@ -593,7 +593,7 @@ onMounted(refresh)
 }
 
 .chip {
-  border: 1px solid var(--line, #e5e5e5);
+  border: 1px solid var(--line);
   border-radius: 999px;
   padding: 4px 10px;
   font-size: 12px;
@@ -614,7 +614,7 @@ onMounted(refresh)
 .category-title {
   font-size: 12px;
   font-weight: 600;
-  color: var(--muted, #666);
+  color: var(--muted);
   margin: 0 0 8px;
 }
 
@@ -627,7 +627,7 @@ onMounted(refresh)
 .missing-column {
   margin-top: 28px;
   padding-top: 4px;
-  border-top: 1px solid var(--line, #e5e5e5);
+  border-top: 1px solid var(--line);
 }
 
 .missing-row {
@@ -637,31 +637,31 @@ onMounted(refresh)
   flex-wrap: wrap;
   padding: 10px 12px;
   margin-bottom: 8px;
-  border: 1px solid var(--line, #e5e5e5);
-  border-left: 3px solid var(--warning, #8a5a00);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--warning);
   border-radius: 12px;
-  background: var(--surface, #f5f5f5);
-  color: var(--text, #333);
+  background: var(--surface);
+  color: var(--text);
   text-decoration: none;
 }
 
 .missing-row:hover {
-  border-color: var(--ink, #000);
+  border-color: var(--ink);
 }
 
 .missing-row-title { font-size: 14px; font-weight: 600; }
-.missing-row-meta { font-size: 12px; color: var(--muted, #666); }
-.missing-row-go { margin-left: auto; font-size: 12px; color: var(--ink, #000); }
+.missing-row-meta { font-size: 12px; color: var(--muted); }
+.missing-row-go { margin-left: auto; font-size: 12px; color: var(--ink); }
 
 /* 同一个位置有时是「查看」链接、有时是「下载」按钮（账号里有正文）——按钮要清掉默认外观 */
 .missing-row-go.as-button {
-  border: 1px solid var(--line, #e5e5e5);
+  border: 1px solid var(--line);
   border-radius: 3px;
-  background: var(--bg, #fff);
+  background: var(--bg);
   padding: 4px 10px;
   font: inherit;
   font-size: 12px;
-  color: var(--ink, #000);
+  color: var(--ink);
   cursor: pointer;
 }
 
@@ -691,11 +691,11 @@ onMounted(refresh)
   margin: 14px auto 0;
   font-size: 12px;
   line-height: 1.6;
-  color: var(--muted, #666);
+  color: var(--muted);
 }
 /* UI-01 我的书：段头 + 单列列表 */
-.shelf-sec { display: flex; align-items: center; justify-content: space-between; margin: 10px 0 8px; font-size: 12px; color: var(--muted, #666); }
-.shelf-sec-title { font-weight: 600; color: var(--text, #333); }
-.shelf-sec-link { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border: none; background: none; padding: 2px 0; font: inherit; color: var(--ink, #000); cursor: pointer; }
+.shelf-sec { display: flex; align-items: center; justify-content: space-between; margin: 10px 0 8px; font-size: 12px; color: var(--muted); }
+.shelf-sec-title { font-weight: 600; color: var(--text); }
+.shelf-sec-link { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border: none; background: none; padding: 2px 0; font: inherit; color: var(--ink); cursor: pointer; }
 .my-books-list { display: flex; flex-direction: column; gap: 8px; }
 </style>

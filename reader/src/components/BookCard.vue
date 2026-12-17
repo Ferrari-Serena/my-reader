@@ -137,30 +137,30 @@ const coverSrc = computed(() => {
   min-height: 44px;
   margin-top: 6px;
   padding: 0 8px;
-  border: 1px solid var(--line, #e5e5e5);
+  border: 1px solid var(--line);
   border-left: 3px solid var(--accent);
   border-radius: 12px;
-  background: var(--surface, #f5f5f5);
-  color: var(--ink, #000);
+  background: var(--surface);
+  color: var(--ink);
   font-size: 12px;
   line-height: 1.35;
   text-decoration: none;
 }
 
 .book-gen:hover {
-  border-color: var(--ink, #000);
+  border-color: var(--ink);
 }
 
 /* 有章在排队／跑：左边色条换成暖色，一眼能看出「这台正在干活」 */
 .book-gen-busy {
-  border-left-color: var(--warning, #8a5a00);
-  color: var(--warning, #8a5a00);
+  border-left-color: var(--warning);
+  color: var(--warning);
 }
 
 /* 未登录：引导登录那一格不抢视觉，但句子要读得清 */
 .book-gen-login {
-  border-left-color: var(--line, #e5e5e5);
-  color: var(--muted, #666);
+  border-left-color: var(--line);
+  color: var(--muted);
 }
 
 /* 「清空该书音频」：次级动作，平时低调；悬停才转危险色（与「删书」同一条颜色口径） */
@@ -172,18 +172,18 @@ const coverSrc = computed(() => {
   width: 100%;
   min-height: 44px;
   padding: 0 8px;
-  border: 1px solid var(--line, #e5e5e5);
+  border: 1px solid var(--line);
   border-radius: var(--radius-btn);
   background: transparent;
-  color: var(--muted, #666);
+  color: var(--muted);
   font-size: 12px;
   line-height: 1.35;
   cursor: pointer;
 }
 
 .book-clear:hover:not(:disabled) {
-  border-color: var(--danger, #b3261e);
-  color: var(--danger, #b3261e);
+  border-color: var(--danger);
+  color: var(--danger);
 }
 
 .book-clear:disabled {
@@ -197,8 +197,8 @@ const coverSrc = computed(() => {
   line-height: 1.4;
 }
 
-.book-clear-note.ok { color: var(--muted, #666); }
-.book-clear-note.bad { color: var(--danger, #b3261e); }
+.book-clear-note.ok { color: var(--muted); }
+.book-clear-note.bad { color: var(--danger); }
 
 .book-remove {
   position: absolute;
@@ -212,14 +212,14 @@ const coverSrc = computed(() => {
   border: none;
   border-radius: 50%;
   background: rgba(0, 0, 0, 0.45);
-  color: var(--bg, #fff);
+  color: var(--bg);
   font-size: 12px;
   line-height: 1;
   cursor: pointer;
 }
 
 .book-remove:hover {
-  background: var(--danger, #b3261e);
+  background: var(--danger);
 }
 
 .book-card {
@@ -257,7 +257,7 @@ const coverSrc = computed(() => {
   display: flex;
   width: 22px;
   height: 22px;
-  color: var(--muted, #666);
+  color: var(--muted);
 }
 .book-cover.placeholder svg { width: 100%; height: 100%; }
 
@@ -270,7 +270,7 @@ const coverSrc = computed(() => {
   font-size: 15px;
   font-weight: 600;
   margin: 0 0 4px;
-  color: var(--ink, #000);
+  color: var(--ink);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -279,14 +279,14 @@ const coverSrc = computed(() => {
 
 .book-author {
   font-size: 13px;
-  color: var(--muted, #666);
+  color: var(--muted);
   margin: 0;
 }
 
 .book-kind {
   margin: 6px 0 0;
   font-size: 12px;
-  color: var(--muted, #666);
+  color: var(--muted);
 }
 /* UI-01 书架卡片：横排（封面左、信息右） */
 .book-card { flex-direction: row; align-items: stretch; }
@@ -294,16 +294,16 @@ const coverSrc = computed(() => {
 .book-info { flex: 1; min-width: 0; padding: 8px 10px; display: flex; flex-direction: column; justify-content: center; }
 .book-title { font-size: 14px; -webkit-line-clamp: 1; margin-bottom: 2px; }
 .book-author { font-size: 12px; }
-.book-meta { margin: 2px 0 0; font-size: 12px; color: var(--muted, #666); }
-.book-bar { height: 4px; margin-top: 6px; background: var(--line, #e5e5e5); border-radius: 2px; overflow: hidden; }
+.book-meta { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+.book-bar { height: 4px; margin-top: 6px; background: var(--line); border-radius: 2px; overflow: hidden; }
 .book-bar i { display: block; height: 100%; background: var(--accent); }
-.book-progress { margin: 4px 0 0; font-size: 12px; color: var(--muted, #666); }
-.book-clear-confirm { margin-top: 6px; padding: 8px 10px; border: 1px solid var(--line, #e5e5e5); border-radius: 3px; background: var(--surface, #f5f5f5); }
-.book-clear-q { margin: 0; font-size: 12px; font-weight: 600; color: var(--ink, #000); }
-.book-clear-d { margin: 4px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted, #666); }
+.book-progress { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+.book-clear-confirm { margin-top: 6px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 3px; background: var(--surface); }
+.book-clear-q { margin: 0; font-size: 12px; font-weight: 600; color: var(--ink); }
+.book-clear-d { margin: 4px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
 .book-clear-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
 .book-clear-cancel, .book-clear-ok { min-height: 44px; padding: 0 10px; border-radius: var(--radius-btn); font: inherit; font-size: 12px; cursor: pointer; }
-.book-clear-cancel { border: 1px solid var(--line, #e5e5e5); background: transparent; color: var(--muted, #666); }
+.book-clear-cancel { border: 1px solid var(--line); background: transparent; color: var(--muted); }
 .book-clear-ok { border: 1px solid var(--accent); background: var(--accent); color: var(--accent-text); box-shadow: var(--btn-shadow); }
 .book-actions { display: flex; gap: 6px; margin-top: 8px; }
 .book-action { flex: 1; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 10px; border-radius: var(--radius-btn); font-size: 12px; text-decoration: none; }
