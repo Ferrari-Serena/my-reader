@@ -138,8 +138,8 @@ const coverSrc = computed(() => {
   margin-top: 6px;
   padding: 0 8px;
   border: 1px solid var(--line, #e5e5e5);
-  border-left: 3px solid var(--ink, #000);
-  border-radius: 3px;
+  border-left: 3px solid var(--accent);
+  border-radius: 12px;
   background: var(--surface, #f5f5f5);
   color: var(--ink, #000);
   font-size: 12px;
@@ -173,7 +173,7 @@ const coverSrc = computed(() => {
   min-height: 44px;
   padding: 0 8px;
   border: 1px solid var(--line, #e5e5e5);
-  border-radius: 3px;
+  border-radius: var(--radius-btn);
   background: transparent;
   color: var(--muted, #666);
   font-size: 12px;
@@ -224,9 +224,10 @@ const coverSrc = computed(() => {
 
 .book-card {
   text-decoration: none;
-  border-radius: 3px;
+  border-radius: var(--radius-card);
   overflow: hidden;
-  background: var(--surface, #f5f5f5);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
   transition: transform 0.2s, box-shadow 0.2s;
   cursor: pointer;
   display: flex;
@@ -235,7 +236,7 @@ const coverSrc = computed(() => {
 
 .book-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--shadow-card);
 }
 
 .book-cover {
@@ -243,7 +244,7 @@ const coverSrc = computed(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--surface, #f5f5f5);
+  background: linear-gradient(135deg, var(--soft-pine), var(--surface));
 }
 
 .book-cover img {
@@ -265,6 +266,7 @@ const coverSrc = computed(() => {
 }
 
 .book-title {
+  font-family: var(--font-display);
   font-size: 15px;
   font-weight: 600;
   margin: 0 0 4px;
@@ -294,17 +296,17 @@ const coverSrc = computed(() => {
 .book-author { font-size: 12px; }
 .book-meta { margin: 2px 0 0; font-size: 12px; color: var(--muted, #666); }
 .book-bar { height: 4px; margin-top: 6px; background: var(--line, #e5e5e5); border-radius: 2px; overflow: hidden; }
-.book-bar i { display: block; height: 100%; background: var(--ink, #000); }
+.book-bar i { display: block; height: 100%; background: var(--accent); }
 .book-progress { margin: 4px 0 0; font-size: 12px; color: var(--muted, #666); }
 .book-clear-confirm { margin-top: 6px; padding: 8px 10px; border: 1px solid var(--line, #e5e5e5); border-radius: 3px; background: var(--surface, #f5f5f5); }
 .book-clear-q { margin: 0; font-size: 12px; font-weight: 600; color: var(--ink, #000); }
 .book-clear-d { margin: 4px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted, #666); }
 .book-clear-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
-.book-clear-cancel, .book-clear-ok { min-height: 44px; padding: 0 10px; border-radius: 3px; font: inherit; font-size: 12px; cursor: pointer; }
+.book-clear-cancel, .book-clear-ok { min-height: 44px; padding: 0 10px; border-radius: var(--radius-btn); font: inherit; font-size: 12px; cursor: pointer; }
 .book-clear-cancel { border: 1px solid var(--line, #e5e5e5); background: transparent; color: var(--muted, #666); }
-.book-clear-ok { border: 1px solid var(--ink, #000); background: var(--ink, #000); color: var(--bg, #fff); }
+.book-clear-ok { border: 1px solid var(--accent); background: var(--accent); color: var(--accent-text); box-shadow: var(--btn-shadow); }
 .book-actions { display: flex; gap: 6px; margin-top: 8px; }
-.book-action { flex: 1; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 10px; border-radius: 3px; font-size: 12px; text-decoration: none; }
-.book-action.primary { border: 1px solid var(--ink, #000); background: var(--ink, #000); color: var(--bg, #fff); }
+.book-action { flex: 1; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 10px; border-radius: var(--radius-btn); font-size: 12px; text-decoration: none; }
+.book-action.primary { border: 1px solid var(--accent); background: var(--accent); color: var(--accent-text); box-shadow: var(--btn-shadow); }
 .book-actions .book-gen { flex: 1; margin-top: 0; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 10px; text-align: center; }
 </style>
