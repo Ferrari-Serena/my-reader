@@ -170,10 +170,10 @@ function metaText(n, title) {
 .np-chip.st-lost { background: rgba(138, 90, 0, 0.10); color: var(--warning); border-color: rgba(138, 90, 0, 0.35); }
 
 .np-quote { font-size: 14px; line-height: 1.5; }
-.np-quote.q-yellow { box-shadow: inset 0 -0.7em 0 #f6d365; }
-.np-quote.q-green { box-shadow: inset 0 -0.7em 0 #8fd19e; }
-.np-quote.q-blue { box-shadow: inset 0 -0.7em 0 #8ec5f0; }
-.np-quote.q-pink { box-shadow: inset 0 -0.7em 0 #f3a7bd; }
+.np-quote.q-yellow { box-shadow: inset 0 -0.7em 0 var(--note-yellow); }
+.np-quote.q-green { box-shadow: inset 0 -0.7em 0 var(--note-green); }
+.np-quote.q-blue { box-shadow: inset 0 -0.7em 0 var(--note-blue); }
+.np-quote.q-pink { box-shadow: inset 0 -0.7em 0 var(--note-pink); }
 
 .np-note { margin-top: 4px; font-size: 14px; line-height: 1.5; white-space: pre-wrap; }
 .np-mut { color: var(--paper-muted); }
@@ -196,10 +196,10 @@ function metaText(n, title) {
 }
 
 @media (prefers-color-scheme: dark) {
-  .np-quote.q-yellow { box-shadow: inset 0 -0.7em 0 #6d5a1f; }
-  .np-quote.q-green { box-shadow: inset 0 -0.7em 0 #24502f; }
-  .np-quote.q-blue { box-shadow: inset 0 -0.7em 0 #1e3f5c; }
-  .np-quote.q-pink { box-shadow: inset 0 -0.7em 0 #5b2b3a; }
+  .np-quote.q-yellow { box-shadow: inset 0 -0.7em 0 var(--note-yellow); }
+  .np-quote.q-green { box-shadow: inset 0 -0.7em 0 var(--note-green); }
+  .np-quote.q-blue { box-shadow: inset 0 -0.7em 0 var(--note-blue); }
+  .np-quote.q-pink { box-shadow: inset 0 -0.7em 0 var(--note-pink); }
 }
 
 .np-missing {

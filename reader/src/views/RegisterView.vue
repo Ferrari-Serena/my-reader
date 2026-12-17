@@ -293,6 +293,6 @@ onBeforeUnmount(() => {
 }
 .foot { margin-top: 24px; font-size: 12px; color: var(--muted); text-align: center; }
 @media (prefers-color-scheme: dark) {
-  .error { color: #ff8a80; }
+  .error { color: var(--danger); }
 }
 </style>

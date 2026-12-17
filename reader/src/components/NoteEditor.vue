@@ -151,10 +151,10 @@ function save() { emit('save', { text: draftText.value, color: draftColor.value 
 
 .ne-color.on { outline: 2px solid var(--pine); outline-offset: 1px; }
 
-.ne-color.c-yellow { background: #f6d365; }
-.ne-color.c-green { background: #8fd19e; }
-.ne-color.c-blue { background: #8ec5f0; }
-.ne-color.c-pink { background: #f3a7bd; }
+.ne-color.c-yellow { background: var(--note-yellow); }
+.ne-color.c-green { background: var(--note-green); }
+.ne-color.c-blue { background: var(--note-blue); }
+.ne-color.c-pink { background: var(--note-pink); }
 
 .ne-text {
   width: 100%;
