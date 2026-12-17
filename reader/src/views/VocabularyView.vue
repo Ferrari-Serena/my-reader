@@ -413,10 +413,10 @@ onUnmounted(() => {
 .menu-wrap { position: relative; }
 
 .menu-btn {
-  border: 1px solid var(--line, #e5e5e5);
+  border: 1px solid var(--faint, #767676);
   background: var(--bg, #fff);
   color: var(--text, #333);
-  border-radius: 3px;
+  border-radius: var(--radius-btn);
   width: 44px;
   height: 44px;
   font-size: 16px;
@@ -456,8 +456,8 @@ onUnmounted(() => {
   width: 100%;
   min-height: 44px;
   padding: 0 12px;
-  border: 1px solid var(--line, #e5e5e5);
-  border-radius: 3px;
+  border: 1px solid var(--faint, #767676);
+  border-radius: 12px;
   font-size: 14px;
   background: var(--bg, #fff);
   color: var(--text, #333);
@@ -496,9 +496,9 @@ onUnmounted(() => {
 }
 
 .chip.active {
-  background: var(--ink, #000);
-  border-color: var(--ink, #000);
-  color: var(--bg, #fff);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
 }
 
 .chapter-select, .sort-select {
@@ -550,8 +550,8 @@ onUnmounted(() => {
   justify-content: center;
   min-height: 44px;
   padding: 0 16px;
-  border: 1px solid var(--line, #e5e5e5);
-  border-radius: 3px;
+  border: 1px solid var(--faint, #767676);
+  border-radius: var(--radius-btn);
   background: var(--bg, #fff);
   font-size: 14px;
   cursor: pointer;
@@ -560,9 +560,10 @@ onUnmounted(() => {
 }
 
 .action-btn.primary {
-  background: var(--ink, #000);
-  color: var(--bg, #fff);
-  border-color: var(--ink, #000);
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+  box-shadow: var(--btn-shadow);
 }
 
 /* ---- word cards ---- */
@@ -574,9 +575,10 @@ onUnmounted(() => {
 
 .word-card {
   border: 1px solid var(--line, #e5e5e5);
-  border-radius: 3px;
-  padding: 12px 14px;
-  background: var(--bg, #fff);
+  border-radius: var(--radius-card);
+  padding: 14px 16px;
+  background: var(--card);
+  box-shadow: var(--shadow-card);
   cursor: pointer;
   transition: border-color 0.15s;
 }
@@ -584,7 +586,7 @@ onUnmounted(() => {
 .word-card:hover { border-color: var(--faint, #767676); }
 
 .word-card.expanded {
-  border-color: var(--ink, #000);
+  border-color: var(--accent);
 }
 
 .card-row {
@@ -604,7 +606,8 @@ onUnmounted(() => {
 }
 
 .card-word {
-  font-size: 16px;
+  font-family: var(--font-display);
+  font-size: 18px;
   font-weight: 600;
   color: var(--ink, #000);
 }
@@ -617,8 +620,8 @@ onUnmounted(() => {
 .pos-tag, .chapter-badge {
   font-size: 12px;
   padding: 2px 8px;
-  background: var(--surface, #f5f5f5);
-  color: var(--muted, #666);
+  background: var(--chip-bg);
+  color: var(--chip-ink);
   border: 1px solid var(--line, #e5e5e5);
   border-radius: 999px;
 }
@@ -626,8 +629,8 @@ onUnmounted(() => {
 .level-tag {
   font-size: 12px;
   padding: 2px 8px;
-  background: var(--surface, #f5f5f5);
-  color: var(--muted, #666);
+  background: var(--chip-bg);
+  color: var(--chip-ink);
   border: 1px solid var(--line, #e5e5e5);
   border-radius: 999px;
 }
@@ -710,7 +713,7 @@ onUnmounted(() => {
 .remove-btn {
   min-height: 44px;
   padding: 0 14px;
-  border-radius: 3px;
+  border-radius: var(--radius-btn);
   border: 1px solid var(--line, #e5e5e5);
   background: var(--bg, #fff);
   color: var(--muted, #666);
