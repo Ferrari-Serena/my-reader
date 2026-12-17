@@ -1785,11 +1785,13 @@ onBeforeUnmount(() => {
 }
 
 .topbar-title {
+  font-family: var(--font-display);
   flex: 1;
   min-width: 0;
   text-align: center;
   font-size: 14px;
   font-weight: 600;
+  font-family: var(--font-display);
   color: var(--paper-ink, #1e2a22);
   white-space: nowrap;
   overflow: hidden;
@@ -1832,7 +1834,7 @@ onBeforeUnmount(() => {
   padding: 6px 0;
   background: var(--paper, #fbf7ec);
   border: 1px solid var(--paper-line, #d8d2c4);
-  border-radius: 6px;
+  border-radius: var(--radius-card);
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
 }
 
@@ -1957,6 +1959,7 @@ onBeforeUnmount(() => {
 .chapter-title {
   font-size: calc(var(--reader-font-size, 17px) + 5px);
   font-weight: 700;
+  font-family: var(--font-display);
   line-height: 1.3;
   margin-bottom: 24px;
   color: var(--text-primary, #1d1d1f);
@@ -2120,7 +2123,8 @@ onBeforeUnmount(() => {
   background: var(--paper, #fbf7ec);
   color: var(--paper-ink, #1e2a22);
   padding: 6px 14px;
-  border-radius: 3px;
+  border-radius: var(--radius-btn);
+  box-shadow: var(--btn-shadow);
   cursor: pointer;
   font-size: 16px;
   transition: background 0.15s;
