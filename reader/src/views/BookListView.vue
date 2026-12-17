@@ -458,7 +458,7 @@ onMounted(refresh)
 .shelf-note {
   margin: 0 0 12px;
   padding: 8px 12px;
-  border-radius: 3px;
+  border-radius: 12px;
   background: var(--surface, #f5f5f5);
   color: var(--muted, #666);
   font-size: 13px;
@@ -470,8 +470,8 @@ onMounted(refresh)
   margin: 0 0 12px;
   padding: 10px 12px;
   border: 1px solid var(--line, #e5e5e5);
-  border-left: 3px solid var(--ink, #000);
-  border-radius: 3px;
+  border-left: 3px solid var(--accent);
+  border-radius: 12px;
   background: var(--surface, #f5f5f5);
   color: var(--muted, #666);
   font-size: 12px;
@@ -524,7 +524,9 @@ onMounted(refresh)
 
 .empty-state h2 {
   margin: 0 0 8px;
-  font-size: 20px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 28px;
   color: var(--ink, #000);
 }
 
@@ -557,9 +559,9 @@ onMounted(refresh)
 .shelf-tab:hover { color: var(--text, #333); }
 
 .shelf-tab.active {
-  color: var(--ink, #000);
-  border-bottom-color: var(--ink, #000);
-  background: var(--surface, #f5f5f5);
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  background: var(--soft-pine);
 }
 
 .shelf-pane { min-height: 1px; }
@@ -568,7 +570,8 @@ onMounted(refresh)
   display: flex;
   align-items: baseline;
   gap: 8px;
-  font-size: 16px;
+  font-family: var(--font-display);
+  font-size: 20px;
   font-weight: 600;
   margin: 0 0 12px;
   color: var(--text, #333);
@@ -594,14 +597,14 @@ onMounted(refresh)
   border-radius: 999px;
   padding: 4px 10px;
   font-size: 12px;
-  background: var(--surface, #f5f5f5);
-  color: var(--muted, #666);
+  background: var(--chip-bg);
+  color: var(--chip-ink);
   cursor: pointer;
 }
 
 .chip.active {
-  border-color: var(--ink, #000);
-  color: var(--ink, #000);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .category-group + .category-group {
@@ -636,7 +639,7 @@ onMounted(refresh)
   margin-bottom: 8px;
   border: 1px solid var(--line, #e5e5e5);
   border-left: 3px solid var(--warning, #8a5a00);
-  border-radius: 3px;
+  border-radius: 12px;
   background: var(--surface, #f5f5f5);
   color: var(--text, #333);
   text-decoration: none;
@@ -673,9 +676,10 @@ onMounted(refresh)
   padding: 0 18px;
   min-height: 44px;
   line-height: 44px;
-  border-radius: 3px;
-  background: var(--ink, #000);
-  color: var(--bg, #fff);
+  border-radius: var(--radius-btn);
+  background: var(--accent);
+  color: var(--accent-text);
+  box-shadow: var(--btn-shadow);
   font-size: 12px;
   text-decoration: none;
 }
