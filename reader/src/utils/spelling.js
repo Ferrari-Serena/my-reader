@@ -59,7 +59,7 @@ export function diffHtml(userInput, correctWord) {
   let out = ''
   for (let i = 0; i < chars.length; i++) {
     if (wrongPositions.has(i)) {
-      out += `<mark style="background:#ff3b3033;color:var(--danger);border-radius:2px;padding:0 1px">${chars[i]}</mark>`
+      out += `<mark style="background:rgba(255, 59, 48, 0.2);color:var(--danger);border-radius:2px;padding:0 1px">${chars[i]}</mark>`
     } else {
       out += chars[i]
     }

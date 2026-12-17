@@ -51,7 +51,7 @@ export async function rasterizePage(doc, pageNo, { dpi = OCR_DPI, quality = OCR_
   canvas.height = Math.max(1, Math.floor(viewport.height))
   const ctx = canvas.getContext ? canvas.getContext('2d') : null
   if (ctx) {
-    ctx.fillStyle = '#fff'
+    ctx.fillStyle = 'white'
     ctx.fillRect(0, 0, canvas.width, canvas.height)
   }
   await page.render({ canvasContext: ctx, viewport }).promise

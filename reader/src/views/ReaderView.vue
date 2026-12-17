@@ -2176,24 +2176,24 @@ onBeforeUnmount(() => {
 
 /* 段落级降级标记（9.5）：这一段有笔记锚点失效 —— 绝不静默错位 */
 .paragraph.note-lost {
-  box-shadow: inset 3px 0 0 #c9821f;
+  box-shadow: inset 3px 0 0 var(--note-mark);
   padding-left: 9px;
 }
 
 .paragraph.note-lost.playing-para {
-  box-shadow: inset 3px 0 0 #c9821f, 0 0 0 6px var(--highlight-bg);
+  box-shadow: inset 3px 0 0 var(--note-mark), 0 0 0 6px var(--highlight-bg);
 }
 
-.word.note-yellow { background: #f6d365; }
-.word.note-green { background: #8fd19e; }
-.word.note-blue { background: #8ec5f0; }
-.word.note-pink { background: #f3a7bd; }
+.word.note-yellow { background: var(--note-yellow); }
+.word.note-green { background: var(--note-green); }
+.word.note-blue { background: var(--note-blue); }
+.word.note-pink { background: var(--note-pink); }
 
 @media (prefers-color-scheme: dark) {
-  .word.note-yellow { background: #6d5a1f; }
-  .word.note-green { background: #24502f; }
-  .word.note-blue { background: #1e3f5c; }
-  .word.note-pink { background: #5b2b3a; }
+  .word.note-yellow { background: var(--note-yellow); }
+  .word.note-green { background: var(--note-green); }
+  .word.note-blue { background: var(--note-blue); }
+  .word.note-pink { background: var(--note-pink); }
 }
 
 .note-bar {
@@ -2223,10 +2223,10 @@ onBeforeUnmount(() => {
   padding: 0;
 }
 
-.note-color.c-yellow { background: #f6d365; }
-.note-color.c-green { background: #8fd19e; }
-.note-color.c-blue { background: #8ec5f0; }
-.note-color.c-pink { background: #f3a7bd; }
+.note-color.c-yellow { background: var(--note-yellow); }
+.note-color.c-green { background: var(--note-green); }
+.note-color.c-blue { background: var(--note-blue); }
+.note-color.c-pink { background: var(--note-pink); }
 
 .note-bar-sep {
   width: 1px;

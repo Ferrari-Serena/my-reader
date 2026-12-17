@@ -178,6 +178,13 @@
   --avatar-ink: #244A37;
   --avatar-line: #D6E3D9;
   --control-line: #7A857D;
+
+  /* note 四色 / 标记（批5 收口） */
+  --note-yellow: #F6D365;
+  --note-green: #8FD19E;
+  --note-blue: #8EC5F0;
+  --note-pink: #F3A7BD;
+  --note-mark: #C9821F;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -202,6 +209,10 @@
     --avatar-ink: #8FB59E;
     --avatar-line: #33483B;
     --control-line: #859087;
+    --note-yellow: #6D5A1F;
+    --note-green: #24502F;
+    --note-blue: #1E3F5C;
+    --note-pink: #5B2B3A;
   }
 }
 
