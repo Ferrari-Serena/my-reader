@@ -204,7 +204,7 @@ function when(iso) {
 .banner {
   margin: 0 0 12px;
   padding: 10px 12px;
-  border-radius: 3px;
+  border-radius: 12px;
   font-size: 13px;
   line-height: 1.5;
 }
@@ -222,9 +222,10 @@ function when(iso) {
 }
 
 .card {
-  background: var(--surface, #f5f5f5);
+  background: var(--card, #fff);
   border: 1px solid var(--line, #e5e5e5);
-  border-radius: 3px;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
   padding: 16px;
   margin-bottom: 16px;
 }
@@ -235,7 +236,9 @@ function when(iso) {
 
 .card-title {
   margin: 0 0 6px;
-  font-size: 20px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 28px;
   font-weight: 600;
   color: var(--ink, #000);
 }
@@ -262,7 +265,7 @@ function when(iso) {
   padding: 0 12px;
   font-size: 14px;
   border: 1px solid var(--line, #e5e5e5);
-  border-radius: 3px;
+  border-radius: 12px;
   background: var(--bg, #fff);
   color: var(--text, #333);
 }
@@ -304,16 +307,17 @@ function when(iso) {
   padding: 0 16px;
   font-size: 14px;
   border: 1px solid var(--line, #e5e5e5);
-  border-radius: 3px;
+  border-radius: var(--radius-btn);
   background: var(--bg, #fff);
   color: var(--text, #333);
   cursor: pointer;
 }
 
 .btn.primary {
-  background: var(--ink, #000);
-  border-color: var(--ink, #000);
-  color: var(--bg, #fff);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  box-shadow: var(--btn-shadow);
 }
 
 .btn:disabled {
