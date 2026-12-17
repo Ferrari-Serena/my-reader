@@ -468,26 +468,26 @@ function forgetPending() {
   max-width: 390px;
   margin: 0 auto;
   padding: 12px 14px 32px;
-  background: var(--bg, #fff);
-  color: var(--text, #333);
+  background: var(--bg);
+  color: var(--text);
   font-size: 13px;
   line-height: 1.55;
 }
 .banner {
   margin: 0 0 12px;
   padding: 8px 10px;
-  border: 1px solid var(--faint, #767676);
+  border: 1px solid var(--faint);
   border-radius: 12px;
   font-size: 12px;
 }
-.banner.notice { background: var(--surface, #f5f5f5); color: var(--text, #333); }
+.banner.notice { background: var(--surface); color: var(--text); }
 
 .idrow {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 2px 0 10px;
-  border-bottom: 1px solid var(--faint, #767676);
+  border-bottom: 1px solid var(--faint);
 }
 .av {
   width: 38px;
@@ -496,9 +496,9 @@ function forgetPending() {
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--avatar-line, #D6E3D9);
-  background: var(--avatar-bg, #E9F0EA);
-  color: var(--avatar-ink, #244A37);
+  border: 1px solid var(--avatar-line);
+  background: var(--avatar-bg);
+  color: var(--avatar-ink);
   border-radius: 50%;
   font-size: 15px;
   font-weight: 600;
@@ -507,12 +507,12 @@ function forgetPending() {
 .idmain .nm {
   font-size: 12px;
   font-weight: 600;
-  color: var(--ink, #000);
+  color: var(--ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.idmain .st { font-size: 12px; color: var(--muted, #666); }
+.idmain .st { font-size: 12px; color: var(--muted); }
 
 .sync-line {
   display: flex;
@@ -521,7 +521,7 @@ function forgetPending() {
   gap: 8px;
   margin: 8px 0 0;
   font-size: 12px;
-  color: var(--muted, #666);
+  color: var(--muted);
 }
 .sync-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -531,18 +531,18 @@ function forgetPending() {
   align-items: baseline;
   margin: 16px 0 6px;
   font-size: 12px;
-  color: var(--muted, #666);
+  color: var(--muted);
 }
-.sec b { font-size: 12px; color: var(--ink, #000); font-weight: 600; }
+.sec b { font-size: 12px; color: var(--ink); font-weight: 600; }
 
 .blk {
-  border: 1px solid var(--line, #e5e5e5);
+  border: 1px solid var(--line);
   border-radius: var(--radius-card);
   padding: 14px 16px;
   background: var(--card);
   box-shadow: var(--shadow-card);
 }
-.blk-title { margin: 0 0 6px; font-family: var(--font-display); font-size: 22px; line-height: 28px; color: var(--ink, #000); font-weight: 600; }
+.blk-title { margin: 0 0 6px; font-family: var(--font-display); font-size: 22px; line-height: 28px; color: var(--ink); font-weight: 600; }
 
 .krow {
   display: flex;
@@ -550,22 +550,22 @@ function forgetPending() {
   align-items: baseline;
   gap: 10px;
   font-size: 12px;
-  color: var(--text, #333);
+  color: var(--text);
 }
-.krow b { font-size: 12px; color: var(--ink, #000); font-weight: 600; }
-.krow .muted { color: var(--faint, #767676); }
+.krow b { font-size: 12px; color: var(--ink); font-weight: 600; }
+.krow .muted { color: var(--faint); }
 
 .bar {
   height: 4px;
-  background: var(--line, #e5e5e5);
+  background: var(--line);
   border-radius: 2px;
   overflow: hidden;
   margin: 6px 0 8px;
 }
-.bar i { display: block; height: 100%; background: var(--text, #333); }
+.bar i { display: block; height: 100%; background: var(--text); }
 
-.sub { margin: 4px 0 0; font-size: 12px; color: var(--muted, #666); line-height: 1.6; }
-.sub.warn { color: var(--text, #333); }
+.sub { margin: 4px 0 0; font-size: 12px; color: var(--muted); line-height: 1.6; }
+.sub.warn { color: var(--text); }
 
 .task {
   display: flex;
@@ -573,14 +573,14 @@ function forgetPending() {
   align-items: flex-start;
   gap: 10px;
   padding: 6px 0;
-  border-bottom: 1px solid var(--faint, #767676);
+  border-bottom: 1px solid var(--faint);
 }
 .task:last-of-type { border-bottom: 0; padding-bottom: 0; }
 .task-main { min-width: 0; }
-.task .tl { font-size: 12px; color: var(--ink, #000); }
-.task .ts { margin-top: 1px; font-size: 12px; color: var(--muted, #666); }
-.task .tr { flex: 0 0 auto; font-size: 12px; color: var(--text, #333); text-align: right; white-space: nowrap; }
-.task .tr.bad { color: var(--danger, #b3261e); font-weight: 600; }
+.task .tl { font-size: 12px; color: var(--ink); }
+.task .ts { margin-top: 1px; font-size: 12px; color: var(--muted); }
+.task .tr { flex: 0 0 auto; font-size: 12px; color: var(--text); text-align: right; white-space: nowrap; }
+.task .tr.bad { color: var(--danger); font-weight: 600; }
 
 .retry {
   display: flex;
@@ -589,16 +589,16 @@ function forgetPending() {
   gap: 8px;
   margin-top: 6px;
   padding-top: 6px;
-  border-top: 1px dashed var(--faint, #767676);
+  border-top: 1px dashed var(--faint);
 }
-.retry .rd { font-size: 12px; color: var(--text, #333); line-height: 1.6; }
+.retry .rd { font-size: 12px; color: var(--text); line-height: 1.6; }
 .rbtn {
   flex: 0 0 auto;
   min-height: 44px;
   padding: 0 10px;
-  border: 1px solid var(--text, #333);
-  background: var(--bg, #fff);
-  color: var(--text, #333);
+  border: 1px solid var(--text);
+  background: var(--bg);
+  color: var(--text);
   border-radius: var(--radius-btn);
   font-size: 12px;
   font-family: inherit;
@@ -609,10 +609,10 @@ function forgetPending() {
   margin-top: 16px;
   text-align: center;
   font-size: 12px;
-  color: var(--muted, #666);
+  color: var(--muted);
   line-height: 1.9;
 }
-.more a { color: var(--text, #333); text-decoration: underline; text-underline-offset: 2px; }
+.more a { color: var(--text); text-decoration: underline; text-underline-offset: 2px; }
 .more span { margin: 0 4px; }
 
 .lnk {
@@ -621,7 +621,7 @@ function forgetPending() {
   background: none;
   font: inherit;
   font-size: 12px;
-  color: var(--text, #333);
+  color: var(--text);
   text-decoration: underline;
   text-underline-offset: 2px;
   cursor: pointer;
@@ -631,19 +631,19 @@ function forgetPending() {
 
 .login-prompt .btn { margin-top: 10px; }
 
-.label { display: block; margin: 10px 0 4px; font-size: 12px; color: var(--ink, #000); font-weight: 600; }
+.label { display: block; margin: 10px 0 4px; font-size: 12px; color: var(--ink); font-weight: 600; }
 .input {
   width: 100%;
   box-sizing: border-box;
   min-height: 44px;
   padding: 0 12px;
-  border: 1px solid var(--faint, #767676);
+  border: 1px solid var(--faint);
   border-radius: 12px;
   font-size: 13px;
-  color: var(--text, #333);
-  background: var(--bg, #fff);
+  color: var(--text);
+  background: var(--bg);
 }
-.error { margin: 8px 0 0; font-size: 12px; color: var(--danger, #b3261e); font-weight: 600; }
+.error { margin: 8px 0 0; font-size: 12px; color: var(--danger); font-weight: 600; }
 
 .btn {
   display: flex;
@@ -652,10 +652,10 @@ function forgetPending() {
   align-items: center;
   justify-content: center;
   margin-top: 10px;
-  border: 1px solid var(--faint, #767676);
+  border: 1px solid var(--faint);
   border-radius: var(--radius-btn);
-  background: var(--bg, #fff);
-  color: var(--text, #333);
+  background: var(--bg);
+  color: var(--text);
   font-size: 12px;
   font-weight: 600;
   box-sizing: border-box;
@@ -663,20 +663,20 @@ function forgetPending() {
 }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); box-shadow: var(--btn-shadow); }
 .btn.strong { background: var(--accent); border-color: var(--accent); color: var(--accent-text); box-shadow: var(--btn-shadow); }
-.btn.danger { background: var(--danger, #b3261e); border-color: var(--danger, #b3261e); color: var(--bg, #fff); }
+.btn.danger { background: var(--danger); border-color: var(--danger); color: var(--bg); }
 .btn:disabled { opacity: 0.55; }
 
 .confirm {
   margin-top: 14px;
-  border: 1px solid var(--faint, #767676);
-  background: var(--surface, #f5f5f5);
+  border: 1px solid var(--faint);
+  background: var(--surface);
   border-radius: var(--radius-card);
   padding: 10px;
 }
-.confirm-text { margin: 0 0 8px; font-size: 12px; color: var(--ink, #000); line-height: 1.6; }
+.confirm-text { margin: 0 0 8px; font-size: 12px; color: var(--ink); line-height: 1.6; }
 .actions { display: flex; gap: 8px; }
 .actions .btn { margin-top: 0; }
-.switch { margin: 10px 0 0; font-size: 12px; color: var(--muted, #666); }
-.lnk { color: var(--text, #333); text-decoration: underline; }
+.switch { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
+.lnk { color: var(--text); text-decoration: underline; }
 .lnk:hover { text-decoration: underline; }
 </style>

@@ -209,52 +209,52 @@ onBeforeUnmount(() => {
   max-width: 390px;
   margin: 0 auto;
   padding: 18px 18px 32px;
-  background: var(--bg, #fff);
-  color: var(--text, #333);
+  background: var(--bg);
+  color: var(--text);
   min-height: 100%;
   font-size: 13px;
   line-height: 1.6;
 }
 .banner {
-  border: 1px solid var(--faint, #767676);
-  background: var(--surface, #f5f5f5);
+  border: 1px solid var(--faint);
+  background: var(--surface);
   border-radius: 12px;
   padding: 8px 10px;
   font-size: 12px;
   margin-bottom: 14px;
 }
-.banner a { color: var(--text, #333); text-decoration: underline; }
-.brand { font-family: var(--font-display); font-size: 28px; line-height: 34px; color: var(--ink, #000); font-weight: 600; margin: 8px 0 4px; }
-.lead { font-size: 12px; color: var(--muted, #666); margin-bottom: 8px; }
-.label { display: block; font-size: 12px; color: var(--ink, #000); font-weight: 600; margin: 14px 0 6px; }
+.banner a { color: var(--text); text-decoration: underline; }
+.brand { font-family: var(--font-display); font-size: 28px; line-height: 34px; color: var(--ink); font-weight: 600; margin: 8px 0 4px; }
+.lead { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+.label { display: block; font-size: 12px; color: var(--ink); font-weight: 600; margin: 14px 0 6px; }
 .input {
   width: 100%;
   min-height: 44px;
-  border: 1px solid var(--faint, #767676);
+  border: 1px solid var(--faint);
   border-radius: 12px;
   padding: 0 12px;
   font-size: 13px;
-  color: var(--text, #333);
-  background: var(--bg, #fff);
+  color: var(--text);
+  background: var(--bg);
 }
 .input:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
-.input::placeholder { color: var(--muted, #666); opacity: 1; }
+.input::placeholder { color: var(--muted); opacity: 1; }
 .pw-row { display: flex; gap: 8px; align-items: stretch; }
 .pw-row .input { flex: 1; }
 .eye {
   min-width: 52px;
-  border: 1px solid var(--faint, #767676);
-  background: var(--bg, #fff);
-  color: var(--text, #333);
+  border: 1px solid var(--faint);
+  background: var(--bg);
+  color: var(--text);
   border-radius: var(--radius-btn);
   font-size: 12px;
 }
 .meter { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
-.bar { height: 6px; flex: 1; border: 1px solid var(--faint, #767676); background: var(--bg, #fff); }
-.bar.on { background: var(--text, #333); }
-.meter-label { font-size: 12px; color: var(--text, #333); min-width: 56px; text-align: right; }
-.error { color: var(--danger, #b3261e); font-weight: 600; font-size: 12px; margin-top: 10px; }
-.notice { color: var(--text, #333); font-size: 12px; margin-top: 10px; }
+.bar { height: 6px; flex: 1; border: 1px solid var(--faint); background: var(--bg); }
+.bar.on { background: var(--text); }
+.meter-label { font-size: 12px; color: var(--text); min-width: 56px; text-align: right; }
+.error { color: var(--danger); font-weight: 600; font-size: 12px; margin-top: 10px; }
+.notice { color: var(--text); font-size: 12px; margin-top: 10px; }
 .agree {
   display: flex;
   align-items: center;
@@ -262,10 +262,10 @@ onBeforeUnmount(() => {
   padding: 14px 0 6px;
   min-height: 44px;
   font-size: 12px;
-  color: var(--text, #333);
+  color: var(--text);
 }
-.agree input { width: 18px; height: 18px; padding: 13px; box-sizing: content-box; margin: 0; accent-color: var(--ink, #000); }
-.agree a { color: var(--text, #333); text-decoration: underline; }
+.agree input { width: 18px; height: 18px; padding: 13px; box-sizing: content-box; margin: 0; accent-color: var(--ink); }
+.agree a { color: var(--text); text-decoration: underline; }
 .btn {
   display: flex;
   width: 100%;
@@ -281,17 +281,17 @@ onBeforeUnmount(() => {
   font-weight: 600;
   font-size: 13px;
 }
-.btn:disabled { background: var(--faint, #767676); border-color: var(--faint, #767676); }
-.switch { margin-top: 12px; font-size: 12px; color: var(--muted, #666); text-align: center; }
+.btn:disabled { background: var(--faint); border-color: var(--faint); }
+.switch { margin-top: 12px; font-size: 12px; color: var(--muted); text-align: center; }
 .link {
   border: 0;
   background: transparent;
-  color: var(--text, #333);
+  color: var(--text);
   text-decoration: underline;
   font-size: 12px;
   padding: 0 2px;
 }
-.foot { margin-top: 24px; font-size: 12px; color: var(--muted, #666); text-align: center; }
+.foot { margin-top: 24px; font-size: 12px; color: var(--muted); text-align: center; }
 @media (prefers-color-scheme: dark) {
   .error { color: #ff8a80; }
 }

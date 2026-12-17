@@ -165,16 +165,16 @@ function goBack() {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  background: var(--bg, #fff);
-  color: var(--text, #333);
+  background: var(--bg);
+  color: var(--text);
 }
 
 .app-header {
   display: flex;
   align-items: center;
   padding: 12px 16px;
-  background: var(--bg, #fff);
-  border-bottom: 1px solid var(--line, #e5e5e5);
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
   position: sticky;
   top: 0;
   z-index: 100;
@@ -189,7 +189,7 @@ function goBack() {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--ink, #000);
+  color: var(--ink);
   font-size: 16px;
   cursor: pointer;
   padding: 0 8px;
@@ -200,7 +200,7 @@ function goBack() {
   font-size: 20px;
   font-weight: 600;
   margin: 0;
-  color: var(--ink, #000);
+  color: var(--ink);
 }
 
 .app-main {
@@ -214,8 +214,8 @@ function goBack() {
   align-items: center;
   padding: 8px 0;
   padding-bottom: max(8px, env(safe-area-inset-bottom));
-  background: var(--bg, #fff);
-  border-top: 1px solid var(--line, #e5e5e5);
+  background: var(--bg);
+  border-top: 1px solid var(--line);
   position: sticky;
   bottom: 0;
   z-index: 100;
@@ -227,7 +227,7 @@ function goBack() {
   align-items: center;
   justify-content: center;
   text-decoration: none;
-  color: var(--muted, #666);
+  color: var(--muted);
   font-size: 12px;
   gap: 3px;
   padding: 4px 12px;
@@ -236,7 +236,7 @@ function goBack() {
 }
 
 .tab-item.router-link-active {
-  color: var(--ink, #000);
+  color: var(--ink);
   font-weight: 600;
 }
 
@@ -256,9 +256,9 @@ function goBack() {
   align-items: center;
   gap: 12px;
   padding: 8px 16px;
-  background: var(--surface, #f5f5f5);
-  border-bottom: 1px solid var(--line, #e5e5e5);
-  color: var(--text, #333);
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
   font-size: 14px;
 }
 
@@ -273,13 +273,13 @@ function goBack() {
   gap: 2px;
   padding: 8px 16px;
   background: rgba(138, 90, 0, 0.08);
-  border-bottom: 1px solid var(--line, #e5e5e5);
-  color: var(--warning, #8a5a00);
+  border-bottom: 1px solid var(--line);
+  color: var(--warning);
   font-size: 13px;
 }
 
 .offline-text.muted {
-  color: var(--muted, #666);
+  color: var(--muted);
 }
 
 .update-btn {
@@ -287,8 +287,8 @@ function goBack() {
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  background: var(--ink, #000);
-  color: var(--bg, #fff);
+  background: var(--ink);
+  color: var(--bg);
   border: none;
   border-radius: 3px;
   padding: 0 12px;

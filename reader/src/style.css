@@ -62,7 +62,7 @@
   --radius-lg: 12px;
   --radius-pill: 999px;
   --radius: 3px;
-  --radius-sheet: 12px;
+  --radius-sheet: 22px;
 
   /* type scale */
   --text-display: 28px;
@@ -80,23 +80,23 @@
   --control-md: 40px;
   --control-lg: 44px;
   --control-xl: 48px;
-  --page-x: 16px;
+  --page-x: 20px;
 
   /* elevation */
   --shadow-none: none;
-  --shadow-sheet: 0 -8px 30px rgba(0, 0, 0, 0.18);
+  --shadow-sheet: 0 -14px 42px rgba(22, 28, 23, 0.20);
 
   /* A 系统色（step 14 已把全局 base 迁到这里；旧 --*-primary 仅 ReaderView 正文保留） */
-  --bg: #ffffff;
-  --surface: #f5f5f5;
-  --ink: #000000;
-  --text: #333333;
+  --bg: #FCFBF8;
+  --surface: #F4F1EA;
+  --ink: #18201A;
+  --text: #36413A;
   --muted: #666666;
-  --faint: #767676;
-  --line: #e5e5e5;
-  --success: #1a7f37;
+  --faint: #7A857D;
+  --line: #ECE8DF;
+  --success: #2F6B4F;
   --warning: #8a5a00;
-  --danger: #b3261e;
+  --danger: #A3261C;
 
   /* C 阅读主题 · 森系纸感 */
   --paper: #fbf7ec;
@@ -105,36 +105,36 @@
   --paper-text: #33443a;
   --paper-muted: #5f6f63;
   --paper-faint: #7a8a7d;
-  --paper-line: #d8d2c4;
+  --paper-line: #DED7C7;
   --pine: #2f5d46;
   --pine-hover: #244a37;
   --moss: #5b7f63;
-  --paper-highlight: #e8e2cf;
+  --paper-highlight: #EBE4CE;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #1c1c1e;
-    --surface: #2c2c2e;
-    --ink: #f5f5f7;
-    --text: #e5e5e7;
-    --muted: #a1a1a6;
-    --faint: #8e8e93;
-    --line: #48484a;
-    --success: #30d158;
-    --warning: #ff9f0a;
-    --danger: #ff453a;
+    --bg: #151816;
+    --surface: #1F2420;
+    --ink: #F3F1E9;
+    --text: #DDDCD4;
+    --muted: #A8B0A8;
+    --faint: #859087;
+    --line: #313832;
+    --success: #7ED69A;
+    --warning: #F0B35E;
+    --danger: #FF8A7A;
 
     --paper: #1e1a15;
     --paper-surface: #2a241d;
     --paper-ink: #eae2d2;
-    --paper-text: #d8cfc0;
-    --paper-muted: #a89c8a;
+    --paper-text: #E8E4D8;
+    --paper-muted: #B7B1A6;
     --paper-faint: #8c8173;
     --paper-line: #4a4136;
     --pine: #7fa88f;
     --pine-hover: #9bc0a8;
-    --moss: #8fae97;
+    --moss: #8FAA97;
     --paper-highlight: #3a3326;
   }
 }

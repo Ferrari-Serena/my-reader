@@ -417,22 +417,22 @@ onMounted(() => {
 .quiz-view {
   max-width: 390px;
   padding: 12px 14px 24px;
-  color: var(--text, #333);
+  color: var(--text);
   font-size: 13px;
   line-height: 1.55;
-  background: var(--bg, #fff);
+  background: var(--bg);
 }
 
 /* ═══ shared ═══ */
 .placeholder-view {
   text-align: center;
   padding: 56px 12px;
-  color: var(--muted, #666);
+  color: var(--muted);
 }
 .spinner {
   width: 32px; height: 32px;
-  border: 3px solid var(--line, #e5e5e5);
-  border-top-color: var(--ink, #000);
+  border: 3px solid var(--line);
+  border-top-color: var(--ink);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
   margin: 0 auto 12px;
@@ -442,10 +442,10 @@ onMounted(() => {
 .action-btn {
   min-height: 44px;
   padding: 0 16px;
-  border: 1px solid var(--faint, #767676);
+  border: 1px solid var(--faint);
   border-radius: var(--radius-btn);
-  background: var(--bg, #fff);
-  color: var(--text, #333);
+  background: var(--bg);
+  color: var(--text);
   font-size: 12px;
   cursor: pointer;
 }
@@ -462,14 +462,14 @@ onMounted(() => {
   font-family: var(--font-display);
   font-size: 22px;
   line-height: 28px;
-  color: var(--ink, #000);
+  color: var(--ink);
   font-weight: 600;
 }
 .setup-group { margin-bottom: 14px; }
 .setup-label {
   display: block;
   font-size: 12px;
-  color: var(--muted, #666);
+  color: var(--muted);
   font-weight: 400;
   margin-bottom: 6px;
 }
@@ -484,38 +484,38 @@ onMounted(() => {
   align-items: center;
   min-height: 44px;
   padding: 0 10px;
-  border: 1px solid var(--line, #e5e5e5);
+  border: 1px solid var(--line);
   border-radius: 3px;
-  background: var(--bg, #fff);
-  color: var(--text, #333);
+  background: var(--bg);
+  color: var(--text);
   font-size: 12px;
   cursor: pointer;
   text-align: left;
   transition: border-color 0.15s;
 }
 .source-btn.active {
-  border-color: var(--ink, #000);
-  box-shadow: inset 0 0 0 1px var(--ink, #000);
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
 }
 .source-btn.disabled {
   border-style: dashed;
-  color: var(--faint, #767676);
+  color: var(--faint);
   cursor: default;
   opacity: 1;
 }
 .source-count {
   font-size: 12px;
-  color: var(--muted, #666);
-  background: var(--surface, #f5f5f5);
+  color: var(--muted);
+  background: var(--surface);
   border-radius: 2px;
   padding: 2px 8px;
 }
-.source-btn.disabled .source-count { color: var(--faint, #767676); }
+.source-btn.disabled .source-count { color: var(--faint); }
 
 .count-options {
   display: flex;
   gap: 0;
-  border: 1px solid var(--text, #333);
+  border: 1px solid var(--text);
   border-radius: 12px;
   overflow: hidden;
 }
@@ -524,10 +524,10 @@ onMounted(() => {
   min-height: 44px;
   padding: 0;
   border: 0;
-  border-right: 1px solid var(--text, #333);
+  border-right: 1px solid var(--text);
   border-radius: 0;
-  background: var(--bg, #fff);
-  color: var(--text, #333);
+  background: var(--bg);
+  color: var(--text);
   font-size: 12px;
   cursor: pointer;
 }
@@ -540,7 +540,7 @@ onMounted(() => {
 .setup-stats {
   margin: 4px 0 10px;
   font-size: 12px;
-  color: var(--muted, #666);
+  color: var(--muted);
 }
 .start-btn {
   width: 100%;
@@ -556,15 +556,15 @@ onMounted(() => {
   cursor: pointer;
 }
 .start-btn:disabled {
-  background: var(--surface, #f5f5f5);
-  border-color: var(--faint, #767676);
-  color: var(--muted, #666);
+  background: var(--surface);
+  border-color: var(--faint);
+  color: var(--muted);
   cursor: default;
 }
 .start-hint {
   margin-top: 8px;
   font-size: 12px;
-  color: var(--muted, #666);
+  color: var(--muted);
   text-align: center;
 }
 
@@ -575,42 +575,42 @@ onMounted(() => {
   gap: 8px;
   margin-bottom: 12px;
   font-size: 12px;
-  color: var(--muted, #666);
+  color: var(--muted);
 }
 .progress-text {
   min-width: 48px;
   font-size: 12px;
-  color: var(--text, #333);
+  color: var(--text);
   font-weight: 600;
   white-space: nowrap;
 }
 .progress-bar {
   flex: 1;
   height: 4px;
-  background: var(--line, #e5e5e5);
+  background: var(--line);
   border-radius: 2px;
   overflow: hidden;
 }
 .progress-fill {
   height: 100%;
-  background: var(--ink, #000);
+  background: var(--ink);
   transition: width 0.3s;
 }
 .score-live {
   font-size: 12px;
-  color: var(--text, #333);
+  color: var(--text);
   white-space: nowrap;
 }
 .quit-link {
   font-size: 12px;
-  color: var(--text, #333);
+  color: var(--text);
   text-decoration: underline;
   text-underline-offset: 2px;
   white-space: nowrap;
 }
 
 .question-card {
-  border: 1px solid var(--faint, #767676);
+  border: 1px solid var(--faint);
   border-radius: var(--radius-card);
   padding: 14px 16px;
   background: var(--card);
@@ -619,13 +619,13 @@ onMounted(() => {
 .question-stem {
   margin: 0 0 8px;
   font-size: 14px;
-  color: var(--ink, #000);
+  color: var(--ink);
   line-height: 1.6;
 }
 .question-hint {
   margin: 0 0 12px;
   font-size: 12px;
-  color: var(--muted, #666);
+  color: var(--muted);
 }
 .options-grid {
   display: grid;
@@ -639,20 +639,20 @@ onMounted(() => {
   gap: 8px;
   min-height: 44px;
   padding: 6px 10px;
-  border: 1px solid var(--line, #e5e5e5);
+  border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--card);
-  color: var(--text, #333);
+  color: var(--text);
   font-size: 12px;
   cursor: pointer;
   text-align: left;
   transition: border-color 0.15s, background 0.15s;
 }
-.option-btn:not(:disabled):hover { border-color: var(--faint, #767676); }
+.option-btn:not(:disabled):hover { border-color: var(--faint); }
 .opt-letter {
   width: 22px; height: 22px;
   border-radius: 50%;
-  background: var(--surface, #f5f5f5);
+  background: var(--surface);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -663,16 +663,16 @@ onMounted(() => {
 .opt-text { flex: 1; word-break: break-word; }
 .option-btn.opt-correct {
   background: var(--quiz-correct-bg, rgba(26, 127, 55, 0.10));
-  border-color: var(--success, #1a7f37);
-  box-shadow: inset 0 0 0 1px var(--success, #1a7f37);
+  border-color: var(--success);
+  box-shadow: inset 0 0 0 1px var(--success);
   font-weight: 600;
 }
 .option-btn.opt-wrong {
   background: var(--quiz-wrong-bg, rgba(179, 38, 30, 0.08));
-  border-color: var(--danger, #b3261e);
+  border-color: var(--danger);
   font-weight: 600;
 }
-.option-btn.opt-dim { color: var(--muted, #666); }
+.option-btn.opt-dim { color: var(--muted); }
 
 .input-answer {
   display: flex;
@@ -683,27 +683,27 @@ onMounted(() => {
   flex: 1;
   min-height: 44px;
   padding: 0 12px;
-  border: 1px solid var(--faint, #767676);
+  border: 1px solid var(--faint);
   border-radius: 12px;
   font-size: 13px;
-  color: var(--text, #333);
-  background: var(--bg, #fff);
+  color: var(--text);
+  background: var(--bg);
 }
 .answer-input.correct {
-  border-color: var(--success, #1a7f37);
+  border-color: var(--success);
   border-width: 2px;
 }
 .answer-input.wrong {
-  border-color: var(--danger, #b3261e);
+  border-color: var(--danger);
   border-width: 2px;
 }
 .submit-btn {
   min-height: 44px;
   padding: 0 20px;
-  border: 1px solid var(--text, #333);
+  border: 1px solid var(--text);
   border-radius: 3px;
-  background: var(--bg, #fff);
-  color: var(--text, #333);
+  background: var(--bg);
+  color: var(--text);
   font-size: 12px;
   cursor: pointer;
 }
@@ -714,21 +714,21 @@ onMounted(() => {
   font-size: 12px;
 }
 .fb-correct {
-  border: 1px solid var(--success, #1a7f37);
-  background: var(--surface, #f5f5f5);
-  color: var(--ink, #000);
+  border: 1px solid var(--success);
+  background: var(--surface);
+  color: var(--ink);
   font-weight: 600;
 }
 .fb-wrong {
-  border: 1px solid var(--danger, #b3261e);
-  background: var(--bg, #fff);
-  color: var(--danger, #b3261e);
+  border: 1px solid var(--danger);
+  background: var(--bg);
+  color: var(--danger);
 }
 .fb-explanation {
   margin: 4px 0 0;
   font-size: 12px;
   font-weight: 400;
-  color: var(--text, #333);
+  color: var(--text);
 }
 .next-btn {
   width: 100%;
@@ -755,31 +755,31 @@ onMounted(() => {
 }
 .score-big {
   font-size: 28px;
-  color: var(--ink, #000);
+  color: var(--ink);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.score-pct { font-size: 13px; color: var(--text, #333); }
+.score-pct { font-size: 13px; color: var(--text); }
 .result-bar {
   height: 6px;
   margin: 10px 0 16px;
-  background: var(--line, #e5e5e5);
+  background: var(--line);
   border-radius: 2px;
   overflow: hidden;
 }
 .bar-correct {
   height: 100%;
-  background: var(--ink, #000);
+  background: var(--ink);
   border-radius: 2px;
 }
 .wrong-title {
   margin: 0 0 10px;
   font-size: 12px;
-  color: var(--ink, #000);
+  color: var(--ink);
   font-weight: 600;
 }
 .wrong-card {
-  border: 1px solid var(--line, #e5e5e5);
+  border: 1px solid var(--line);
   border-radius: var(--radius-card);
   padding: 8px 10px;
   background: var(--card);
@@ -788,26 +788,26 @@ onMounted(() => {
   margin-bottom: 8px;
   cursor: pointer;
 }
-.wrong-card.expanded { border-color: var(--ink, #000); }
+.wrong-card.expanded { border-color: var(--ink); }
 .wrong-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
   font-size: 12px;
-  color: var(--text, #333);
+  color: var(--text);
 }
-.wrong-word { color: var(--ink, #000); font-weight: 600; }
+.wrong-word { color: var(--ink); font-weight: 600; }
 .wrong-type {
   font-size: 12px;
-  color: var(--muted, #666);
-  background: var(--surface, #f5f5f5);
+  color: var(--muted);
+  background: var(--surface);
   border-radius: 2px;
   padding: 2px 6px;
 }
 .wrong-detail {
   margin: 4px 0 0;
   font-size: 12px;
-  color: var(--text, #333);
+  color: var(--text);
 }
 .result-actions {
   display: flex;

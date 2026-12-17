@@ -198,7 +198,7 @@ function when(iso) {
   padding: 16px;
   max-width: 520px;
   margin: 0 auto;
-  color: var(--text, #333);
+  color: var(--text);
 }
 
 .banner {
@@ -211,19 +211,19 @@ function when(iso) {
 
 .banner-ok {
   background: rgba(26, 127, 55, 0.08);
-  color: var(--success, #1a7f37);
+  color: var(--success);
   border: 1px solid rgba(26, 127, 55, 0.30);
 }
 
 .banner-bad {
   background: rgba(179, 38, 30, 0.06);
-  color: var(--danger, #b3261e);
+  color: var(--danger);
   border: 1px solid rgba(179, 38, 30, 0.28);
 }
 
 .card {
-  background: var(--card, #fff);
-  border: 1px solid var(--line, #e5e5e5);
+  background: var(--card);
+  border: 1px solid var(--line);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
   padding: 16px;
@@ -240,14 +240,14 @@ function when(iso) {
   font-size: 22px;
   line-height: 28px;
   font-weight: 600;
-  color: var(--ink, #000);
+  color: var(--ink);
 }
 
 .hint {
   margin: 0 0 12px;
   font-size: 13px;
   line-height: 1.5;
-  color: var(--muted, #666);
+  color: var(--muted);
 }
 
 .label {
@@ -255,7 +255,7 @@ function when(iso) {
   margin: 12px 0 4px;
   font-size: 12px;
   font-weight: 600;
-  color: var(--muted, #666);
+  color: var(--muted);
 }
 
 .input {
@@ -264,10 +264,10 @@ function when(iso) {
   min-height: 44px;
   padding: 0 12px;
   font-size: 14px;
-  border: 1px solid var(--line, #e5e5e5);
+  border: 1px solid var(--line);
   border-radius: 12px;
-  background: var(--bg, #fff);
-  color: var(--text, #333);
+  background: var(--bg);
+  color: var(--text);
 }
 
 .textarea {
@@ -282,11 +282,11 @@ function when(iso) {
   margin: 4px 0 0;
   font-size: 12px;
   text-align: right;
-  color: var(--muted, #666);
+  color: var(--muted);
 }
 
 .counter.over {
-  color: var(--danger, #b3261e);
+  color: var(--danger);
   font-weight: 600;
 }
 
@@ -294,7 +294,7 @@ function when(iso) {
   margin: 12px 0 0;
   font-size: 13px;
   line-height: 1.5;
-  color: var(--danger, #b3261e);
+  color: var(--danger);
 }
 
 .btn {
@@ -306,10 +306,10 @@ function when(iso) {
   min-height: 44px;
   padding: 0 16px;
   font-size: 14px;
-  border: 1px solid var(--line, #e5e5e5);
+  border: 1px solid var(--line);
   border-radius: var(--radius-btn);
-  background: var(--bg, #fff);
-  color: var(--text, #333);
+  background: var(--bg);
+  color: var(--text);
   cursor: pointer;
 }
 
@@ -327,8 +327,8 @@ function when(iso) {
 
 .diag {
   margin: 0 0 12px;
-  background: var(--bg, #fff);
-  border: 1px solid var(--line, #e5e5e5);
+  background: var(--bg);
+  border: 1px solid var(--line);
   border-radius: 3px;
   padding: 8px 10px;
 }
@@ -342,13 +342,13 @@ function when(iso) {
 
 .diag-row dt {
   flex: 0 0 84px;
-  color: var(--muted, #666);
+  color: var(--muted);
 }
 
 .diag-row dd {
   margin: 0;
   word-break: break-all;
-  color: var(--text, #333);
+  color: var(--text);
 }
 
 .diag-sub {
@@ -360,7 +360,7 @@ function when(iso) {
   padding-left: 18px;
   font-size: 12px;
   line-height: 1.6;
-  color: var(--danger, #b3261e);
+  color: var(--danger);
   word-break: break-word;
 }
 
@@ -371,7 +371,7 @@ function when(iso) {
 }
 
 .mine-row {
-  border-top: 1px solid var(--line, #e5e5e5);
+  border-top: 1px solid var(--line);
   padding: 10px 0;
 }
 
@@ -386,14 +386,14 @@ function when(iso) {
   gap: 8px;
   margin: 0 0 4px;
   font-size: 12px;
-  color: var(--muted, #666);
+  color: var(--muted);
 }
 
 .pill {
   padding: 1px 8px;
   border-radius: 999px;
-  background: var(--bg, #fff);
-  border: 1px solid var(--line, #e5e5e5);
+  background: var(--bg);
+  border: 1px solid var(--line);
   font-weight: 600;
 }
 
@@ -403,6 +403,6 @@ function when(iso) {
   line-height: 1.5;
   white-space: pre-wrap;
   word-break: break-word;
-  color: var(--text, #333);
+  color: var(--text);
 }
 </style>

@@ -143,11 +143,11 @@ function selectChapter(index) {
   min-width: 44px;
   min-height: 44px;
   padding: 0 16px;
-  background: var(--paper, #fbf7ec);
-  border: 1px solid var(--paper-line, #d8d2c4);
+  background: var(--paper);
+  border: 1px solid var(--paper-line);
   border-radius: var(--radius-btn);
   font-size: 14px;
-  color: var(--paper-ink, #1e2a22);
+  color: var(--paper-ink);
   cursor: pointer;
   transition: background 0.2s, color 0.2s;
 }
@@ -158,9 +158,9 @@ function selectChapter(index) {
 }
 
 .nav-btn:not(:disabled):hover {
-  background: var(--pine, #2f5d46);
-  color: var(--paper, #fbf7ec);
-  border-color: var(--pine, #2f5d46);
+  background: var(--pine);
+  color: var(--paper);
+  border-color: var(--pine);
 }
 
 .toc-btn {
@@ -179,7 +179,7 @@ function selectChapter(index) {
   text-align: center;
   font-size: 13px;
   font-family: var(--font-display);
-  color: var(--paper-muted, #5f6f63);
+  color: var(--paper-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -200,7 +200,7 @@ function selectChapter(index) {
 }
 
 .notes-count {
-  color: var(--paper-muted, #5f6f63);
+  color: var(--paper-muted);
   margin-left: 2px;
 }
 
@@ -215,9 +215,9 @@ function selectChapter(index) {
 }
 
 .toc-dropdown {
-  background: var(--paper, #fbf7ec);
-  color: var(--paper-ink, #1e2a22);
-  border: 1px solid var(--paper-line, #d8d2c4);
+  background: var(--paper);
+  color: var(--paper-ink);
+  border: 1px solid var(--paper-line);
   border-bottom: none;
   border-radius: var(--radius-card) var(--radius-card) 0 0;
   max-height: 70vh;
@@ -233,7 +233,7 @@ function selectChapter(index) {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  border-bottom: 1px solid var(--paper-line, #d8d2c4);
+  border-bottom: 1px solid var(--paper-line);
   font-weight: 600;
 }
 
@@ -247,7 +247,7 @@ function selectChapter(index) {
   justify-content: center;
   font-size: 18px;
   cursor: pointer;
-  color: var(--paper-muted, #5f6f63);
+  color: var(--paper-muted);
   padding: 0;
 }
 
@@ -267,17 +267,17 @@ function selectChapter(index) {
   border: none;
   cursor: pointer;
   font-size: 14px;
-  color: var(--paper-ink, #1e2a22);
+  color: var(--paper-ink);
   text-align: left;
   transition: background 0.15s;
 }
 
 .toc-item:hover {
-  background: var(--paper-surface, #f1ede2);
+  background: var(--paper-surface);
 }
 
 .toc-item.active {
-  background: var(--paper-highlight, #e8e2cf);
+  background: var(--paper-highlight);
   font-weight: 600;
 }
 
@@ -285,7 +285,7 @@ function selectChapter(index) {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: var(--paper-surface, #f1ede2);
+  background: var(--paper-surface);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -301,16 +301,16 @@ function selectChapter(index) {
 }
 
 .toc-check {
-  color: var(--pine, #2f5d46);
+  color: var(--pine);
   font-size: 12px;
 }
 
 .toc-noaudio {
   flex-shrink: 0;
   font-size: 12px;
-  color: var(--paper-muted, #5f6f63);
-  background: var(--paper-surface, #f1ede2);
-  border: 1px solid var(--paper-line, #d8d2c4);
+  color: var(--paper-muted);
+  background: var(--paper-surface);
+  border: 1px solid var(--paper-line);
   border-radius: 999px;
   padding: 2px 8px;
   white-space: nowrap;

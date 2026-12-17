@@ -454,32 +454,32 @@ onUnmounted(() => {
 .flashcards-view {
   max-width: 390px;
   padding: 12px 14px 24px;
-  color: var(--text, #333);
+  color: var(--text);
   font-size: 13px;
   line-height: 1.55;
-  background: var(--bg, #fff);
+  background: var(--bg);
 }
-.placeholder-view { padding: 56px 12px 24px; color: var(--muted, #666); }
-.placeholder-view h2 { font-size: 18px; color: var(--ink, #000); font-weight: 600; }
-.placeholder-view p { font-size: 12px; color: var(--muted, #666); }
+.placeholder-view { padding: 56px 12px 24px; color: var(--muted); }
+.placeholder-view h2 { font-size: 18px; color: var(--ink); font-weight: 600; }
+.placeholder-view p { font-size: 12px; color: var(--muted); }
 .fsrs-note {
   max-width: 390px;
   margin: 18px auto 0;
   padding: 9px 10px;
-  border: 1px solid var(--line, #e5e5e5);
+  border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--card);
-  color: var(--muted, #666);
+  color: var(--muted);
   font-size: 12px;
 }
-.spinner { border-color: var(--line, #e5e5e5); border-top-color: var(--ink, #000); }
+.spinner { border-color: var(--line); border-top-color: var(--ink); }
 .action-btn {
   min-height: 44px;
   padding: 0 16px;
-  border: 1px solid var(--faint, #767676);
+  border: 1px solid var(--faint);
   border-radius: var(--radius-btn);
-  background: var(--bg, #fff);
-  color: var(--text, #333);
+  background: var(--bg);
+  color: var(--text);
   font-size: 12px;
   line-height: 42px;
 }
@@ -491,21 +491,21 @@ onUnmounted(() => {
   justify-content: space-between;
   align-items: baseline;
   font-size: 12px;
-  color: var(--text, #333);
+  color: var(--text);
 }
-.srow b { font-size: 12px; color: var(--ink, #000); }
+.srow b { font-size: 12px; color: var(--ink); }
 .bar {
   height: 4px;
   margin: 6px 0 4px;
-  background: var(--line, #e5e5e5);
+  background: var(--line);
   border-radius: 2px;
   overflow: hidden;
 }
-.bar i { display: block; height: 100%; background: var(--text, #333); }
-.smeta { margin: 0 0 10px; font-size: 12px; color: var(--muted, #666); }
+.bar i { display: block; height: 100%; background: var(--text); }
+.smeta { margin: 0 0 10px; font-size: 12px; color: var(--muted); }
 .lnk {
   font-size: 12px;
-  color: var(--text, #333);
+  color: var(--text);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -546,41 +546,41 @@ onUnmounted(() => {
   padding: 16px;
   transform: rotateY(180deg);
 }
-.flash-word { font-family: var(--font-display); font-size: 26px; color: var(--ink, #000); font-weight: 600; }
-.flash-phonetic { font-size: 12px; color: var(--muted, #666); }
+.flash-word { font-family: var(--font-display); font-size: 26px; color: var(--ink); font-weight: 600; }
+.flash-phonetic { font-size: 12px; color: var(--muted); }
 .speak-btn {
   width: 52px;
   height: 44px;
   border-radius: 3px;
-  border: 1px solid var(--faint, #767676);
-  background: var(--surface, #f5f5f5);
-  color: var(--text, #333);
+  border: 1px solid var(--faint);
+  background: var(--surface);
+  color: var(--text);
   font-size: 12px;
 }
-.flip-hint { font-size: 12px; color: var(--muted, #666); }
-.back-word { font-family: var(--font-display); font-size: 18px; color: var(--ink, #000); font-weight: 600; }
-.def-list li { font-size: 13px; color: var(--text, #333); }
+.flip-hint { font-size: 12px; color: var(--muted); }
+.back-word { font-family: var(--font-display); font-size: 18px; color: var(--ink); font-weight: 600; }
+.def-list li { font-size: 13px; color: var(--text); }
 
 /* 拼写 */
-.spelling-label { font-size: 12px; color: var(--muted, #666); }
+.spelling-label { font-size: 12px; color: var(--muted); }
 .spelling-input {
   min-height: 44px;
-  border: 1px solid var(--faint, #767676);
+  border: 1px solid var(--faint);
   border-radius: 12px;
   font-size: 13px;
-  color: var(--text, #333);
+  color: var(--text);
 }
-.spelling-input.correct { border-color: var(--ink, #000); border-width: 2px; }
-.spelling-input.wrong { border-color: var(--ink, #000); border-style: dashed; }
+.spelling-input.correct { border-color: var(--ink); border-width: 2px; }
+.spelling-input.wrong { border-color: var(--ink); border-style: dashed; }
 .spelling-feedback { font-size: 12px; }
-.correct-fb { color: var(--ink, #000); font-weight: 600; }
-.wrong-fb { color: var(--ink, #000); text-decoration: underline; }
-.close-fb { color: var(--text, #333); }
+.correct-fb { color: var(--ink); font-weight: 600; }
+.wrong-fb { color: var(--ink); text-decoration: underline; }
+.close-fb { color: var(--text); }
 .check-btn {
   min-height: 44px;
-  border: 1px solid var(--faint, #767676);
+  border: 1px solid var(--faint);
   border-radius: var(--radius-btn);
-  color: var(--text, #333);
+  color: var(--text);
   font-size: 12px;
 }
 
@@ -588,21 +588,21 @@ onUnmounted(() => {
 .rating-row { gap: 6px; }
 .rating-btn {
   min-height: 44px;
-  border: 1px solid var(--ink, #000);
+  border: 1px solid var(--ink);
   border-radius: var(--radius-btn);
   font-size: 12px;
   font-weight: 600;
 }
 .rating-btn.again { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
-.rating-btn.hard { background: var(--text, #333); color: var(--bg, #fff); border-color: var(--text, #333); }
-.rating-btn.good { background: var(--muted, #666); color: var(--bg, #fff); border-color: var(--muted, #666); }
-.rating-btn.easy { background: var(--bg, #fff); color: var(--ink, #000); border-color: var(--ink, #000); }
-.kb-hint { font-size: 12px; color: var(--muted, #666); margin-top: 10px; }
+.rating-btn.hard { background: var(--text); color: var(--bg); border-color: var(--text); }
+.rating-btn.good { background: var(--muted); color: var(--bg); border-color: var(--muted); }
+.rating-btn.easy { background: var(--bg); color: var(--ink); border-color: var(--ink); }
+.kb-hint { font-size: 12px; color: var(--muted); margin-top: 10px; }
 
 /* 队列信息 */
 .qinfo {
   margin-top: 12px;
-  border: 1px solid var(--line, #e5e5e5);
+  border: 1px solid var(--line);
   border-radius: var(--radius-card);
   padding: 8px 10px;
   background: var(--card);
@@ -613,8 +613,8 @@ onUnmounted(() => {
   justify-content: space-between;
   align-items: baseline;
   font-size: 12px;
-  color: var(--text, #333);
+  color: var(--text);
 }
-.qrow b { font-size: 12px; color: var(--ink, #000); font-weight: 600; }
-.qnote { margin-top: 4px; font-size: 12px; color: var(--muted, #666); line-height: 1.6; }
+.qrow b { font-size: 12px; color: var(--ink); font-weight: 600; }
+.qnote { margin-top: 4px; font-size: 12px; color: var(--muted); line-height: 1.6; }
 </style>
