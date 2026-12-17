@@ -525,7 +525,7 @@ watch(() => auth.user.value, async (u) => {
 }
 
 .gen-head { margin-bottom: 12px; }
-.gen-h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px; color: var(--ink, #000); }
+.gen-h1 { font-family: var(--font-display); font-size: 22px; line-height: 28px; font-weight: 600; margin: 0 0 4px; color: var(--ink, #000); }
 .gen-sub { margin: 0; font-size: 13px; color: var(--muted, #666); }
 
 .gen-notes {
@@ -553,10 +553,11 @@ watch(() => auth.user.value, async (u) => {
 
 .gen-card {
   border: 1px solid var(--line, #e5e5e5);
-  border-radius: 3px;
+  border-radius: var(--radius-card);
   padding: 12px;
   margin-bottom: 12px;
-  background: var(--bg, #fff);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
 }
 
 .gen-progress-head { display: flex; align-items: baseline; gap: 8px; margin: 0 0 6px; font-size: 14px; color: var(--text, #333); }
@@ -565,8 +566,8 @@ watch(() => auth.user.value, async (u) => {
   padding: 1px 8px;
   border-radius: 999px;
   border: 1px solid var(--line, #e5e5e5);
-  background: var(--surface, #f5f5f5);
-  color: var(--muted, #666);
+  background: var(--chip-bg);
+  color: var(--chip-ink);
 }
 .gen-pill-run { background: rgba(47, 93, 70, 0.10); color: var(--pine, #2f5d46); border-color: rgba(47, 93, 70, 0.35); }
 
@@ -591,8 +592,8 @@ watch(() => auth.user.value, async (u) => {
   font-size: 13px;
   min-height: 44px;
   padding: 0 6px;
-  border: 1px solid var(--line, #e5e5e5);
-  border-radius: 3px;
+  border: 1px solid var(--faint, #767676);
+  border-radius: 12px;
   background: var(--bg, #fff);
   color: var(--text, #333);
 }
@@ -603,16 +604,17 @@ watch(() => auth.user.value, async (u) => {
   justify-content: center;
   min-height: 44px;
   padding: 0 12px;
-  border-radius: 3px;
-  border: 1px solid var(--ink, #000);
-  background: var(--ink, #000);
-  color: var(--bg, #fff);
+  border-radius: var(--radius-btn);
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+  box-shadow: var(--btn-shadow);
   cursor: pointer;
   font: inherit;
   font-size: 13px;
 }
 .gen-btn:disabled { opacity: 0.55; cursor: not-allowed; }
-.gen-btn-ghost { background: transparent; color: var(--ink, #000); border-color: var(--line, #e5e5e5); }
+.gen-btn-ghost { background: transparent; color: var(--ink, #000); border-color: var(--faint, #767676); }
 
 /* 章节表：行多了自己滚（27 章的书不该把提交条推出去） */
 .gen-list {
@@ -626,7 +628,7 @@ watch(() => auth.user.value, async (u) => {
 .gen-row { border-bottom: 1px solid var(--line, #e5e5e5); }
 .gen-row-label { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 2px; cursor: pointer; font-size: 14px; }
 .gen-row-off > .gen-row-label { cursor: default; }
-.gen-row-on { background: var(--surface, #f5f5f5); }
+.gen-row-on { background: var(--soft-pine); }
 .gen-check { flex: none; align-self: center; }
 .gen-row-no { flex: none; font-variant-numeric: tabular-nums; color: var(--muted, #666); }
 .gen-row-title {
@@ -644,8 +646,8 @@ watch(() => auth.user.value, async (u) => {
   padding: 1px 8px;
   border-radius: 999px;
   border: 1px solid var(--line, #e5e5e5);
-  background: var(--surface, #f5f5f5);
-  color: var(--muted, #666);
+  background: var(--chip-bg);
+  color: var(--chip-ink);
 }
 .gen-badge-ready { background: rgba(26, 127, 55, 0.10); color: var(--success, #1a7f37); border-color: rgba(26, 127, 55, 0.35); }
 .gen-badge-running, .gen-badge-queued { background: rgba(47, 93, 70, 0.10); color: var(--pine, #2f5d46); border-color: rgba(47, 93, 70, 0.35); }
@@ -660,7 +662,7 @@ watch(() => auth.user.value, async (u) => {
   gap: 12px;
   padding: 10px 12px;
   border: 1px solid var(--line, #e5e5e5);
-  border-radius: 3px;
+  border-radius: var(--radius-card);
   background: var(--surface, #f5f5f5);
 }
 .gen-count { font-size: 13px; color: var(--text, #333); }
