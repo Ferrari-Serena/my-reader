@@ -145,7 +145,7 @@ function selectChapter(index) {
   padding: 0 16px;
   background: var(--paper, #fbf7ec);
   border: 1px solid var(--paper-line, #d8d2c4);
-  border-radius: 3px;
+  border-radius: var(--radius-btn);
   font-size: 14px;
   color: var(--paper-ink, #1e2a22);
   cursor: pointer;
@@ -178,6 +178,7 @@ function selectChapter(index) {
   flex: 1;
   text-align: center;
   font-size: 13px;
+  font-family: var(--font-display);
   color: var(--paper-muted, #5f6f63);
   white-space: nowrap;
   overflow: hidden;
@@ -218,7 +219,7 @@ function selectChapter(index) {
   color: var(--paper-ink, #1e2a22);
   border: 1px solid var(--paper-line, #d8d2c4);
   border-bottom: none;
-  border-radius: 12px 12px 0 0;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
   max-height: 70vh;
   width: 100%;
   max-width: 500px;

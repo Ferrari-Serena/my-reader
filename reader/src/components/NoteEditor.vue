@@ -80,7 +80,7 @@ function save() { emit('save', { text: draftText.value, color: draftColor.value 
   color: var(--paper-ink, #1e2a22);
   width: 100%;
   max-width: 460px;
-  border-radius: 12px 12px 0 0;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
   border: 1px solid var(--paper-line, #d8d2c4);
   border-bottom: none;
   box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.25);
@@ -97,6 +97,7 @@ function save() { emit('save', { text: draftText.value, color: draftColor.value 
   align-items: center;
   justify-content: space-between;
   font-weight: 600;
+  font-family: var(--font-display);
   font-size: 15px;
 }
 
@@ -184,7 +185,7 @@ function save() { emit('save', { text: draftText.value, color: draftColor.value 
   border: 1px solid var(--paper-line, #d8d2c4);
   background: transparent;
   color: var(--paper-ink, #1e2a22);
-  border-radius: 3px;
+  border-radius: var(--radius-btn);
   padding: 0 14px;
   font-size: 13px;
   cursor: pointer;
@@ -194,6 +195,7 @@ function save() { emit('save', { text: draftText.value, color: draftColor.value 
   background: var(--pine, #2f5d46);
   border-color: var(--pine, #2f5d46);
   color: var(--paper, #fbf7ec);
+  box-shadow: var(--btn-shadow);
 }
 
 .ne-status {

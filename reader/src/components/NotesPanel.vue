@@ -90,7 +90,7 @@ function metaText(n, title) {
   max-height: 78vh;
   display: flex;
   flex-direction: column;
-  border-radius: 12px 12px 0 0;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
   border: 1px solid var(--paper-line, #d8d2c4);
   border-bottom: none;
   box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.25);
@@ -143,6 +143,7 @@ function metaText(n, title) {
   padding: 8px 0 4px;
   font-size: 12px;
   font-weight: 600;
+  font-family: var(--font-display);
   color: var(--paper-muted, #5f6f63);
   border-bottom: 1px solid var(--paper-line, #d8d2c4);
 }
@@ -188,7 +189,7 @@ function metaText(n, title) {
   border: 1px solid var(--paper-line, #d8d2c4);
   background: transparent;
   color: var(--paper-ink, #1e2a22);
-  border-radius: 3px;
+  border-radius: var(--radius-btn);
   padding: 0 12px;
   font-size: 13px;
   cursor: pointer;
