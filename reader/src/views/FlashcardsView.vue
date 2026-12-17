@@ -467,8 +467,8 @@ onUnmounted(() => {
   margin: 18px auto 0;
   padding: 9px 10px;
   border: 1px solid var(--line, #e5e5e5);
-  border-radius: 3px;
-  background: var(--bg, #fff);
+  border-radius: 12px;
+  background: var(--card);
   color: var(--muted, #666);
   font-size: 12px;
 }
@@ -477,13 +477,13 @@ onUnmounted(() => {
   min-height: 44px;
   padding: 0 16px;
   border: 1px solid var(--faint, #767676);
-  border-radius: 3px;
+  border-radius: var(--radius-btn);
   background: var(--bg, #fff);
   color: var(--text, #333);
   font-size: 12px;
   line-height: 42px;
 }
-.action-btn.primary { background: var(--ink, #000); border-color: var(--ink, #000); color: var(--bg, #fff); }
+.action-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); box-shadow: var(--btn-shadow); }
 
 /* 今日进度 */
 .srow {
@@ -524,13 +524,14 @@ onUnmounted(() => {
   position: absolute;
   inset: 0;
   backface-visibility: hidden;
-  border-radius: 3px;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 }
 .flash-card-front {
   border: 1px solid var(--faint);
-  background: var(--bg);
+  background: var(--card);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -539,13 +540,13 @@ onUnmounted(() => {
 }
 .flash-card-back {
   border: 1px solid var(--faint);
-  background: var(--bg);
+  background: var(--card);
   display: flex;
   flex-direction: column;
   padding: 16px;
   transform: rotateY(180deg);
 }
-.flash-word { font-size: 26px; color: var(--ink, #000); font-weight: 600; }
+.flash-word { font-family: var(--font-display); font-size: 26px; color: var(--ink, #000); font-weight: 600; }
 .flash-phonetic { font-size: 12px; color: var(--muted, #666); }
 .speak-btn {
   width: 52px;
@@ -557,7 +558,7 @@ onUnmounted(() => {
   font-size: 12px;
 }
 .flip-hint { font-size: 12px; color: var(--muted, #666); }
-.back-word { font-size: 18px; color: var(--ink, #000); font-weight: 600; }
+.back-word { font-family: var(--font-display); font-size: 18px; color: var(--ink, #000); font-weight: 600; }
 .def-list li { font-size: 13px; color: var(--text, #333); }
 
 /* 拼写 */
@@ -565,7 +566,7 @@ onUnmounted(() => {
 .spelling-input {
   min-height: 44px;
   border: 1px solid var(--faint, #767676);
-  border-radius: 3px;
+  border-radius: 12px;
   font-size: 13px;
   color: var(--text, #333);
 }
@@ -576,9 +577,9 @@ onUnmounted(() => {
 .wrong-fb { color: var(--ink, #000); text-decoration: underline; }
 .close-fb { color: var(--text, #333); }
 .check-btn {
-  min-height: 32px;
-  border: 1px solid var(--text, #333);
-  border-radius: 3px;
+  min-height: 44px;
+  border: 1px solid var(--faint, #767676);
+  border-radius: var(--radius-btn);
   color: var(--text, #333);
   font-size: 12px;
 }
@@ -588,11 +589,11 @@ onUnmounted(() => {
 .rating-btn {
   min-height: 44px;
   border: 1px solid var(--ink, #000);
-  border-radius: 3px;
+  border-radius: var(--radius-btn);
   font-size: 12px;
   font-weight: 600;
 }
-.rating-btn.again { background: var(--ink, #000); color: var(--bg, #fff); }
+.rating-btn.again { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 .rating-btn.hard { background: var(--text, #333); color: var(--bg, #fff); border-color: var(--text, #333); }
 .rating-btn.good { background: var(--muted, #666); color: var(--bg, #fff); border-color: var(--muted, #666); }
 .rating-btn.easy { background: var(--bg, #fff); color: var(--ink, #000); border-color: var(--ink, #000); }
@@ -602,8 +603,10 @@ onUnmounted(() => {
 .qinfo {
   margin-top: 12px;
   border: 1px solid var(--line, #e5e5e5);
-  border-radius: 3px;
+  border-radius: var(--radius-card);
   padding: 8px 10px;
+  background: var(--card);
+  box-shadow: var(--shadow-card);
 }
 .qrow {
   display: flex;
