@@ -361,7 +361,7 @@ async function start() {
   padding: 12px 14px;
   border: 0;
   border-top: 1px solid var(--paper-line, #d8d2c4);
-  border-radius: 12px 12px 0 0;
+  border-radius: 22px 22px 0 0;
   max-height: 46vh;
   overflow-y: auto;
   background: var(--paper-surface, #f1ede2);
@@ -369,21 +369,21 @@ async function start() {
   color: var(--paper-ink, #1e2a22);
 }
 .gen-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
-.gen-title { font-weight: 600; }
+.gen-title { font-family: var(--font-display); font-weight: 600; }
 .gen-sub { color: var(--paper-muted, #5f6f63); font-size: 12px; }
 .gen-lead { margin: 0 0 8px; color: var(--paper-muted, #5f6f63); line-height: 1.5; }
 .gen-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .gen-btn {
   display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
-  padding: 0 12px; border-radius: 3px; border: 1px solid var(--pine, #2f5d46);
-  background: var(--pine, #2f5d46); color: var(--paper, #fbf7ec); cursor: pointer; font-size: 13px;
+  padding: 0 12px; border-radius: var(--radius-btn); border: 1px solid var(--pine, #2f5d46);
+  background: var(--pine, #2f5d46); color: var(--paper, #fbf7ec); box-shadow: var(--btn-shadow); cursor: pointer; font-size: 13px;
 }
 .gen-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 .gen-btn-stop { background: transparent; color: var(--pine, #2f5d46); }
 .gen-btn-ghost { background: transparent; color: var(--paper-muted, #5f6f63); border-color: var(--paper-line, #d8d2c4); }
 .gen-hint { color: var(--paper-muted, #5f6f63); }
 .gen-progress { margin-top: 10px; }
-.gen-bar { height: 6px; border-radius: 3px; background: var(--paper-line, #d8d2c4); overflow: hidden; }
+.gen-bar { height: 4px; border-radius: 999px; background: var(--paper-line, #d8d2c4); overflow: hidden; }
 .gen-bar > i { display: block; height: 100%; background: var(--pine, #2f5d46); transition: width 0.3s; }
 .gen-line { margin-top: 6px; color: var(--paper-muted, #5f6f63); }
 /* 没有百分比可算时的「来回跑」条：宽度由 CSS 给（内联 width 此时是空的） */
