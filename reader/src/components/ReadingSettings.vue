@@ -92,7 +92,7 @@ defineEmits(['close', 'change', 'reset'])
   color: var(--paper-ink, #1e2a22);
   width: 100%;
   max-width: 460px;
-  border-radius: 12px 12px 0 0;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
   border: 1px solid var(--paper-line, #d8d2c4);
   border-bottom: none;
   box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.25);
@@ -101,13 +101,14 @@ defineEmits(['close', 'change', 'reset'])
 
 @media (min-width: 520px) {
   .settings-overlay { align-items: center; }
-  .settings-sheet { border-radius: 12px; border-bottom: 1px solid var(--paper-line, #d8d2c4); }
+  .settings-sheet { border-radius: var(--radius-card); border-bottom: 1px solid var(--paper-line, #d8d2c4); }
 }
 
 .sheet-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  font-family: var(--font-display);
   font-weight: 600;
   font-size: 15px;
   margin-bottom: 6px;
@@ -151,7 +152,7 @@ defineEmits(['close', 'change', 'reset'])
   border: 1px solid var(--paper-line, #d8d2c4);
   background: transparent;
   color: var(--paper-ink, #1e2a22);
-  border-radius: 3px;
+  border-radius: var(--radius-btn);
   min-height: 44px;
   padding: 0 12px;
   font-size: 13px;
@@ -178,7 +179,7 @@ defineEmits(['close', 'change', 'reset'])
   border: 1px solid var(--paper-line, #d8d2c4);
   background: transparent;
   color: var(--paper-ink, #1e2a22);
-  border-radius: 3px;
+  border-radius: var(--radius-btn);
   min-height: 44px;
   padding: 0 12px;
   font-size: 13px;
