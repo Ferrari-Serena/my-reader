@@ -1,5 +1,18 @@
-# Vue 3 + Vite
+# 阅读器（Reader）
 
-This template should help get you started developing with Vue 3 in Vite. The template uses Vue 3 `<script setup>` SFCs, check out the [script setup docs](https://v3.vuejs.org/api/sfc-script-setup.html#sfc-script-setup) to learn more.
+基于 Vue 3 + Vite 的阅读器项目，使用 Vue 3 `<script setup>` 单文件组件（SFC）开发，由 Vite 提供开发服务器与生产构建能力。
 
-Learn more about IDE Support for Vue in the [Vue Docs Scaling up Guide](https://vuejs.org/guide/scaling-up/tooling.html#ide-support).
+## 开发命令
+
+### `npm test`
+
+运行项目测试套件，校验核心逻辑与组件行为。提交代码前请确保测试全部通过。
+
+### `npm run build`
+
+构建生产环境包，产物输出到 `dist/` 目录，可直接部署到静态服务器。
+
+## 说明
+
+- 组件统一使用 Vue 3 `<script setup>` 语法，详见 [script setup 文档](https://v3.vuejs.org/api/sfc-script-setup.html)。
+- IDE 支持建议参考 [Vue 官方工具指南](https://vuejs.org/guide/scaling-up/tooling.html)。
