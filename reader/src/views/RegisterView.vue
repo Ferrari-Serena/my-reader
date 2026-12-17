@@ -218,26 +218,26 @@ onBeforeUnmount(() => {
 .banner {
   border: 1px solid var(--faint, #767676);
   background: var(--surface, #f5f5f5);
-  border-radius: 3px;
+  border-radius: 12px;
   padding: 8px 10px;
   font-size: 12px;
   margin-bottom: 14px;
 }
 .banner a { color: var(--text, #333); text-decoration: underline; }
-.brand { font-size: 22px; color: var(--ink, #000); font-weight: 600; margin: 8px 0 4px; }
+.brand { font-family: var(--font-display); font-size: 28px; line-height: 34px; color: var(--ink, #000); font-weight: 600; margin: 8px 0 4px; }
 .lead { font-size: 12px; color: var(--muted, #666); margin-bottom: 8px; }
 .label { display: block; font-size: 12px; color: var(--ink, #000); font-weight: 600; margin: 14px 0 6px; }
 .input {
   width: 100%;
   min-height: 44px;
   border: 1px solid var(--faint, #767676);
-  border-radius: 3px;
+  border-radius: 12px;
   padding: 0 12px;
   font-size: 13px;
   color: var(--text, #333);
   background: var(--bg, #fff);
 }
-.input:focus { outline: 2px solid var(--ink, #000); outline-offset: -1px; }
+.input:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
 .input::placeholder { color: var(--muted, #666); opacity: 1; }
 .pw-row { display: flex; gap: 8px; align-items: stretch; }
 .pw-row .input { flex: 1; }
@@ -246,7 +246,7 @@ onBeforeUnmount(() => {
   border: 1px solid var(--faint, #767676);
   background: var(--bg, #fff);
   color: var(--text, #333);
-  border-radius: 3px;
+  border-radius: var(--radius-btn);
   font-size: 12px;
 }
 .meter { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
@@ -273,10 +273,12 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   margin-top: 16px;
-  border: 1px solid var(--ink, #000);
-  background: var(--ink, #000);
-  color: var(--bg, #fff);
-  border-radius: 3px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+  border-radius: var(--radius-btn);
+  box-shadow: var(--btn-shadow);
+  font-weight: 600;
   font-size: 13px;
 }
 .btn:disabled { background: var(--faint, #767676); border-color: var(--faint, #767676); }
