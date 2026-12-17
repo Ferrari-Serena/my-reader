@@ -212,6 +212,8 @@ function goBack() {
   display: flex;
   justify-content: space-around;
   align-items: center;
+  overflow-x: auto;
+  scrollbar-width: none;
   padding: 8px 0;
   padding-bottom: max(8px, env(safe-area-inset-bottom));
   background: var(--bg);
@@ -219,6 +221,13 @@ function goBack() {
   position: sticky;
   bottom: 0;
   z-index: 100;
+}
+
+.app-tabbar::-webkit-scrollbar { display: none; }
+
+@media (max-width: 260px) {
+  .app-tabbar { justify-content: flex-start; }
+  .tab-item { flex-shrink: 0; }
 }
 
 .tab-item {
