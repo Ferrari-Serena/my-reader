@@ -477,7 +477,7 @@ function forgetPending() {
   margin: 0 0 12px;
   padding: 8px 10px;
   border: 1px solid var(--faint, #767676);
-  border-radius: 3px;
+  border-radius: 12px;
   font-size: 12px;
 }
 .banner.notice { background: var(--surface, #f5f5f5); color: var(--text, #333); }
@@ -496,9 +496,10 @@ function forgetPending() {
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--faint, #767676);
-  background: var(--surface, #f5f5f5);
-  color: var(--text, #333);
+  border: 1px solid var(--avatar-line, #D6E3D9);
+  background: var(--avatar-bg, #E9F0EA);
+  color: var(--avatar-ink, #244A37);
+  border-radius: 50%;
   font-size: 15px;
   font-weight: 600;
 }
@@ -536,10 +537,12 @@ function forgetPending() {
 
 .blk {
   border: 1px solid var(--line, #e5e5e5);
-  border-radius: 3px;
-  padding: 9px 10px;
+  border-radius: var(--radius-card);
+  padding: 14px 16px;
+  background: var(--card);
+  box-shadow: var(--shadow-card);
 }
-.blk-title { margin: 0 0 6px; font-size: 15px; color: var(--ink, #000); font-weight: 600; }
+.blk-title { margin: 0 0 6px; font-family: var(--font-display); font-size: 22px; line-height: 28px; color: var(--ink, #000); font-weight: 600; }
 
 .krow {
   display: flex;
@@ -596,7 +599,7 @@ function forgetPending() {
   border: 1px solid var(--text, #333);
   background: var(--bg, #fff);
   color: var(--text, #333);
-  border-radius: 3px;
+  border-radius: var(--radius-btn);
   font-size: 12px;
   font-family: inherit;
 }
@@ -635,7 +638,7 @@ function forgetPending() {
   min-height: 44px;
   padding: 0 12px;
   border: 1px solid var(--faint, #767676);
-  border-radius: 3px;
+  border-radius: 12px;
   font-size: 13px;
   color: var(--text, #333);
   background: var(--bg, #fff);
@@ -650,15 +653,16 @@ function forgetPending() {
   justify-content: center;
   margin-top: 10px;
   border: 1px solid var(--faint, #767676);
-  border-radius: 3px;
+  border-radius: var(--radius-btn);
   background: var(--bg, #fff);
   color: var(--text, #333);
   font-size: 12px;
+  font-weight: 600;
   box-sizing: border-box;
   text-decoration: none;
 }
-.btn.primary { background: var(--ink, #000); border-color: var(--ink, #000); color: var(--bg, #fff); }
-.btn.strong { background: var(--ink, #000); border-color: var(--ink, #000); color: var(--bg, #fff); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); box-shadow: var(--btn-shadow); }
+.btn.strong { background: var(--accent); border-color: var(--accent); color: var(--accent-text); box-shadow: var(--btn-shadow); }
 .btn.danger { background: var(--danger, #b3261e); border-color: var(--danger, #b3261e); color: var(--bg, #fff); }
 .btn:disabled { opacity: 0.55; }
 
@@ -666,7 +670,7 @@ function forgetPending() {
   margin-top: 14px;
   border: 1px solid var(--faint, #767676);
   background: var(--surface, #f5f5f5);
-  border-radius: 3px;
+  border-radius: var(--radius-card);
   padding: 10px;
 }
 .confirm-text { margin: 0 0 8px; font-size: 12px; color: var(--ink, #000); line-height: 1.6; }
