@@ -252,7 +252,7 @@ export default { inheritAttrs: false }
   color: var(--text, #333);
   border: 1px solid var(--line, #e5e5e5);
   border-bottom: none;
-  border-radius: 12px 12px 0 0;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
   width: 100%;
   max-width: 500px;
   max-height: 60vh;
@@ -269,7 +269,7 @@ export default { inheritAttrs: false }
 }
 
 .popup-word {
-  font-family: var(--font-serif);
+  font-family: var(--font-display);
   font-size: 22px;
   font-weight: 600;
   line-height: 28px;
@@ -309,7 +309,7 @@ export default { inheritAttrs: false }
   margin-bottom: 12px;
   background: var(--surface, #f5f5f5);
   border-left: 3px solid var(--pine, #2f5d46);
-  border-radius: 3px;
+  border-radius: var(--radius-btn);
 }
 
 .phrase-text {
@@ -501,7 +501,7 @@ export default { inheritAttrs: false }
   min-height: 44px;
   padding: 0 16px;
   border: 1px solid var(--line, #e5e5e5);
-  border-radius: 3px;
+  border-radius: var(--radius-btn);
   background: var(--bg, #fff);
   font-size: 14px;
   cursor: pointer;
@@ -530,6 +530,8 @@ export default { inheritAttrs: false }
   background: var(--ink, #000);
   color: var(--bg, #fff);
   border-color: var(--ink, #000);
+  box-shadow: var(--btn-shadow);
+  box-shadow: var(--btn-shadow);
 }
 
 .popup-notfound {
@@ -593,6 +595,11 @@ export default { inheritAttrs: false }
 .popup-header-actions { display: flex; align-items: center; gap: 8px; }
 .popup-speak { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; border: 1px solid var(--line, #e5e5e5); background: transparent; border-radius: 3px; padding: 0 8px; font-size: 12px; color: var(--text, #333); cursor: pointer; }
 .cloud-note { border: 1px dashed var(--line, #e5e5e5); border-radius: 3px; padding: 8px 10px; margin: 10px 0; background: var(--surface, #f5f5f5); }
+
+.popup-close:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 .cloud-note .sense-unresolved { margin: 0; }
 .action-btn.wide { flex: 1; padding: 0 12px; font-size: 13px; }
 .popup-foot { border-top: 1px solid var(--line, #e5e5e5); text-align: center; font-size: 12px; color: var(--muted, #666); padding: 8px 0 12px; margin-top: 10px; }
