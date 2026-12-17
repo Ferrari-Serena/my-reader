@@ -694,6 +694,7 @@ onUnmounted(() => {
   width: 44px;
   height: 44px;
   border-radius: 50%;
+  box-shadow: var(--btn-shadow);
   border: none;
   background: var(--pine, #2f5d46);
   color: var(--paper, #fbf7ec);
@@ -763,7 +764,13 @@ onUnmounted(() => {
 .audio-label {
   font-size: 14px;
   font-weight: 500;
+  font-family: var(--font-display);
   color: var(--paper-ink, #1e2a22);
+}
+
+.track-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .audio-source {
@@ -826,7 +833,7 @@ onUnmounted(() => {
   font-size: 12px;
   padding: 0 12px;
   border: 1px solid var(--pine, #2f5d46);
-  border-radius: 3px;
+  border-radius: var(--radius-btn);
   background: transparent;
   color: var(--pine, #2f5d46);
   cursor: pointer;
@@ -836,5 +843,10 @@ onUnmounted(() => {
 .fallback-btn:hover {
   background: var(--pine, #2f5d46);
   color: var(--paper, #fbf7ec);
+}
+
+.track-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 </style>
