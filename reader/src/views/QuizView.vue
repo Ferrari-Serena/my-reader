@@ -443,22 +443,25 @@ onMounted(() => {
   min-height: 44px;
   padding: 0 16px;
   border: 1px solid var(--faint, #767676);
-  border-radius: 3px;
+  border-radius: var(--radius-btn);
   background: var(--bg, #fff);
   color: var(--text, #333);
   font-size: 12px;
   cursor: pointer;
 }
 .action-btn.primary {
-  background: var(--ink, #000);
-  border-color: var(--ink, #000);
-  color: var(--bg, #fff);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  box-shadow: var(--btn-shadow);
 }
 
 /* ═══ setup ═══ */
 .setup-title {
   margin: 4px 0 14px;
-  font-size: 15px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 28px;
   color: var(--ink, #000);
   font-weight: 600;
 }
@@ -513,7 +516,7 @@ onMounted(() => {
   display: flex;
   gap: 0;
   border: 1px solid var(--text, #333);
-  border-radius: 3px;
+  border-radius: 12px;
   overflow: hidden;
 }
 .count-btn {
@@ -530,8 +533,8 @@ onMounted(() => {
 }
 .count-btn:last-child { border-right: 0; }
 .count-btn.active {
-  background: var(--ink, #000);
-  color: var(--bg, #fff);
+  background: var(--accent);
+  color: var(--accent-text);
 }
 
 .setup-stats {
@@ -543,10 +546,11 @@ onMounted(() => {
   width: 100%;
   min-height: 44px;
   margin-top: 10px;
-  border: 1px solid var(--ink, #000);
-  border-radius: 3px;
-  background: var(--ink, #000);
-  color: var(--bg, #fff);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-btn);
+  background: var(--accent);
+  color: var(--accent-text);
+  box-shadow: var(--btn-shadow);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -607,9 +611,10 @@ onMounted(() => {
 
 .question-card {
   border: 1px solid var(--faint, #767676);
-  border-radius: 3px;
-  padding: 12px;
-  background: var(--bg, #fff);
+  border-radius: var(--radius-card);
+  padding: 14px 16px;
+  background: var(--card);
+  box-shadow: var(--shadow-card);
 }
 .question-stem {
   margin: 0 0 8px;
@@ -635,8 +640,8 @@ onMounted(() => {
   min-height: 44px;
   padding: 6px 10px;
   border: 1px solid var(--line, #e5e5e5);
-  border-radius: 3px;
-  background: var(--bg, #fff);
+  border-radius: 12px;
+  background: var(--card);
   color: var(--text, #333);
   font-size: 12px;
   cursor: pointer;
@@ -679,7 +684,7 @@ onMounted(() => {
   min-height: 44px;
   padding: 0 12px;
   border: 1px solid var(--faint, #767676);
-  border-radius: 3px;
+  border-radius: 12px;
   font-size: 13px;
   color: var(--text, #333);
   background: var(--bg, #fff);
@@ -729,10 +734,11 @@ onMounted(() => {
   width: 100%;
   min-height: 44px;
   margin-top: 10px;
-  border: 1px solid var(--ink, #000);
-  border-radius: 3px;
-  background: var(--ink, #000);
-  color: var(--bg, #fff);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-btn);
+  background: var(--accent);
+  color: var(--accent-text);
+  box-shadow: var(--btn-shadow);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -774,8 +780,10 @@ onMounted(() => {
 }
 .wrong-card {
   border: 1px solid var(--line, #e5e5e5);
-  border-radius: 3px;
+  border-radius: var(--radius-card);
   padding: 8px 10px;
+  background: var(--card);
+  box-shadow: var(--shadow-card);
   margin-top: 6px;
   margin-bottom: 8px;
   cursor: pointer;
