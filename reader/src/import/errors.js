@@ -46,6 +46,10 @@ export const IMPORT_ERRORS = {
     message: '这个文件不是能读的 PDF。',
     hint: '重新导出成 PDF，或改用 EPUB、TXT。',
   },
+  PDF_BROWSER_OLD: {
+    message: '这个浏览器版本太旧，解析不了 PDF。',
+    hint: '升级系统／浏览器到较新版本（如新版 Safari 或 Chrome）再试；或换一台设备导入。',
+  },
   ENCODING_UNKNOWN: {
     message: '认不出这个文本文件的编码。',
     hint: '另存为 UTF-8（或 UTF-16／GBK）再试。',

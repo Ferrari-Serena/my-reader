@@ -37,6 +37,7 @@ export const PDF_OCR_LOAD_OPTIONS = {
 
 export async function loadPdfjs(injected) {
   if (injected) return injected
+  installPdfjsPolyfills()
   const mod = await import('pdfjs-dist')
   if (!mod.GlobalWorkerOptions.workerSrc) {
     // Vite 的 ?url：把 worker 当静态资源发出去，路径由构建产物决定
@@ -46,9 +47,46 @@ export async function loadPdfjs(injected) {
   return mod
 }
 
+export function pdfjsMissingApis() {
+  const miss = []
+  if (typeof Promise.withResolvers !== 'function') miss.push('Promise.withResolvers')
+  if (typeof Promise.try !== 'function') miss.push('Promise.try')
+  if (typeof Uint8Array.fromBase64 !== 'function') miss.push('Uint8Array.fromBase64')
+  if (typeof Uint8Array.prototype.toBase64 !== 'function') miss.push('Uint8Array.prototype.toBase64')
+  return miss
+}
+export function installPdfjsPolyfills() {
+  if (typeof Promise.withResolvers !== 'function') {
+    Promise.withResolvers = function () {
+      let resolve, reject
+      const promise = new this((res, rej) => { resolve = res; reject = rej })
+      return { promise, resolve, reject }
+    }
+  }
+  if (typeof Promise.try !== 'function') {
+    Promise.try = function (fn, ...args) {
+      return new this((resolve, reject) => { try { resolve(fn(...args)) } catch (e) { reject(e) } })
+    }
+  }
+  if (typeof Uint8Array.fromBase64 !== 'function') {
+    Uint8Array.fromBase64 = function (s) {
+      const bin = atob(String(s)); const u = new Uint8Array(bin.length)
+      for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i)
+      return u
+    }
+  }
+  if (typeof Uint8Array.prototype.toBase64 !== 'function') {
+    Uint8Array.prototype.toBase64 = function () {
+      let s = ''; for (let i = 0; i < this.length; i++) s += String.fromCharCode(this[i])
+      return btoa(s)
+    }
+  }
+}
 function pdfLoadError(e) {
   const name = e && e.name
   if (name === 'PasswordException') return new ImportError('PDF_PASSWORD')
+  const msg = String((e && e.message) || '')
+  if (name === 'ReferenceError' || /withResolvers|Promise\.try|fromBase64|toBase64/.test(msg)) return new ImportError('PDF_BROWSER_OLD', msg)
   if (name === 'InvalidPDFException' || name === 'MissingPDFException') return new ImportError('PDF_INVALID', e.message)
   return new ImportError('PDF_INVALID', e && e.message ? e.message : String(e))
 }
