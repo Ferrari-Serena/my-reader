@@ -197,7 +197,7 @@ export async function fetchCloudVersions(opts = {}) {
  * 云端词组是否开着。用途是「关闸时不发 POST」，服务端 503 仍是兜底。
  *
  * 优先顺序：调用方注入 → 注入版本（视为可用）→ 60s 内的配置记忆 → 配置端。
- * 配置端失败按可用处理：宁可多一次请求拿到 503，也不把可用的云端判死。
+ * B4 / RT 前置审：配置端失败必须 fail-closed（不 POST）；P1 需告知/预览/撤销后再开启。
  */
 export async function fetchCloudReady(opts = {}) {
   if (typeof opts.ready === 'boolean') return opts.ready
@@ -205,10 +205,10 @@ export async function fetchCloudReady(opts = {}) {
   if (memoryReady && Date.now() - memoryReady.at < CLOUD_READY_TTL_MS) return memoryReady.value
 
   const fetchImpl = opts.fetchImpl || globalThis.fetch
-  if (typeof fetchImpl !== 'function') return true
+  if (typeof fetchImpl !== 'function') return false
 
   const got = await requestCloudConfig(fetchImpl, opts.configPath)
-  if (!got) return true
+  if (!got) return false
   memoryReady = { value: got.ready, at: Date.now() }
   if (got.versions) memoryVersions = got.versions
   return got.ready

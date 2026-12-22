@@ -370,7 +370,7 @@ console.log('\n[fetchCloudReady / resolveCloudSense — 关闸短路]')
       return { ok: true, status: 200, json: async () => ({ status: 'cloud', confidence: 'selected', rank: 2 }) }
     },
   })
-  t('配置端失败 → fail-open，由服务端 503 兜底', configDown.status === 'cloud' && postsAfterConfigFail === 1)
+  t('配置端失败 → fail-closed（B4），不发 POST', configDown.status === 'disabled' && postsAfterConfigFail === 0)
 }
 
 console.log(`\n═══ 结果: ${pass} 通过, ${fail} 失败 ═══`)

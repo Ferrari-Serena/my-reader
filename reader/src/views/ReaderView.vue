@@ -1354,7 +1354,9 @@ async function openWordLookup(word, paraId, tokenIdx) {
         senses: entry.senses,
         resolution: localResolution
       }
-      if (cloudNeeded(entry.senses, localResolution)) {
+      // B4（RT 前置审）：P0 本地链路不自动外发；P1 需告知/预览/撤销后再开启。
+      const PHRASE_CLOUD_AUTO_ENABLED = false
+      if (PHRASE_CLOUD_AUTO_ENABLED && cloudNeeded(entry.senses, localResolution)) {
         void runPhraseCloud({
           bookId: bookId.value,
           chapterId: currentChapter.value?.id || '',
