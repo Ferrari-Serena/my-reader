@@ -111,7 +111,7 @@
           <button class="rating-btn again" @click="rateCard(1)" :disabled="ratingBusy" title="键盘：1">错了</button>
           <button class="rating-btn good" @click="rateCard(3)" :disabled="ratingBusy" title="键盘：2">对了</button>
         </template>
-        <button v-else class="rating-btn good next-btn" @click="rateCard(autoRating)" :disabled="ratingBusy">下一张（{{ ratingLabel }}）</button>
+        <button v-else class="rating-btn good next-btn" @click="rateCard(autoRating)" :disabled="ratingBusy">下一张</button>
       </div>
       <p v-if="ratingError" class="rating-error">{{ ratingError }}</p>
 
@@ -132,7 +132,7 @@
     </div>
 
     <p v-if="phase === 'empty' || phase === 'nothing-due'" class="fsrs-note">
-      下次复习时间按你这次的拼写和是否看答案自动安排：一次拼写正确且没看答案＝容易；订正后正确＝良好；差 1 个字母＝困难；看答案或拼错＝重来。
+      下次复习时间按你这次的拼写和是否查看答案自动安排。
     </p>
   </div>
 </template>
@@ -344,7 +344,6 @@ const peeked = ref(false)
 const spellingTries = ref(0)
 const hadError = ref(false)
 
-const RATING_LABELS = { 1: '重来', 2: '困难', 3: '良好', 4: '容易' }
 const autoRating = computed(() => {
   if (peeked.value) return 1
   if (spellingResult.value === 'correct') {
@@ -353,7 +352,6 @@ const autoRating = computed(() => {
   if (spellingResult.value === 'close') return 2
   return 1
 })
-const ratingLabel = computed(() => RATING_LABELS[autoRating.value] || '重来')
 
 const spellingHint = computed(() => {
   if (isPhraseCard.value) return ''
