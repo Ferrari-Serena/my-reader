@@ -363,7 +363,7 @@ const spellingHint = computed(() => {
 
 function toggleFlip() {
   if (phase.value !== 'reviewing') return
-  if (!flipped.value && !isPhraseCard.value) peeked.value = true
+  if (!flipped.value && !isPhraseCard.value && !spellingResult.value) peeked.value = true
   flipped.value = !flipped.value
 }
 
@@ -403,7 +403,7 @@ function showAnswer() {
   spellingInputEl.value?.blur?.()
 }
 
-// 评级（提醒模式：拼写结果不影响评级，用户自主决定）
+// 写入评级：单词卡传 autoRating（行为自动评级）；词组卡传自评 1/3
 async function rateCard(rating) {
   if (ratingBusy.value) return
   const item = currentItem.value
