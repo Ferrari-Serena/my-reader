@@ -47,26 +47,28 @@
               <p class="flip-hint">点击显示释义</p>
             </template>
             <template v-else>
-              <ol v-if="currentItem?.content?.definitions?.length" class="def-list front-defs">
-                <li v-for="(def, i) in currentItem.content.definitions" :key="i">{{ def }}</li>
-              </ol>
-              <label class="spelling-label" for="spell-input">根据释义拼写单词：</label>
-              <p class="spelling-hint">{{ spellingHint }}</p>
-              <input
-                id="spell-input"
-                ref="spellingInputEl"
-                v-model="spellingInput"
-                class="spelling-input"
-                autocapitalize="none"
-                autocorrect="off"
-                autocomplete="off"
-                spellcheck="false"
-                placeholder="请输入单词…"
-                @keyup.enter="checkSpelling"
-              />
-              <div class="front-actions">
-                <button class="check-btn primary" :disabled="!spellingInput.trim() || ratingBusy" @click="checkSpelling">检查</button>
-                <button class="check-btn" :disabled="ratingBusy" @click="showAnswer">看答案</button>
+              <div class="front-spell" @click.stop>
+                <ol v-if="currentItem?.content?.definitions?.length" class="def-list front-defs">
+                  <li v-for="(def, i) in currentItem.content.definitions" :key="i">{{ def }}</li>
+                </ol>
+                <label class="spelling-label" for="spell-input">根据释义拼写单词：</label>
+                <p class="spelling-hint">{{ spellingHint }}</p>
+                <input
+                  id="spell-input"
+                  ref="spellingInputEl"
+                  v-model="spellingInput"
+                  class="spelling-input"
+                  autocapitalize="none"
+                  autocorrect="off"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="请输入单词…"
+                  @keyup.enter="checkSpelling"
+                />
+                <div class="front-actions">
+                  <button class="check-btn primary" :disabled="!spellingInput.trim() || ratingBusy" @click="checkSpelling">检查</button>
+                  <button class="check-btn" :disabled="ratingBusy" @click="showAnswer">看答案</button>
+                </div>
               </div>
             </template>
           </div>
@@ -334,7 +336,7 @@ const spellingHint = computed(() => {
   if (isPhraseCard.value) return ''
   const w = String(currentItem.value?.content?.text || '').trim()
   if (!w) return ''
-  const head = plainClozeHead(w, Object.values(vocab.words.value || {}))
+  const head = plainClozeHead(w, Object.values(vocab.words.value || {})).toLowerCase()
   return `以「${head}」开头，共 ${w.length} 个字母`
 })
 
@@ -345,8 +347,7 @@ function toggleFlip() {
 
 function onCardClick() {
   if (phase.value !== 'reviewing') return
-  if (isPhraseCard.value) { flipped.value = !flipped.value; return }
-  if (flipped.value) flipped.value = false
+  flipped.value = !flipped.value
 }
 
 function checkSpelling() {
@@ -619,6 +620,7 @@ onUnmounted(() => {
   font-size: 13px;
   color: var(--text);
 }
+.front-spell { width: 100%; display: flex; flex-direction: column; align-items: center; }
 .front-defs { width: 100%; margin-bottom: 8px; text-align: left; }
 .front-actions { display: flex; gap: 8px; width: 100%; margin-top: 10px; }
 .front-actions .check-btn { flex: 1; }
