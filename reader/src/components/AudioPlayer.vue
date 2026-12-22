@@ -332,6 +332,8 @@ function mediaMeta() {
 
 function setupMediaSession() {
   if (!hasMediaSession) return
+  // 每次进入播放路径都尝试补绑：缺 handler 时下次可补，不做一次性永久短路
+  bindMediaSessionActions()
   navigator.mediaSession.metadata = mediaMeta()
 
   // 锁屏 play 守卫：有 MP3 才调用 togglePlay，避免误触 Browser TTS（Issue E fix）
