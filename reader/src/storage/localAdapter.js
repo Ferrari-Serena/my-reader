@@ -228,7 +228,11 @@ export async function updateWord(word, patch) {
   const clean = sanitizeEntry({ ...prev, ...patch })
   if (!clean) return false
   doc.words[key] = clean
-  return persist()
+  if (!persist()) {
+    doc.words[key] = prev
+    return false
+  }
+  return true
 }
 
 export async function clearVocabulary() {

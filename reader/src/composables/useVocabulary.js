@@ -231,13 +231,20 @@ async function updateSRS(word, srsCard) {
   const entry = state.words[key]
   if (!entry) return false
   const now = nowIso()
+  const prevSrs = entry.srs
+  const prevUpdated = entry.updatedAt
   entry.srs = srsCard
   entry.updatedAt = now
   const ok = await storage.updateWord(key, { srs: srsCard, updatedAt: now })
-  if (!ok) state.persistFailed = true
+  if (!ok) {
+    state.persistFailed = true
+    entry.srs = prevSrs
+    entry.updatedAt = prevUpdated
+    return false
+  }
   markDirty(key)
   Promise.resolve().then(() => _schedulePush())
-  return ok
+  return true
 }
 
 /** 错题池：答错过且尚未连对 3 次的词 */

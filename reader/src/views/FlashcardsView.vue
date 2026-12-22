@@ -38,66 +38,77 @@
       <p class="smeta">连续 <b>{{ streakDays }}</b> 天 · 未来 7 天到期 <b>{{ due7 }}</b> 张</p>
 
       <!-- card -->
-      <div class="flash-card-container" @click="flipIfFront">
+      <div class="flash-card-container" @click="onCardClick">
         <div :class="['flash-card-inner', { flipped }]">
           <!-- front -->
           <div class="flash-card-front">
-            <h2 class="flash-word">{{ currentItem?.content?.text }}</h2>
+            <template v-if="isPhraseCard">
+              <h2 class="flash-word">{{ currentItem?.content?.text }}</h2>
+              <p class="flip-hint">点击显示释义</p>
+            </template>
+            <template v-else>
+              <ol v-if="currentItem?.content?.definitions?.length" class="def-list front-defs">
+                <li v-for="(def, i) in currentItem.content.definitions" :key="i">{{ def }}</li>
+              </ol>
+              <label class="spelling-label" for="spell-input">根据释义拼写单词：</label>
+              <p class="spelling-hint">{{ spellingHint }}</p>
+              <input
+                id="spell-input"
+                ref="spellingInputEl"
+                v-model="spellingInput"
+                class="spelling-input"
+                autocapitalize="none"
+                autocorrect="off"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="请输入单词…"
+                @keyup.enter="checkSpelling"
+              />
+              <div class="front-actions">
+                <button class="check-btn primary" :disabled="!spellingInput.trim() || ratingBusy" @click="checkSpelling">检查</button>
+                <button class="check-btn" :disabled="ratingBusy" @click="showAnswer">看答案</button>
+              </div>
+            </template>
+          </div>
+
+          <!-- back -->
+          <div class="flash-card-back">
+            <h3 class="back-word">{{ currentItem?.content?.text }}</h3>
             <p v-if="currentItem?.content?.phonetic" class="flash-phonetic">
               {{ currentItem.content.phonetic }}
             </p>
             <button v-if="!isPhraseCard" class="speak-btn" @click.stop="speakWord" title="朗读">朗读</button>
-            <p class="flip-hint">点击显示释义</p>
-          </div>
-
-          <!-- back -->
-          <div class="flash-card-back" @click.stop>
-            <h3 class="back-word">{{ currentItem?.content?.text }}</h3>
 
             <ol v-if="currentItem?.content?.definitions?.length" class="def-list">
               <li v-for="(def, i) in currentItem.content.definitions" :key="i">{{ def }}</li>
             </ol>
 
-            <!-- spelling input -->
-            <div v-if="!isPhraseCard" class="spelling-section">
-              <label class="spelling-label">凭记忆拼写这个单词：</label>
-              <input
-                ref="spellingInputEl"
-                v-model="spellingInput"
-                :class="['spelling-input', { correct: spellingResult === 'correct', wrong: spellingResult === 'wrong' }]"
-                autocapitalize="none"
-                autocorrect="off"
-                autocomplete="off"
-                spellcheck="false"
-                placeholder="在这里输入…"
-                @keyup.enter="checkSpelling"
-              />
+            <!-- 拼写反馈（仅答题后；看答案时 spellingResult 为 null 不显示） -->
+            <template v-if="!isPhraseCard && spellingResult">
               <div v-if="spellingResult === 'correct'" class="spelling-feedback correct-fb">
-                ✅ 拼写正确
-              </div>
-              <div v-else-if="spellingResult === 'wrong'" class="spelling-feedback wrong-fb">
-                ❌ 正确答案：<strong>{{ currentItem?.content?.text }}</strong>
-                <span v-if="spellingDiffHtml" class="diff-display" v-html="spellingDiffHtml"></span>
+                拼写正确
               </div>
               <div v-else-if="spellingResult === 'close'" class="spelling-feedback close-fb">
-                ⚠️ 很接近，可能有一处拼写错误。
+                很接近，正确答案：<strong>{{ currentItem?.content?.text }}</strong>
                 <span v-if="spellingDiffHtml" class="diff-display" v-html="spellingDiffHtml"></span>
               </div>
-              <button v-if="!spellingResult" class="check-btn" @click.stop="checkSpelling">检查</button>
-            </div>
+              <div v-else-if="spellingResult === 'wrong'" class="spelling-feedback wrong-fb">
+                正确答案：<strong>{{ currentItem?.content?.text }}</strong>
+                <span v-if="spellingDiffHtml" class="diff-display" v-html="spellingDiffHtml"></span>
+              </div>
+            </template>
 
-            <!-- FSRS rating -->
-            <div class="rating-row">
-              <button class="rating-btn again" @click.stop="rateCard(1)" title="键盘：1">重来</button>
-              <button class="rating-btn hard" @click.stop="rateCard(2)" title="键盘：2">困难</button>
-              <button class="rating-btn good" @click.stop="rateCard(3)" title="键盘：3">良好</button>
-              <button class="rating-btn easy" @click.stop="rateCard(4)" title="键盘：4">容易</button>
-            </div>
+            <p class="flip-back-hint">点击卡片翻回正面</p>
           </div>
         </div>
       </div>
 
-      <p class="kb-hint">空格 = 显示释义 · 1–4 = 评级</p>
+      <!-- 二元评级：移到 3D 容器外固定可见，避免被背面滚动/键盘遮挡 -->
+      <div v-if="flipped" class="rating-row" role="group" aria-label="复习评级">
+        <button class="rating-btn again" @click="rateCard(1)" :disabled="ratingBusy" title="键盘：1">错了</button>
+        <button class="rating-btn good" @click="rateCard(3)" :disabled="ratingBusy" title="键盘：2">对了</button>
+      </div>
+      <p v-if="ratingError" class="rating-error">{{ ratingError }}</p>
 
       <div class="qinfo">
         <div class="qrow"><span>本次队列</span><b>{{ sessionCards.length }} 张</b></div>
@@ -128,6 +139,7 @@ import { usePhrases } from '../composables/usePhrases.js'
 import { useSync } from '../composables/useSync.js'
 import { createCard, rate, buildQueueFromItems, nextDueFromItems } from '../fsrs.js'
 import { checkSpelling as spellCheck, diffHtml } from '../utils/spelling.js'
+import { plainClozeHead } from '../quizGen.js'
 import { useTTS } from '../composables/useTTS.js'
 import * as recordStore from '../sync/recordStore.js'
 import { nowIso } from '../sync/clock.js'
@@ -314,62 +326,96 @@ const dueAheadCount = computed(() => {
 const spellingInput = ref('')
 const spellingResult = ref(null) // null | 'correct' | 'close' | 'wrong'
 const spellingDiffHtml = ref('')
+const spellingInputEl = ref(null)
+const ratingBusy = ref(false)
+const ratingError = ref('')
 
-function flipIfFront() {
-  if (flipped.value) return
-  flipped.value = true
-  // focus spelling input after flip animation
-  if (!isPhraseCard.value) setTimeout(() => spellingInputEl.value?.focus(), 600)
+const spellingHint = computed(() => {
+  if (isPhraseCard.value) return ''
+  const w = String(currentItem.value?.content?.text || '').trim()
+  if (!w) return ''
+  const head = plainClozeHead(w, Object.values(vocab.words.value || {}))
+  return `以「${head}」开头，共 ${w.length} 个字母`
+})
+
+function toggleFlip() {
+  if (phase.value !== 'reviewing') return
+  flipped.value = !flipped.value
 }
 
-const spellingInputEl = ref(null)
+function onCardClick() {
+  if (phase.value !== 'reviewing') return
+  if (isPhraseCard.value) { flipped.value = !flipped.value; return }
+  if (flipped.value) flipped.value = false
+}
 
 function checkSpelling() {
   const input = spellingInput.value
-  if (!input.trim()) return
-  const result = spellCheck(input, currentItem.value?.content?.text || '')
+  if (!input.trim() || ratingBusy.value) return
+  const word = currentItem.value?.content?.text || ''
+  const result = spellCheck(input, word)
   if (result.correct) {
     spellingResult.value = 'correct'
     spellingDiffHtml.value = ''
   } else if (result.distance === 1) {
     spellingResult.value = 'close'
-    spellingDiffHtml.value = diffHtml(input, currentItem.value?.content?.text || '')
+    spellingDiffHtml.value = diffHtml(input, word)
   } else {
     spellingResult.value = 'wrong'
-    spellingDiffHtml.value = diffHtml(input, currentItem.value?.content?.text || '')
+    spellingDiffHtml.value = diffHtml(input, word)
   }
+  flipped.value = true
+  spellingInputEl.value?.blur?.()
+}
+
+function showAnswer() {
+  if (ratingBusy.value) return
+  spellingResult.value = null
+  spellingDiffHtml.value = ''
+  flipped.value = true
+  spellingInputEl.value?.blur?.()
 }
 
 // 评级（提醒模式：拼写结果不影响评级，用户自主决定）
 async function rateCard(rating) {
+  if (ratingBusy.value) return
   const item = currentItem.value
   if (!item) return
+  ratingBusy.value = true
+  ratingError.value = ''
+  try {
+    const srs = rate(item.srs || createCard(), rating)
+    if (item.refKind === REF_KIND_PHRASE) {
+      const now = nowIso()
+      const rec = recordStore.putRecord('card', {
+        refKind: REF_KIND_PHRASE,
+        refKey: item.refKey,
+        srs,
+        createdAt: item.addedAt || now,
+        updatedAt: now
+      }, { id: phraseCardId(item.refKey) })
+      if (!rec) throw new Error('persist-failed')
+      localRecordRev.value++
+      sync.pushSoon()
+    } else {
+      const ok = await vocab.updateSRS(item.refKey, srs)
+      if (ok === false) throw new Error('persist-failed')
+    }
 
-  const srs = rate(item.srs || createCard(), rating)
-  if (item.refKind === REF_KIND_PHRASE) {
-    const now = nowIso()
-    recordStore.putRecord('card', {
-      refKind: REF_KIND_PHRASE,
-      refKey: item.refKey,
-      srs,
-      createdAt: item.addedAt || now,
-      updatedAt: now
-    }, { id: phraseCardId(item.refKey) })
-    localRecordRev.value++
-    sync.pushSoon()
-  } else {
-    await vocab.updateSRS(item.refKey, srs)
+    // 新卡计数
+    if (allNew.includes(item.key)) {
+      freshDone.value++
+      allNew = allNew.filter(key => key !== item.key)
+    }
+
+    if (item.srs) dueReviewCount.value = Math.max(0, dueReviewCount.value - 1)
+    sessionReviewed.value++
+    advanceCard()
+  } catch {
+    ratingError.value = '保存复习结果失败，请重试。'
+  } finally {
+    ratingBusy.value = false
   }
-
-  // 新卡计数
-  if (allNew.includes(item.key)) {
-    freshDone.value++
-    allNew = allNew.filter(key => key !== item.key)
-  }
-
-  if (item.srs) dueReviewCount.value = Math.max(0, dueReviewCount.value - 1)
-  sessionReviewed.value++
-  advanceCard()
 }
 
 function advanceCard() {
@@ -377,6 +423,7 @@ function advanceCard() {
   spellingInput.value = ''
   spellingResult.value = null
   spellingDiffHtml.value = ''
+  ratingError.value = ''
 
   if (currentIdx.value + 1 >= sessionCards.value.length) {
     phase.value = 'complete'
@@ -393,17 +440,17 @@ function onKeyDown(e) {
 
   if (e.key === ' ' || e.code === 'Space') {
     e.preventDefault()
-    if (flipped.value) return
-    flipped.value = true
-    if (!isPhraseCard.value) setTimeout(() => spellingInputEl.value?.focus(), 600)
+    toggleFlip()
     return
   }
 
   if (!flipped.value) return
-  const num = Number(e.key)
-  if (num >= 1 && num <= 4) {
+  if (e.key === '1') {
     e.preventDefault()
-    rateCard(num)
+    rateCard(1)
+  } else if (e.key === '2') {
+    e.preventDefault()
+    rateCard(3)
   }
 }
 
@@ -564,35 +611,53 @@ onUnmounted(() => {
 /* 拼写 */
 .spelling-label { font-size: 12px; color: var(--muted); }
 .spelling-input {
+  width: 100%;
   min-height: 44px;
+  padding: 0 10px;
   border: 1px solid var(--faint);
   border-radius: 12px;
   font-size: 13px;
   color: var(--text);
 }
-.spelling-input.correct { border-color: var(--ink); border-width: 2px; }
-.spelling-input.wrong { border-color: var(--ink); border-style: dashed; }
+.front-defs { width: 100%; margin-bottom: 8px; text-align: left; }
+.front-actions { display: flex; gap: 8px; width: 100%; margin-top: 10px; }
+.front-actions .check-btn { flex: 1; }
 .spelling-feedback { font-size: 12px; }
+.spelling-hint { margin: 4px 0 8px; font-size: 12px; color: var(--muted); }
 .correct-fb { color: var(--ink); font-weight: 600; }
 .wrong-fb { color: var(--ink); text-decoration: underline; }
 .close-fb { color: var(--text); }
+.flip-back-hint { margin-top: 8px; font-size: 12px; color: var(--muted); text-align: center; }
 .check-btn {
   min-height: 44px;
+  padding: 0 12px;
   border: 1px solid var(--faint);
   border-radius: var(--radius-btn);
   color: var(--text);
   font-size: 12px;
 }
+.check-btn.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.check-btn:disabled { opacity: .55; }
 
 /* 四档评分（灰阶） */
-.rating-row { gap: 6px; }
+.rating-row {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+  margin-top: 10px;
+}
 .rating-btn {
+  flex: 1;
+  min-width: 44px;
   min-height: 44px;
+  padding: 0 6px;
   border: 1px solid var(--ink);
   border-radius: var(--radius-btn);
   font-size: 12px;
   font-weight: 600;
 }
+.rating-btn:disabled { opacity: .55; }
+.rating-error { margin-top: 8px; font-size: 12px; color: var(--danger, var(--ink)); }
 .rating-btn.again { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 .rating-btn.hard { background: var(--text); color: var(--bg); border-color: var(--text); }
 .rating-btn.good { background: var(--muted); color: var(--bg); border-color: var(--muted); }
