@@ -61,14 +61,14 @@ const chain = String(pkg.scripts?.test || '').split('&&').map(s => s.trim()).fil
 const chainFiles = chain.map(s => s.replace(/^node\s+/, ''))
 const expected = [
   'verify-core.mjs', 'verify-senses.mjs', 'verify-vueimports.mjs', 'verify-sync.mjs',
-  'verify-review.mjs', 'verify-booksync.mjs', 'verify-import.mjs', 'verify-books.mjs',
+  'verify-review.mjs', 'verify-booksync.mjs', 'verify-import.mjs', 'verify-ocrclient.mjs', 'verify-books.mjs',
   'verify-importui.mjs', 'smoke-test.mjs', 'verify-authui.mjs', 'verify-accountui.mjs',
   'verify-exportui.mjs', 'verify-reviewui.mjs', 'verify-quizui.mjs', 'verify-legalview.mjs',
   'verify-audio.mjs', 'verify-genui.mjs', 'verify-generate.mjs', 'verify-hotswitch.mjs',
   'verify-feedbackui.mjs', 'verify-sw.mjs', 'verify-offline.mjs', 'verify-phrasecloud.mjs',
   'verify-zhdict.mjs',
 ]
-t('npm test 是 25 个 node 脚本的顺序链', chainFiles.length === expected.length && expected.every(f => chainFiles.includes(f)))
+t('npm test 是 26 个 node 脚本的顺序链', chainFiles.length === expected.length && expected.every(f => chainFiles.includes(f)))
 t('npm run build = vite build', pkg.scripts?.build === 'vite build')
 t('六态测试在 npm test 链末（verify-zhdict.mjs）', chainFiles[chainFiles.length - 1] === 'verify-zhdict.mjs')
 
