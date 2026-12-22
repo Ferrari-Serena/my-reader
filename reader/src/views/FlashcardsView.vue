@@ -105,10 +105,13 @@
         </div>
       </div>
 
-      <!-- 二元评级：移到 3D 容器外固定可见，避免被背面滚动/键盘遮挡 -->
+      <!-- 复习评级：单词卡按行为自动评级；词组卡无拼写，仍由用户自评 -->
       <div v-if="flipped" class="rating-row" role="group" aria-label="复习评级">
-        <button class="rating-btn again" @click="rateCard(1)" :disabled="ratingBusy" title="键盘：1">错了</button>
-        <button class="rating-btn good" @click="rateCard(3)" :disabled="ratingBusy" title="键盘：2">对了</button>
+        <template v-if="isPhraseCard">
+          <button class="rating-btn again" @click="rateCard(1)" :disabled="ratingBusy" title="键盘：1">错了</button>
+          <button class="rating-btn good" @click="rateCard(3)" :disabled="ratingBusy" title="键盘：2">对了</button>
+        </template>
+        <button v-else class="rating-btn good next-btn" @click="rateCard(autoRating)" :disabled="ratingBusy">下一张（{{ ratingLabel }}）</button>
       </div>
       <p v-if="ratingError" class="rating-error">{{ ratingError }}</p>
 
@@ -129,7 +132,7 @@
     </div>
 
     <p v-if="phase === 'empty' || phase === 'nothing-due'" class="fsrs-note">
-      卡片按 FSRS 间隔重复安排复习：你选的「重来／困难／良好／容易」决定下次出现的时间。
+      下次复习时间按你这次的拼写和是否看答案自动安排：一次拼写正确且没看答案＝容易；订正后正确＝良好；差 1 个字母＝困难；看答案或拼错＝重来。
     </p>
   </div>
 </template>
@@ -233,6 +236,9 @@ function resetToSetup() {
   flipped.value = false
   spellingInput.value = ''
   spellingResult.value = null
+  peeked.value = false
+  spellingTries.value = 0
+  hadError.value = false
   phase.value = 'reviewing'
 }
 
@@ -257,6 +263,9 @@ function startSession(mode) {
   flipped.value = false
   spellingInput.value = ''
   spellingResult.value = null
+  peeked.value = false
+  spellingTries.value = 0
+  hadError.value = false
   phase.value = 'reviewing'
 }
 
@@ -331,6 +340,20 @@ const spellingDiffHtml = ref('')
 const spellingInputEl = ref(null)
 const ratingBusy = ref(false)
 const ratingError = ref('')
+const peeked = ref(false)
+const spellingTries = ref(0)
+const hadError = ref(false)
+
+const RATING_LABELS = { 1: '重来', 2: '困难', 3: '良好', 4: '容易' }
+const autoRating = computed(() => {
+  if (peeked.value) return 1
+  if (spellingResult.value === 'correct') {
+    return hadError.value || spellingTries.value > 1 ? 3 : 4
+  }
+  if (spellingResult.value === 'close') return 2
+  return 1
+})
+const ratingLabel = computed(() => RATING_LABELS[autoRating.value] || '重来')
 
 const spellingHint = computed(() => {
   if (isPhraseCard.value) return ''
@@ -342,17 +365,19 @@ const spellingHint = computed(() => {
 
 function toggleFlip() {
   if (phase.value !== 'reviewing') return
+  if (!flipped.value && !isPhraseCard.value) peeked.value = true
   flipped.value = !flipped.value
 }
 
 function onCardClick() {
   if (phase.value !== 'reviewing') return
-  flipped.value = !flipped.value
+  toggleFlip()
 }
 
 function checkSpelling() {
   const input = spellingInput.value
   if (!input.trim() || ratingBusy.value) return
+  spellingTries.value += 1
   const word = currentItem.value?.content?.text || ''
   const result = spellCheck(input, word)
   if (result.correct) {
@@ -361,9 +386,11 @@ function checkSpelling() {
   } else if (result.distance === 1) {
     spellingResult.value = 'close'
     spellingDiffHtml.value = diffHtml(input, word)
+    hadError.value = true
   } else {
     spellingResult.value = 'wrong'
     spellingDiffHtml.value = diffHtml(input, word)
+    hadError.value = true
   }
   flipped.value = true
   spellingInputEl.value?.blur?.()
@@ -371,6 +398,7 @@ function checkSpelling() {
 
 function showAnswer() {
   if (ratingBusy.value) return
+  peeked.value = true
   spellingResult.value = null
   spellingDiffHtml.value = ''
   flipped.value = true
@@ -424,6 +452,9 @@ function advanceCard() {
   spellingInput.value = ''
   spellingResult.value = null
   spellingDiffHtml.value = ''
+  peeked.value = false
+  spellingTries.value = 0
+  hadError.value = false
   ratingError.value = ''
 
   if (currentIdx.value + 1 >= sessionCards.value.length) {
@@ -446,12 +477,17 @@ function onKeyDown(e) {
   }
 
   if (!flipped.value) return
-  if (e.key === '1') {
+  if (isPhraseCard.value) {
+    if (e.key === '1') {
+      e.preventDefault()
+      rateCard(1)
+    } else if (e.key === '2') {
+      e.preventDefault()
+      rateCard(3)
+    }
+  } else if (e.key === 'Enter') {
     e.preventDefault()
-    rateCard(1)
-  } else if (e.key === '2') {
-    e.preventDefault()
-    rateCard(3)
+    rateCard(autoRating.value)
   }
 }
 
