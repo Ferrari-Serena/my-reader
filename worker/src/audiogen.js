@@ -294,7 +294,9 @@ export function chunkBlocks(paras, limit = BLOCK_CHARS) {
 
 /** 纯标点 token（模型会把 , ; . “ ” : 也单独吐成词） */
 const PUNCT_ONLY = /^[^A-Za-z0-9]+$/
-const normTok = (v) => String(v).toLowerCase().replace(/[^a-z0-9']/g, '')
+// 归一化：去掉所有非字母数字（含引号/撇号）——模型对白词常去掉开头引号，
+// 旧写法保留撇号会把 `'Well,` 归成 `'well`、与 `well` 失配，逐词错位累积到整章。
+const normTok = (v) => String(v).toLowerCase().replace(/[^a-z0-9]/g, '')
 
 /**
  * 段落起点（秒）：**跳纯标点 token、按归一化文本贪心对齐**（最多 4 词前瞻，
@@ -321,12 +323,14 @@ export function mapParagraphStarts(paras, words, chapterId, paraIds) {
     const pid = (Array.isArray(paraIds) && paraIds[i]) ? String(paraIds[i]) : 'p-' + tag + '-' + String(i + 1).padStart(3, '0')
     out[pid] = wi < words.length ? +words[wi].start.toFixed(2) : null
     for (const t of toks) {
+      const nt = normTok(t)
+      if (!nt) continue // 文本里的纯标点/连字符不算词，不能吃掉模型词
       skipPunct()
       if (wi >= words.length) { rep.misses++; break }
-      if (normTok(words[wi].text) === normTok(t)) { wi++; rep.contentWords++; continue }
+      if (normTok(words[wi].text) === nt) { wi++; rep.contentWords++; continue }
       let hit = -1
       for (let k = wi + 1; k < Math.min(words.length, wi + 4); k++) {
-        if (!PUNCT_ONLY.test(words[k].text) && normTok(words[k].text) === normTok(t)) { hit = k; break }
+        if (!PUNCT_ONLY.test(words[k].text) && normTok(words[k].text) === nt) { hit = k; break }
       }
       if (hit >= 0) {
         rep.splits++
