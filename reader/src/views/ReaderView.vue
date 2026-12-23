@@ -997,7 +997,10 @@ function onAudioTime(t) {
 const sortedStarts = computed(() => {
   const t = audioTimings.value?.paragraphs
   if (!t) return []
-  return Object.entries(t).map(([id, s]) => ({ id, s })).sort((a, b) => a.s - b.s)
+  return Object.entries(t)
+    .map(([id, s]) => ({ id, s: Number(s) }))
+    .filter(e => Number.isFinite(e.s))
+    .sort((a, b) => a.s - b.s)
 })
 
 const playingParaId = computed(() => {
