@@ -119,6 +119,19 @@ t('期间用户切章 → 放弃换源（sessionId 守卫）',
   player.includes('if (mySid !== sessionId) { el.muted = false; return false }'))
 t('朗读游标：每句开念记一次起点', player.includes('spokenOffset = chunkStarts[idx] || 0'))
 t('切句后立刻算起点表', player.includes('chunkStarts = chunkOffsets(text, chunks)'))
+t('Media Session：bindMediaSessionActions 有定义且 setup 调用',
+  /function bindMediaSessionActions\(\)/.test(player) &&
+  /function setupMediaSession\(\)[\s\S]{0,300}bindMediaSessionActions\(\)/.test(player))
+t('Media Session：setActionHandler 走 safe 包装（不支持不抛）',
+  /function safeSetActionHandler\(/.test(player) &&
+  player.includes("safeSetActionHandler('pause'") &&
+  !/navigator\.mediaSession\.setActionHandler\('pause'/.test(player))
+t('Media Session：起播前先挂 metadata/handlers',
+  at(player, 'el.src = props.audioUrl') > 0 &&
+  at(player, 'el.src = props.audioUrl') < at(player, 'try { setupMediaSession() }'))
+t('起播成功后先落 playing，再做定位/锁屏初始化',
+  player.includes("state.value = 'playing'\n    currentTime.value") &&
+  player.indexOf("state.value = 'playing'") < player.indexOf('try {\n      setupMediaSession()'))
 
 // ═══ GenAudioPanel ═══
 console.log('\n[GenAudioPanel — 就绪轮询]')

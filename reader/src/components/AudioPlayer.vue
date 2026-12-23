@@ -182,7 +182,10 @@ watch([() => props.bookId, () => props.chapterId], () => stopAll())
 // ---- click handler ----
 
 function togglePlay() {
-  if (state.value === 'playing' || state.value === 'loading') {
+  // 以 audio 元素实际状态兜底：即使 UI 状态滞后，只要真在播就先暂停
+  const el = audioEl.value
+  const elPlaying = !!(el && el.src && !el.paused && !el.ended)
+  if (state.value === 'playing' || state.value === 'loading' || elPlaying) {
     stopAll()
     return
   }
@@ -219,18 +222,30 @@ function startStaticAudio(seekTo = null) {
   playingIds = { bookId: props.bookId, chapterId: props.chapterId }
 
   el.src = props.audioUrl
+  // 播放前先挂 Media Session（metadata＋handlers），Android 锁屏/通知栏才认这是媒体会话；
+  // 这步失败绝不能拖垮播放本身。
+  try { setupMediaSession() } catch { /* 锁屏是增强项 */ }
   el.play().then(() => {
     if (mySid !== sessionId) return // stale
     clearLoadTimer()
-    // 优先按点击的段落定位，否则恢复上次进度（快到结尾时不恢复，避免一点开就结束）
-    const target = seekTo !== null ? seekTo : savedPosition()
-    if (target > 0 && target < (el.duration || Infinity) - 3) {
-      el.currentTime = target
-    }
+    // 音频已经起播：先把状态落成 playing，后续定位/锁屏初始化出错都不能反写成“找不到音频”
     state.value = 'playing'
-    // Media Session 注册锁屏控件
-    setupMediaSession()
-    navigator.mediaSession.playbackState = 'playing'
+    currentTime.value = Number.isFinite(el.currentTime) ? el.currentTime : 0
+    if (Number.isFinite(el.duration)) duration.value = el.duration
+    try {
+      // 优先按点击的段落定位，否则恢复上次进度（快到结尾时不恢复，避免一点开就结束）
+      const target = seekTo !== null ? seekTo : savedPosition()
+      if (target > 0 && target < ((Number.isFinite(el.duration) ? el.duration : Infinity) - 3)) {
+        el.currentTime = target
+        currentTime.value = target
+      }
+    } catch { /* metadata 未就绪：从当前位置播，不判失败 */ }
+    try {
+      setupMediaSession()
+      safeSetPlaybackState('playing')
+      updatePositionState(true)
+    } catch { /* Media Session 只是增强，不影响播放 */ }
+    emit('time', el.currentTime)
   }).catch((err) => {
     if (mySid !== sessionId) return
     clearLoadTimer()
@@ -319,73 +334,95 @@ const hasPositionState = hasMediaSession && typeof navigator.mediaSession.setPos
 let posStateThrottle = 0 // positionState 每秒最多更新一次
 
 function mediaMeta() {
+  if (typeof MediaMetadata !== 'function') return null
   // 回退 title：取 chapterText 第一句话，避免长篇文字截断成乱码（Q15 fix）
   const firstSentence = props.chapterText?.match(/^[^.!\n]+[.!\n]?/)?.[0]?.trim()
+  const artUrl = (typeof location !== 'undefined')
+    ? new URL('/icon-192.png', location.href).href
+    : '/icon-192.png'
   const meta = {
     title: props.chapterTitle || firstSentence || '章节',
     artist: props.bookTitle || 'my-reader',
     album: props.bookTitle || '',
-    artwork: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png' }]
+    artwork: [{ src: artUrl, sizes: '192x192', type: 'image/png' }]
   }
-  return new MediaMetadata(meta)
+  try { return new MediaMetadata(meta) } catch { return null }
+}
+
+function safeSetActionHandler(action, handler) {
+  if (!hasMediaSession || typeof navigator.mediaSession.setActionHandler !== 'function') return
+  try { navigator.mediaSession.setActionHandler(action, handler) } catch { /* 该浏览器不支持此 action */ }
+}
+
+function safeSetPlaybackState(value) {
+  if (!hasMediaSession) return
+  try { navigator.mediaSession.playbackState = value } catch { /* 忽略 */ }
+}
+
+function bindMediaSessionActions() {
+  if (!hasMediaSession) return
+  // 锁屏 play 守卫：有 MP3 且元素未在播才 togglePlay，避免误触 Browser TTS 与重复起播（Issue E fix）
+  safeSetActionHandler('play', () => {
+    if (!props.audioUrl) return
+    const el = audioEl.value
+    if (state.value === 'playing' || (el && el.src && !el.paused)) return
+    togglePlay()
+  })
+  safeSetActionHandler('pause', () => stopAll())
+  safeSetActionHandler('stop', () => stopAll()) // Issue F fix
+  safeSetActionHandler('previoustrack', () => emit('prev-track'))
+  safeSetActionHandler('nexttrack', () => emit('next-track'))
+  safeSetActionHandler('seekbackward', (details) => {
+    const el = audioEl.value
+    if (el && Number.isFinite(el.duration)) {
+      el.currentTime = Math.max(0, el.currentTime - (details.seekOffset || 10))
+    }
+  })
+  safeSetActionHandler('seekforward', (details) => {
+    const el = audioEl.value
+    if (el && Number.isFinite(el.duration)) {
+      el.currentTime = Math.min(el.duration, el.currentTime + (details.seekOffset || 10))
+    }
+  })
 }
 
 function setupMediaSession() {
   if (!hasMediaSession) return
-  navigator.mediaSession.metadata = mediaMeta()
-
-  // 锁屏 play 守卫：有 MP3 才调用 togglePlay，避免误触 Browser TTS（Issue E fix）
-  navigator.mediaSession.setActionHandler('play', () => {
-    if (props.audioUrl) togglePlay()
-  })
-  navigator.mediaSession.setActionHandler('pause', () => stopAll())
-  navigator.mediaSession.setActionHandler('stop', () => stopAll()) // Issue F fix
-  navigator.mediaSession.setActionHandler('previoustrack', () => emit('prev-track'))
-  navigator.mediaSession.setActionHandler('nexttrack', () => emit('next-track'))
-
-  if (hasPositionState) {
-    navigator.mediaSession.setActionHandler('seekbackward', (details) => {
-      const el = audioEl.value
-      if (el && Number.isFinite(el.duration)) {
-        el.currentTime = Math.max(0, el.currentTime - (details.seekOffset || 10))
-      }
-    })
-    navigator.mediaSession.setActionHandler('seekforward', (details) => {
-      const el = audioEl.value
-      if (el && Number.isFinite(el.duration)) {
-        el.currentTime = Math.min(el.duration, el.currentTime + (details.seekOffset || 10))
-      }
-    })
+  // 每次进入播放路径都重绑：个别浏览器不保留 handler，重复设置是幂等的
+  bindMediaSessionActions()
+  const meta = mediaMeta()
+  if (meta) {
+    try { navigator.mediaSession.metadata = meta } catch { /* 忽略 */ }
   }
 }
 
 function updatePositionState(force = false) {
   if (!hasPositionState) return // iOS no-op（Q4 fix）
   const el = audioEl.value
-  if (!el || !Number.isFinite(el.duration)) return
+  if (!el || !Number.isFinite(el.duration) || el.duration <= 0) return
   const now = Date.now()
   if (!force && now - posStateThrottle < 1000) return // 每秒最多一次
   posStateThrottle = now
-  navigator.mediaSession.setPositionState({
-    duration: el.duration,
-    playbackRate: el.playbackRate || 1,
-    position: el.currentTime
-  })
+  try {
+    navigator.mediaSession.setPositionState({
+      duration: el.duration,
+      playbackRate: el.playbackRate || 1,
+      position: Math.min(Math.max(0, el.currentTime), el.duration)
+    })
+  } catch { /* positionState 只是增强 */ }
 }
 
 function teardownMediaSession() {
   if (!hasMediaSession) return
-  navigator.mediaSession.setActionHandler('play', null)
-  navigator.mediaSession.setActionHandler('pause', null)
-  navigator.mediaSession.setActionHandler('stop', null)
-  navigator.mediaSession.setActionHandler('previoustrack', null)
-  navigator.mediaSession.setActionHandler('nexttrack', null)
-  if (hasPositionState) {
-    navigator.mediaSession.setActionHandler('seekbackward', null)
-    navigator.mediaSession.setActionHandler('seekforward', null)
-  }
-  navigator.mediaSession.metadata = null // Issue C fix
-  navigator.mediaSession.playbackState = 'none'
+  safeSetActionHandler('play', null)
+  safeSetActionHandler('pause', null)
+  safeSetActionHandler('stop', null)
+  safeSetActionHandler('previoustrack', null)
+  safeSetActionHandler('nexttrack', null)
+  safeSetActionHandler('seekbackward', null)
+  safeSetActionHandler('seekforward', null)
+  try { navigator.mediaSession.metadata = null } catch { /* 忽略 */ } // Issue C fix
+  safeSetPlaybackState('none')
 }
 
 // 切章/换书时 meta 数据变化 → 如果 Media Session 处于激活状态则同步更新（Q9 fix）
@@ -484,8 +521,11 @@ async function hotSwitch(seconds) {
   source.value = 'Cloud voice'
   currentTime.value = el.currentTime
   savePosition(el.currentTime, true)
-  setupMediaSession()
-  if (hasMediaSession) navigator.mediaSession.playbackState = 'playing'
+  try {
+    setupMediaSession()
+    safeSetPlaybackState('playing')
+    updatePositionState(true)
+  } catch { /* 锁屏增强不影响播放 */ }
   emit('time', el.currentTime)
   return true
 }
@@ -504,7 +544,7 @@ function onAudioEnded() {
   // 另一台设备会一直保留它那边的非零位置。写 0 才是一次可比较的「回到开头」。
   savePosition(0, true)
   // 保持 paused 状态而非 none → 锁屏 play 按钮仍可用，用户可重播本章（Q5 fix）
-  if (hasMediaSession) navigator.mediaSession.playbackState = 'paused'
+  safeSetPlaybackState('paused')
   if (state.value === 'playing') stopAll()
   // 断章续播：只把「本章放完了」这件事交回上层。组件自己不判断下一章 ——
   // 它不知道章表，也不知道下一章有没有音频。
@@ -516,7 +556,7 @@ function onAudioError() {
     state.value = 'error'
     source.value = '找不到音频，请改用浏览器朗读'
   } else if (state.value === 'playing') {
-    if (hasMediaSession) navigator.mediaSession.playbackState = 'paused' // Issue D fix
+    safeSetPlaybackState('paused') // Issue D fix
     stopAll()
   }
 }
@@ -646,7 +686,7 @@ function clearTimers() {
 
 function stopAll() {
   // 暂停时保持 handlers 存活 → 用户可从锁屏恢复播放（Q5 fix）
-  if (hasMediaSession) navigator.mediaSession.playbackState = 'paused'
+  safeSetPlaybackState('paused')
   sessionId++
   clearLoadTimer()
   stopBrowserTTS()
