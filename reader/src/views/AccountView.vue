@@ -38,13 +38,16 @@
         <template v-if="quota.known">
           <div class="krow"><span>今日逐章生成</span><b>{{ quota.used }}／{{ quota.max }} 章</b></div>
           <div class="bar"><i :style="{ width: quota.pct + '%' }"></i></div>
+          <div v-if="charQuota.known" class="krow"><span>今日字符</span><b>{{ charQuota.used.toLocaleString() }}／{{ charQuota.max.toLocaleString() }} 字符</b></div>
         </template>
         <div v-else class="krow"><span>今日逐章生成</span><span>{{ quotaUnknownText }}</span></div>
         <div class="krow"><span>整本音频</span>
           <router-link v-if="firstBookId" class="lnk" :to="'/generate/' + firstBookId">{{ campaignLine }}</router-link>
           <span v-else>{{ campaignLine }}</span>
         </div>
+        <div v-if="campaignQuota.known" class="krow"><span>本月整本额度</span><b>{{ campaignQuota.used }}／{{ campaignQuota.max }} 本</b></div>
         <div class="sub">按 UTC 天重置；配额内音频保留。清空音频不退额度。</div>
+        <div class="sub">配额规则见产品内说明，平台可因运营需要调整并提前通知。</div>
       </div>
 
       <!-- 存储 -->
@@ -105,7 +108,7 @@
       <div class="blk">
         <div class="krow">
           <span>笔记与卡片</span>
-          <button class="lnk lnk-tap" type="button" :disabled="exportEmpty || exporting" @click="doExport">
+          <button class="lnk lnk-tap" type="button" :disabled="exportEmpty || exporting" @click="confirmingExport = true">
             {{ exporting ? '导出中…' : '导出 JSON' }}
           </button>
         </div>
@@ -176,6 +179,19 @@
       </template>
     </div>
 
+    <!-- 导出前提示（W-07 律师文案，原样使用） -->
+    <div v-if="confirmingExport" class="confirm">
+      <p class="confirm-text">
+        导出文件将在你的设备本地生成，不经过我们的服务器。文件包含你的生词本、笔记与复习记录，不包含音频文件。请自行妥善保管，平台不备份、不恢复丢失的导出文件。
+      </p>
+      <div class="actions">
+        <button class="btn" type="button" :disabled="exporting" @click="confirmingExport = false">取消</button>
+        <button class="btn strong" type="button" :disabled="exporting" @click="doExport">
+          {{ exporting ? '导出中…' : '继续导出' }}
+        </button>
+      </div>
+    </div>
+
     <!-- 退出确认 -->
     <div v-if="confirmingOut" class="confirm">
       <p class="confirm-text">退出这台设备？</p>
@@ -221,7 +237,7 @@ import {
 } from '../utils/genApi.js'
 import {
   RECENT_BOOK_LIMIT, RETRY_NOTE, REGEN_NOTE,
-  quotaSummary, storageSummary, recentTasks, taskTitle, formatWhen,
+  quotaSummary, charQuotaSummary, campaignQuotaSummary, storageSummary, recentTasks, taskTitle, formatWhen,
 } from '../utils/accountData.js'
 import {
   buildExport, exportFileName, exportCountsText, isEmptyExport, downloadJson, LAST_EXPORT_KEY,
@@ -233,6 +249,7 @@ const shelf = useBookShelf()
 const notes = useNotes()
 
 const confirmingOut = ref(false)
+const confirmingExport = ref(false)
 const confirmingDelete = ref(false)
 const deletePassword = ref('')
 const restorePassword = ref('')
@@ -246,6 +263,7 @@ const lastExport = ref('')
 
 const statuses = ref([])     // 每本书的归一 status（最多 RECENT_BOOK_LIMIT 本）
 const quotaRaw = ref(null)
+const campaignQuotaRaw = ref(null)
 const storageRaw = ref(null)
 const dataState = ref('idle') // idle | no-books | ready | error
 
@@ -263,6 +281,8 @@ const syncText = computed(() => {
 })
 
 const quota = computed(() => quotaSummary(quotaRaw.value))
+const charQuota = computed(() => charQuotaSummary(quotaRaw.value))
+const campaignQuota = computed(() => campaignQuotaSummary(campaignQuotaRaw.value))
 const storage = computed(() => storageSummary(storageRaw.value))
 const taskRows = computed(() => recentTasks(statuses.value))
 const firstBookId = computed(() => (statuses.value[0] ? statuses.value[0].bookId : ''))
@@ -292,6 +312,7 @@ async function loadAccountData() {
   if (!auth.user.value) {
     statuses.value = []
     quotaRaw.value = null
+    campaignQuotaRaw.value = null
     storageRaw.value = null
     dataState.value = 'idle'
     return
@@ -301,6 +322,7 @@ async function loadAccountData() {
   if (!books.length) {
     statuses.value = []
     quotaRaw.value = null
+    campaignQuotaRaw.value = null
     storageRaw.value = null
     dataState.value = 'no-books'
     return
@@ -314,6 +336,7 @@ async function loadAccountData() {
   const ok = rows.filter(Boolean)
   statuses.value = ok
   quotaRaw.value = ok[0] ? ok[0].data.quota : null
+  campaignQuotaRaw.value = ok[0] ? ok[0].data.campaignQuota : null
   storageRaw.value = ok[0] ? ok[0].data.storage : null
   dataState.value = ok.length ? 'ready' : 'error'
 }
@@ -385,6 +408,7 @@ async function refreshExportMeta() {
 
 async function doExport() {
   exportError.value = ''
+  confirmingExport.value = false
   exporting.value = true
   try {
     const vocab = await loadVocabulary()

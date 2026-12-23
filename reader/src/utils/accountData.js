@@ -28,6 +28,25 @@ export function quotaSummary(quota) {
   return { known: true, used, left, max, pct: max > 0 ? Math.min(100, Math.round((used / max) * 100)) : 0 }
 }
 
+/** 字符额度：`charsUsed + charsLeft` 就是服务端当日上限（env 可改），不写死 80,000。 */
+export function charQuotaSummary(quota) {
+  const q = (quota && typeof quota === 'object' && !Array.isArray(quota)) ? quota : {}
+  const used = Number.isFinite(q.charsUsed) ? Math.max(0, q.charsUsed) : 0
+  const left = Number.isFinite(q.charsLeft) ? Math.max(0, q.charsLeft) : null
+  if (q.unknown || left === null) return { known: false, used, left: null, max: null, pct: null }
+  const max = used + left
+  return { known: true, used, left, max, pct: max > 0 ? Math.min(100, Math.round((used / max) * 100)) : 0 }
+}
+
+/** 整本/月：来自服务端 status 的 `campaignQuota`；上限＝used+left（常量/可动态改）。 */
+export function campaignQuotaSummary(campaignQuota) {
+  const c = (campaignQuota && typeof campaignQuota === 'object' && !Array.isArray(campaignQuota)) ? campaignQuota : {}
+  const used = Number.isFinite(c.booksUsed) ? Math.max(0, c.booksUsed) : 0
+  const left = Number.isFinite(c.booksLeft) ? Math.max(0, c.booksLeft) : null
+  if (c.unknown || left === null) return { known: false, used, left: null, max: null }
+  return { known: true, used, left, max: used + left }
+}
+
 /** GiB 优先、太小退回通用单位。 */
 export function gibText(n) {
   if (!Number.isFinite(n) || n < 0) return ''
