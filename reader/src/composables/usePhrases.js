@@ -21,6 +21,7 @@ const state = reactive({
 // 匹配索引：每个变形（含基本形） → { base, entry, wordCount }
 // 非 reactive（只读大 Map，避免 proxy 开销）
 let matchIndex = new Map()
+let separableIndex = new Map()
 let maxPhraseWords = 2
 
 let initPromise = null
@@ -35,6 +36,7 @@ async function init() {
       const data = await res.json()
       const built = buildMatchIndex(data)
       matchIndex = built.matchIndex
+      separableIndex = built.separableIndex || new Map()
       maxPhraseWords = built.maxPhraseWords
       state.entries = data
       state.loaded = true
@@ -56,7 +58,7 @@ async function init() {
  */
 function scanParagraph(text) {
   if (!state.loaded) return []
-  return scanParagraphText(text, matchIndex, maxPhraseWords)
+  return scanParagraphText(text, matchIndex, maxPhraseWords, separableIndex)
 }
 
 /** 词组测验数据：转为数组形态 [{ phrase, defs, pos, verb, particle, forms }] */

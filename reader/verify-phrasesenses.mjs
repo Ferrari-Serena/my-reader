@@ -1,0 +1,210 @@
+/**
+ * 细案 v3 §5.4／§5.5 词组显示门（verify-phrasesenses）：数据 schema、闸 A/B 旗标、
+ * 三分支弹窗模型、折叠区谓词、熟词僻义门、UI 源码用词。不依赖浏览器、不触网。
+ * 运行目录：reader/。
+ */
+
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { dirname, join } from 'node:path'
+import {
+  buildPopupModel,
+  gateCurrentSense,
+  shownSenses,
+  foldModel,
+  rareSenseLabel,
+  senseSourceAllowed,
+  PHRASE_ASSET_GATE_B_PASSED,
+  PHRASE_EXISTING_SENSES_APPROVED,
+  PHRASE_WORDNET_ATTRIBUTION_READY,
+  PHRASE_RARE_SENSE_VERIFIED,
+  PHRASE_FALLBACK_LINE,
+  PHRASE_FOLD_TITLE,
+  PHRASE_FOLD_PATTERN_LABEL,
+  PHRASE_FOLD_EXAMPLES_LABEL,
+  PHRASE_FOLD_EXPAND,
+  PHRASE_FOLD_COLLAPSE,
+  PHRASE_RARE_PREFIX,
+} from './src/utils/phraseDisplay.js'
+import { separablePatternFor, buildMatchIndex } from './src/utils/phraseSolve.js'
+
+const __dirname = dirname(fileURLToPath(import.meta.url))
+const read = (rel) => readFileSync(join(__dirname, rel), 'utf8')
+const phrases = JSON.parse(readFileSync(join(__dirname, 'public/data/phrases.json'), 'utf8'))
+
+let pass = 0
+let fail = 0
+function t(name, cond, detail = '') {
+  if (cond) {
+    pass++
+    console.log(`  ok ${name}`)
+  } else {
+    fail++
+    console.log(`  FAIL ${name}${detail ? '  ← ' + detail : ''}`)
+  }
+}
+
+// ═══ 1. 数据 schema ═══
+console.log('\n[phrases.json schema]')
+const entries = Object.entries(phrases)
+const withSenses = entries.filter(([, e]) => Array.isArray(e.senses) && e.senses.length)
+const vp = entries.filter(([, e]) => e.verb && e.particle)
+let senseCount = 0
+const bad = []
+for (const [base, e] of withSenses) {
+  const ranks = new Set()
+  for (const s of e.senses) {
+    senseCount++
+    if (typeof s.id !== 'string' || !s.id.trim()) bad.push(`${base}#${s.rank}: id`)
+    if (!Number.isInteger(s.rank) || ranks.has(s.rank)) bad.push(`${base}#${s.rank}: rank 非整数或重复`)
+    ranks.add(s.rank)
+    if (typeof s.zh !== 'string' || !s.zh.trim()) bad.push(`${base}#${s.rank}: zh`)
+    if (typeof s.pattern !== 'string') bad.push(`${base}#${s.rank}: pattern 类型`)
+    if (s.examples !== undefined && !Array.isArray(s.examples)) bad.push(`${base}#${s.rank}: examples 类型`)
+    if (typeof s.src !== 'string') bad.push(`${base}#${s.rank}: src 缺失`)
+  }
+}
+t('词组总数 3,297', entries.length === 3297, `实得 ${entries.length}`)
+t('verb+particle 398 条', vp.length === 398, `实得 ${vp.length}`)
+t('带 senses 320 条', withSenses.length === 320, `实得 ${withSenses.length}`)
+t('义项总数 870', senseCount === 870, `实得 ${senseCount}`)
+t('senses 必填 id/rank/zh、rank 唯一、pattern/examples 类型正确', bad.length === 0, bad.slice(0, 5).join(' | '))
+{
+  const wn = entries.flatMap(([, e]) => e.senses || []).filter(s => s.src === 'wn').length
+  const drafted = entries.flatMap(([, e]) => e.senses || []).filter(s => s.src === 'drafted').length
+  const withEx = entries.flatMap(([, e]) => e.senses || []).filter(s => Array.isArray(s.examples) && s.examples.length).length
+  t('来源分布：wn 701／drafted 169', wn === 701 && drafted === 169, `wn=${wn} drafted=${drafted}`)
+  t('非空 examples 637 个义项', withEx === 637, `实得 ${withEx}`)
+}
+
+// ═══ 2. 出厂旗标与 enabled 默认关 ═══
+console.log('\n[闸 A/B 出厂默认]')
+t('闸 B 放行旗标默认 false', PHRASE_ASSET_GATE_B_PASSED === false)
+t('既有 senses 放行旗标默认 false（drafted 169 隐藏）', PHRASE_EXISTING_SENSES_APPROVED === false)
+t('WordNet 署名声明旗标默认 false', PHRASE_WORDNET_ATTRIBUTION_READY === false)
+t('熟词僻义验证旗标默认 false', PHRASE_RARE_SENSE_VERIFIED === false)
+t('398 条可分离 pattern 出厂 enabled=false', vp.every(([, e]) => separablePatternFor(e).enabled === false))
+t('buildMatchIndex 出厂 separableIndex 为空', buildMatchIndex(phrases).separableIndex.size === 0)
+
+// ═══ 3. 显示门（gateCurrentSense / shownSenses） ═══
+console.log('\n[显示门]')
+const SENSES = [
+  { id: 'x#1', rank: 1, zh: '查阅', src: 'wn', pattern: 'look up + 词', examples: [{ text: 'Look it up.' }] },
+  { id: 'x#2', rank: 2, zh: '抬头看', src: 'drafted', pattern: 'look up', examples: [] },
+]
+const OPEN = { wordnetAttributionReady: true, existingSensesApproved: true }
+const WN_ONLY = { wordnetAttributionReady: true }
+t('未放行：任何义项都不显示（shownSenses=[]）', shownSenses(SENSES).length === 0)
+t('仅 wn 署名声明：只显示 wn，drafted 仍隐藏',
+  shownSenses(SENSES, WN_ONLY).length === 1 && shownSenses(SENSES, WN_ONLY)[0].rank === 1)
+t('source 规则：wn 看署名旗标、drafted 看既有放行旗标',
+  senseSourceAllowed(SENSES[0], { wordnetAttributionReady: true }) === true &&
+  senseSourceAllowed(SENSES[0], { existingSensesApproved: true }) === false &&
+  senseSourceAllowed(SENSES[1], { existingSensesApproved: true }) === true &&
+  senseSourceAllowed(SENSES[1], { wordnetAttributionReady: true }) === false)
+t('annotated 显示本句义', gateCurrentSense({ state: 'annotated', rank: 1, hits: [] }, SENSES, WN_ONLY)?.rank === 1)
+t('unique 显示本句义', gateCurrentSense({ state: 'unique', rank: 1, hits: [] }, SENSES, WN_ONLY)?.rank === 1)
+for (const state of ['fallback', 'multi', 'zero']) {
+  t(`${state} 不显示本句义`, gateCurrentSense({ state, rank: 1, hits: [] }, SENSES, OPEN) === null)
+}
+t('cloud 无校准字段不显示本句义（校准前一律不算）',
+  gateCurrentSense({ state: 'cloud', rank: 1, cloudStatus: 'cloud' }, SENSES, OPEN) === null)
+t('cloud 仅显式校准后显示', gateCurrentSense({ state: 'cloud', rank: 1 }, SENSES, { ...OPEN, cloudCalibrated: true })?.rank === 1)
+t('显示门也服从闸 B（drafted rank 门不过）',
+  gateCurrentSense({ state: 'unique', rank: 2, hits: [] }, SENSES, WN_ONLY) === null)
+
+// ═══ 4. 三分支弹窗模型 ═══
+console.log('\n[三分支 · 逐字文案]')
+t('回落句逐字', PHRASE_FALLBACK_LINE === '本句义暂未确定，以下为词典释义。')
+{
+  const noSenses = buildPopupModel({ phrase: 'look up', defs: ['查阅', '好转'] })
+  t('无 senses → 仅 词组义＋defs（mode=defs，无回落句）',
+    noSenses.mode === 'defs' && noSenses.senses.length === 0 && noSenses.fallbackLine === '' &&
+    noSenses.currentSense === null && noSenses.fold.available === false)
+}
+{
+  const hidden = buildPopupModel({ phrase: 'look up', defs: ['查阅'], senses: SENSES, resolution: { state: 'unique', rank: 1, hits: [] } })
+  t('有 senses 但闸 B 全挡 → 回落 词组义＋defs（不显示本句义/词典义列表）',
+    hidden.mode === 'defs' && hidden.currentSense === null && hidden.fallbackLine === '' && hidden.senses.length === 0)
+  const wnOpen = buildPopupModel({
+    phrase: 'look up', defs: ['查阅'], senses: SENSES,
+    resolution: { state: 'unique', rank: 1, hits: [] },
+  }, WN_ONLY)
+  t('gate 过：本句义＝选中义，无回落句，词典义只列可见义项',
+    wnOpen.mode === 'senses' && wnOpen.currentSense?.rank === 1 && wnOpen.fallbackLine === '' &&
+    wnOpen.senses.length === 1 && wnOpen.senses[0].rank === 1)
+  for (const state of ['multi', 'zero', 'fallback']) {
+    const fb = buildPopupModel({
+      phrase: 'look up', defs: ['查阅'], senses: SENSES,
+      resolution: { state, rank: null, hits: [] },
+    }, OPEN)
+    t(`gate 不过（${state}）→ 顶部回落句＋词典义列表`,
+      fb.mode === 'senses' && fb.currentSense === null && fb.fallbackLine === PHRASE_FALLBACK_LINE &&
+      fb.senses.length === 2)
+  }
+  const cloudM = buildPopupModel({
+    phrase: 'look up', defs: ['查阅'], senses: SENSES,
+    resolution: { state: 'cloud', rank: 1, cloudStatus: 'cloud', cloudSource: 'model' },
+  }, OPEN)
+  t('cloud 未校准→回落句（不显示本句义）', cloudM.currentSense === null && cloudM.fallbackLine === PHRASE_FALLBACK_LINE)
+}
+
+// ═══ 5. 折叠区（闸 B） ═══
+console.log('\n[搭配与例句折叠区]')
+t('逐字：标题/标签/展开收起',
+  PHRASE_FOLD_TITLE === '搭配与例句' && PHRASE_FOLD_PATTERN_LABEL === '常见搭配' &&
+  PHRASE_FOLD_EXAMPLES_LABEL === '例句' && PHRASE_FOLD_EXPAND === '展开' && PHRASE_FOLD_COLLAPSE === '收起')
+{
+  t('闸 B 未放行：即使有 pattern/examples 也不渲染',
+    foldModel(SENSES[0], SENSES, {}).available === false &&
+    foldModel(SENSES[0], SENSES, { wordnetAttributionReady: true }).available === false)
+  t('闸 B 放行且有数据：可渲染（pattern＋examples）',
+    foldModel(SENSES[0], SENSES, { assetGateBPassed: true }).available === true &&
+    foldModel(SENSES[0], SENSES, { assetGateBPassed: true }).pattern === 'look up + 词' &&
+    foldModel(SENSES[0], SENSES, { assetGateBPassed: true }).examples.length === 1)
+  const empty = [{ rank: 1, zh: '空', src: 'wn', pattern: '', examples: [] }]
+  t('闸 B 放行但无 pattern/examples：整块不渲染', foldModel(empty[0], empty, { assetGateBPassed: true }).available === false)
+  const noSense = [{ rank: 1, zh: '无', src: 'wn', pattern: '', examples: [{ text: 'Ex one.' }] }]
+  t('只有 examples 也可渲染', foldModel(noSense[0], noSense, { assetGateBPassed: true }).available === true)
+  const gateOpen = buildPopupModel({
+    phrase: 'look up', defs: ['查阅'], senses: SENSES,
+    resolution: { state: 'unique', rank: 1, hits: [] },
+  }, { wordnetAttributionReady: true, assetGateBPassed: true })
+  t('默认折叠：模型只给数据，foldOpen 初值 false 由组件持有',
+    gateOpen.fold.available === true && /const foldOpen = ref\(false\)/.test(read('src/components/WordPopup.vue')))
+}
+
+// ═══ 6. 熟词僻义（PD-31 O-1 裁 A） ═══
+console.log('\n[熟词僻义]')
+{
+  const rareSense = { rank: 2, zh: '抬头看', src: 'wn', rare: true, commonZh: '查阅' }
+  t('文案前缀逐字', PHRASE_RARE_PREFIX === '熟词僻义：常见义为 ')
+  t('未验证不显示', rareSenseLabel(rareSense, {}) === '')
+  t('验证通过＋已验证常见义才显示', rareSenseLabel(rareSense, { rareSenseVerified: true }) === '熟词僻义：常见义为 查阅')
+  t('rank≠1 不自动当僻义', rareSenseLabel({ rank: 2, zh: 'x', commonZh: '查阅' }, { rareSenseVerified: true }) === '')
+  t('缺常见义不显示', rareSenseLabel({ rank: 2, rare: true }, { rareSenseVerified: true }) === '')
+}
+
+// ═══ 7. UI 源码边界 ═══
+console.log('\n[UI 源码]')
+{
+  const popup = read('src/components/WordPopup.vue')
+  const display = read('src/utils/phraseDisplay.js')
+  const solve = read('src/utils/phraseSolve.js')
+  const rv = read('src/views/ReaderView.vue')
+  t('WordPopup／phraseDisplay／phraseSolve 不含「精准」', ![popup, display, solve].some(s => s.includes('精准')))
+  t('WordPopup 不显示「来源待核」「判断中」占位', !popup.includes('来源待核') && !popup.includes('判断中'))
+  t('WordPopup 三分支模板：hasSenses → hasSimpleDefs → v-else 顺序保留',
+    popup.indexOf('v-if="hasSenses"') > 0 &&
+    popup.indexOf('v-else-if="hasSimpleDefs"') > popup.indexOf('v-if="hasSenses"') &&
+    popup.indexOf('<template v-else>') > popup.indexOf('v-else-if="hasSimpleDefs"'))
+  t('WordPopup 走 buildPopupModel，不再接受 cloud 为本地显示门',
+    popup.includes('buildPopupModel(props.phraseInfo)') && !/\['unique', 'annotated', 'cloud'\]/.test(popup))
+  t('WordPopup 使用回落句／折叠区／僻义标签绑定',
+    popup.includes('{{ fallbackLine }}') && popup.includes('v-if="fold.available"') && popup.includes('{{ rareLabel }}'))
+  t('ReaderView 不透传 parts 入云端载荷（parts 仅本地）',
+    !/resolveCloudSense\(\{[^}]*parts/.test(rv) && !/payload[^\n]*parts/.test(rv))
+}
+
+console.log(`\n${pass} passed, ${fail} failed`)
+if (fail > 0) process.exit(1)

@@ -41,6 +41,8 @@ cd worker && npm test
 - `reader/verify-feedbackui.mjs` — 反馈通道客户端（匿名键 / 诊断采集与白名单收口 / 最近错误环 / 路由记忆 / 提交与拉取；含与 `worker/src/feedback.js` 的逐常量漂移闸）
 - `reader/verify-offline.mjs` — 离线「手感」（第 14 步块 C）：`navigator.onLine` 判定与文案（0 条不说话／单复数）、监听幂等与解除，+ **真调** `mrSwPrecache()` 看注入后的 `PRECACHE`（书架入口索引在不在壳里）；另含 `main.js`／`App.vue` 的接线来源级断言
 - `reader/verify-sw.mjs` — Service Worker（`sw.js` ＋ `reader/src/utils/swUpdate.js`）：路由分流 / 壳预缓存与 runtime 体量闸 / 更新横幅与 `SKIP_WAITING`；页面侧注册 URL 带构建版本查询串（换缓存键，躲开 CF 边缘缓存）
+- `reader/verify-phrasesep.mjs` — 词组可分离匹配（动词+小品词 gap=词 token 数、引号/分号停标点、重叠消解、`parts` 形状、`sentenceForToken` 同规则、扫描性能）
+- `reader/verify-phrasesenses.mjs` — 词组义项弹窗显示门（三分支模型、来源放行旗标、搭配与例句折叠区、熟词僻义门、UI 用词边界）
 - `worker/verify-worker.mjs` — Worker 路由 / 缓存 / CORS / 限流纯函数
 - `worker/verify-auth.mjs` — `auth.js` 纯逻辑（base64url / tokenHash / 会话上限）
 - `worker/verify-authapi.mjs` — 认证接口（cookie 解析 / Origin 闸 / 真 SQLite 跑真 SQL）

@@ -16,22 +16,22 @@
             </div>
           </div>
 
-          <!-- 词组义项弹窗（§5.7 四块）：有 senses 时替代单词义区域 -->
+          <!-- 词组义项弹窗（细案 v3 §5.4 三分支）：有可见 senses 时替代单词义区域 -->
           <div v-if="hasSenses" class="phrase-sense-panel">
-            <section class="sense-block">
+            <section v-if="currentSense" class="sense-block">
               <h4 class="sense-label">本句义</h4>
-              <p v-if="currentSense" class="sense-current">{{ currentSense.zh }}</p>
-              <div v-else class="cloud-note">
-                <p class="sense-unresolved">{{ unresolvedText }}</p>
-              </div>
-              <p v-if="currentSense && cloudSourceText" class="sense-source">{{ cloudSourceText }}</p>
+              <p class="sense-current">{{ currentSense.zh }}</p>
+              <p v-if="cloudSourceText" class="sense-source">{{ cloudSourceText }}</p>
+              <p v-if="rareLabel" class="sense-rare">{{ rareLabel }}</p>
             </section>
+            <!-- 显示门不过：顶部一行回落句，不出现「本句义」标签，也不留任何等待态占位 -->
+            <p v-else class="sense-unresolved sense-fallback">{{ fallbackLine }}</p>
 
             <section class="sense-block">
               <h4 class="sense-label">词典义</h4>
               <ol class="sense-list">
                 <li
-                  v-for="s in phraseInfo.senses"
+                  v-for="s in visibleSenses"
                   :key="s.rank"
                   class="sense-item"
                   :class="{ 'sense-hit': isHitSense(s), 'sense-current': isCurrentSense(s) }"
@@ -40,6 +40,31 @@
                   <span v-if="isCurrentSense(s)" class="sense-star">（★ ＝ 本句用的这条）</span>
                 </li>
               </ol>
+            </section>
+
+            <!-- 搭配与例句：默认折叠；闸 B 放行且已有非空 pattern/examples 才渲染 -->
+            <section v-if="fold.available" class="sense-block phrase-fold">
+              <div class="fold-head">
+                <h4 class="sense-label fold-title">{{ foldTitle }}</h4>
+                <button
+                  type="button"
+                  class="fold-toggle"
+                  :aria-expanded="foldOpen ? 'true' : 'false'"
+                  @click="foldOpen = !foldOpen"
+                >{{ foldOpen ? foldCollapseText : foldExpandText }}</button>
+              </div>
+              <div v-if="foldOpen" class="fold-body">
+                <div v-if="fold.pattern" class="fold-group">
+                  <p class="fold-sub">{{ foldPatternLabel }}</p>
+                  <p class="sense-pattern">{{ fold.pattern }}</p>
+                </div>
+                <div v-if="fold.examples.length" class="fold-group">
+                  <p class="fold-sub">{{ foldExamplesLabel }}</p>
+                  <ul class="fold-examples">
+                    <li v-for="(ex, i) in fold.examples" :key="i" class="sense-literal">{{ ex }}</li>
+                  </ul>
+                </div>
+              </div>
             </section>
           </div>
 
@@ -132,7 +157,16 @@
 </template>
 
 <script setup>
+import { ref, watch } from 'vue'
 import { useTTS } from '../composables/useTTS.js'
+import {
+  buildPopupModel,
+  PHRASE_FOLD_TITLE,
+  PHRASE_FOLD_PATTERN_LABEL,
+  PHRASE_FOLD_EXAMPLES_LABEL,
+  PHRASE_FOLD_EXPAND,
+  PHRASE_FOLD_COLLAPSE,
+} from '../utils/phraseDisplay.js'
 
 const props = defineProps({
   word: { type: String, default: '' },
@@ -154,12 +188,13 @@ const OFFLINE_COPY = '这个词所在的字母分片还没到本机。'
 const tts = useTTS()
 const visible = computed(() => !!props.word)
 
-const hasSenses = computed(() =>
-  Array.isArray(props.phraseInfo?.senses) && props.phraseInfo.senses.length > 0
-)
+// 显示门与三分支（细案 v3 §5.4／PD delta §1）：纯函数在 utils/phraseDisplay.js
+const model = computed(() => buildPopupModel(props.phraseInfo))
+
+const hasSenses = computed(() => model.value.mode === 'senses')
 
 const hasSimpleDefs = computed(() =>
-  !hasSenses.value &&
+  model.value.mode === 'defs' &&
   Array.isArray(props.phraseInfo?.defs) &&
   props.phraseInfo.defs.length > 0
 )
@@ -168,11 +203,18 @@ const resolution = computed(() =>
   props.phraseInfo?.resolution || { state: 'zero', rank: null, hits: [] }
 )
 
-const currentSense = computed(() => {
-  if (!hasSenses.value || !resolution.value.rank) return null
-  if (!['unique', 'annotated', 'cloud'].includes(resolution.value.state)) return null
-  return props.phraseInfo.senses.find(s => s.rank === resolution.value.rank) || null
-})
+const visibleSenses = computed(() => model.value.senses)
+const currentSense = computed(() => model.value.currentSense)
+const fallbackLine = computed(() => model.value.fallbackLine)
+const fold = computed(() => model.value.fold)
+const rareLabel = computed(() => model.value.rareLabel)
+const foldTitle = PHRASE_FOLD_TITLE
+const foldPatternLabel = PHRASE_FOLD_PATTERN_LABEL
+const foldExamplesLabel = PHRASE_FOLD_EXAMPLES_LABEL
+const foldExpandText = PHRASE_FOLD_EXPAND
+const foldCollapseText = PHRASE_FOLD_COLLAPSE
+const foldOpen = ref(false)
+watch(() => props.word, () => { foldOpen.value = false })
 
 const hitRanks = computed(() => (resolution.value.hits || []).map(hit => hit.rank))
 
@@ -189,30 +231,14 @@ const showActions = computed(() => (
   ['hit', 'english', 'miss', 'error', 'offline'].includes(props.lookupState)
 ))
 
-/** 来源标签：说「这话从哪来」，不说「有多确定」。 */
+/** 来源标签：说「这话从哪来」，不说「有多确定」（仅本句义确实展示时出现）。 */
 const cloudSourceText = computed(() => {
-  if (resolution.value.cloudStatus !== 'cloud') return ''
+  if (resolution.value.state !== 'cloud' || resolution.value.cloudStatus !== 'cloud') return ''
   const source = resolution.value.cloudSource
   if (source === 'cache') return '缓存判断'
   if (source === 'legacy') return '旧版判断'
   if (source === 'model') return '模型判断'
   return ''
-})
-
-const unresolvedText = computed(() => {
-  if (resolution.value.cloudStatus === 'loading') return '云端判断中…'
-  if (resolution.value.cloudStatus === 'disabled') return '云端已关闭'
-  if (resolution.value.cloudStatus === 'unavailable') return '云端暂不可用'
-  if (resolution.value.cloudStatus === 'rate_limited') return '请求太频繁，稍后再试'
-  if (resolution.value.cloudStatus === 'unauthorized') return '登录后可判断这本书'
-  if (resolution.value.cloudStatus === 'invalid') return '这本书暂不支持云端判断'
-  if (resolution.value.cloudStatus === 'error') return '云端判断失败'
-  if (resolution.value.cloudStatus === 'uncertain' && resolution.value.cloudReason === 'insufficient_context') {
-    return '上下文不足，云端判断不了'
-  }
-  if (resolution.value.cloudStatus === 'uncertain') return '云端未能确定'
-  if (resolution.value.cloudStatus === 'offline') return '离线未确定'
-  return '未确定'
 })
 
 function speakWord() {
@@ -392,6 +418,50 @@ export default { inheritAttrs: false }
   font-size: 12px;
   color: var(--pine);
   white-space: nowrap;
+}
+
+.sense-rare {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.sense-fallback {
+  padding: 10px 0 2px;
+  border-bottom: 1px solid var(--line);
+}
+
+.phrase-fold .fold-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.phrase-fold .fold-title {
+  margin: 0;
+}
+
+.fold-toggle {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-btn);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.fold-sub {
+  margin: 8px 0 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.fold-examples {
+  margin: 0;
+  padding-left: 18px;
 }
 
 .sense-pattern {

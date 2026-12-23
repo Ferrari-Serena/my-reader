@@ -330,7 +330,7 @@ import WordPopup from '../components/WordPopup.vue'
 import { useVocabulary } from '../composables/useVocabulary'
 import { usePhrases, sentenceForToken } from '../composables/usePhrases'
 import { usePhraseAnnotations } from '../composables/usePhraseAnnotations.js'
-import { resolvePhraseSenseWithAnnotation } from '../utils/phraseSolve.js'
+import { resolvePhraseSenseWithAnnotation, spanContainsToken } from '../utils/phraseSolve.js'
 import { cloudNeeded, resolveCloudSense } from '../utils/phraseCloud.js'
 import { buildDictAlias, resolveDictKey, addEntryForms } from '../utils/dictIndex.js'
 import { lookup as lookupZh, normalizeWord } from '../utils/zhDict.js'
@@ -1108,6 +1108,20 @@ let dictAlias = new Map() // 表面形 → 词条 key
 const resolveKey = (word) => resolveDictKey(word, dictionary.value, dictAlias)
 
 /**
+ * 当前章词组 spans（按章缓存一次扫描，供高亮与点击共用同一口径）。
+ * 值：paraId → span[]（span 带 parts；可分离只标 parts 两段）。
+ */
+const chapterPhraseSpans = computed(() => {
+  const result = {}
+  if (!currentChapter.value || isImageBook.value || !phrases.loaded.value) return result
+  for (const para of currentChapter.value.paragraphs) {
+    const spans = phrases.scanParagraph(para.text)
+    if (spans.length) result[para.id] = spans
+  }
+  return result
+})
+
+/**
  * 段落词标记预计算（computed，一次计算覆盖 annotated/saved/phrase 三类标记）。
  * 模板不调用方法，只做 O(1) 查找 —— 确保 Vue 响应式依赖追踪可靠。
  * 依赖：currentChapter, vocab.savedSet（saved/annotated）, phrases.loaded（词组命中即标）
@@ -1122,20 +1136,22 @@ const paraWordTags = computed(() => {
   if (saved.size) {
     for (const e of Object.values(vocab.words.value)) addEntryForms(lookupSet, e)
   }
-  const phraseLoaded = phrases.loaded.value
+  const scanned = chapterPhraseSpans.value
 
   for (const para of currentChapter.value.paragraphs) {
     const tokens = para.text.split(/(\s+)/)
     const tagMap = new Map()
     const annoSet = new Set(para.annotatedWords || [])
 
-    // 先标注词组（最高优先级）
-    const phraseSpans = phraseLoaded ? phrases.scanParagraph(para.text) : []
+    // 先标注词组（最高优先级）：只标 parts（可分离的 gap 宾语不标 phrase、可正常点词）
+    const phraseSpans = scanned[para.id] || []
     for (const s of phraseSpans) {
-      for (let i = s.start; i <= s.end; i++) {
-        const tags = tagMap.get(i) || new Set()
-        tags.add('phrase')
-        tagMap.set(i, tags)
+      for (const part of s.parts) {
+        for (let i = part.start; i <= part.end; i++) {
+          const tags = tagMap.get(i) || new Set()
+          tags.add('phrase')
+          tagMap.set(i, tags)
+        }
       }
     }
 
@@ -1171,16 +1187,8 @@ function cancelPhraseCloud() {
   phraseCloudPrompt.value = null
 }
 
-// 词组 spans（供 WordPopup 显示词组信息），与词组高亮同口径（命中即标）
-const paraPhraseSpans = computed(() => {
-  const result = {} // paraId → spans[]
-  if (!currentChapter.value || isImageBook.value || !phrases.loaded.value) return result
-  for (const para of currentChapter.value.paragraphs) {
-    const spans = phrases.scanParagraph(para.text)
-    if (spans.length) result[para.id] = spans
-  }
-  return result
-})
+// 词组 spans（供 WordPopup 显示词组信息），与词组高亮同口径（命中即标；复用按章缓存）
+const paraPhraseSpans = computed(() => chapterPhraseSpans.value)
 
 // 存储 key 是 lemma（went → go），弹窗的收藏态按 点击词 或 其 lemma 任一命中判定
 const isSelectedSaved = computed(() => {
@@ -1368,7 +1376,7 @@ function onWordClick(event) {
 async function openWordLookup(word, paraId, tokenIdx) {
   phraseCloudPrompt.value = null
   const span = (paraPhraseSpans.value[paraId] || [])
-    .find(s => tokenIdx >= s.start && tokenIdx <= s.end)
+    .find(s => spanContainsToken(s, tokenIdx))
   if (span) {
     const entry = phrases.get(span.base)
     const para = currentChapter.value?.paragraphs.find(p => p.id === paraId)
@@ -1381,7 +1389,10 @@ async function openWordLookup(word, paraId, tokenIdx) {
         defs: span.defs,
         literal: entry.literal || '',
         senses: entry.senses,
-        resolution: localResolution
+        resolution: localResolution,
+        parts: span.parts,
+        split: span.split,
+        match: span.match,
       }
       // B4（RT 前置审）：P0 本地链路不自动外发；P1 需告知/预览/撤销后再开启。
       // 告知层：真正外发前先弹「本句将用于模型释义」，用户确认后才发（W-07）。

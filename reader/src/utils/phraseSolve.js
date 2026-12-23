@@ -9,9 +9,30 @@
  * 标注记录形状：
  *   { chapterId, paragraphId, start, end, phrase, rank, source }
  * 其中 start/end 与 `scanParagraphText` 的 token 下标同口径。
+ *
+ * 词组 span 统一形状（细案 v3 · B1）：
+ *   { base, defs, start, end, parts:[{start,end},…], split, match }
+ * - 连续匹配：parts=[{start,end}]、split=false、match='contiguous'；
+ * - 可分离匹配：parts 两段（verb／particle），start/end 为整体范围（含 gap）、
+ *   split=true、match='separable'；gap 中宾语不标词组、可正常点词。
+ * - 可分离 pattern.enabled 默认 false，仅金标 FPR≤2% 且 TP+FP≥100 后按清单启用。
  */
 
 export const SENTENCE_END = /[.!?]$/
+/** 可分离匹配与分句共用的停标点（剥离引号/括号后判结尾）。 */
+export const SEP_STOP = /[.!?;]$/
+export const SEPARABLE_MAX_GAP = 5
+export const SEPARABLE_STOP = Object.freeze(['.', '!', '?', ';'])
+
+/** 只剥掉贴在词两头的引号/括号，保留句末标点供 SEP_STOP 判定（`up."`/`up.)`/`up;`）。 */
+export function stripEdgeQuotes(raw) {
+  return String(raw || '').replace(/^["'“”‘’(\[{]+|["'“”‘’)\]}]+$/g, '')
+}
+
+/** token 是否是句末（含分号；引号/括号收尾不影响判定）。 */
+export function endsSentence(raw) {
+  return SEP_STOP.test(stripEdgeQuotes(raw))
+}
 
 export function cleanToken(tok) {
   return String(tok || '')
@@ -46,34 +67,53 @@ export function resolvePhraseSense(entry, sentence) {
 
 /**
  * 取 tokenIdx 所在的一句（tokenIdx 与模板里 `para.text.split(/(\s+)/)` 对齐）。
- * 句边界沿用 scanParagraph 的 SENTENCE_END。
+ * 句边界与可分离 span 同一规则：剥引号/括号后以 `[.!?;]` 判停（RT 回执）。
  */
 export function sentenceForToken(text, tokenIdx) {
   const tokens = String(text || '').split(/(\s+)/)
   let start = 0
   for (let i = tokenIdx - 1; i >= 0; i--) {
-    if (/\S/.test(tokens[i]) && SENTENCE_END.test(tokens[i])) {
+    if (/\S/.test(tokens[i]) && endsSentence(tokens[i])) {
       start = i + 1
       break
     }
   }
   let end = tokens.length - 1
-  for (let i = tokenIdx + 1; i < tokens.length; i++) {
-    if (/\S/.test(tokens[i]) && SENTENCE_END.test(tokens[i])) {
-      end = i
-      break
+  if (/\S/.test(tokens[tokenIdx]) && endsSentence(tokens[tokenIdx])) {
+    end = tokenIdx
+  } else {
+    for (let i = tokenIdx + 1; i < tokens.length; i++) {
+      if (/\S/.test(tokens[i]) && endsSentence(tokens[i])) {
+        end = i
+        break
+      }
     }
   }
   return tokens.slice(start, end + 1).join('').replace(/\s+/g, ' ').trim()
 }
 
+/** 出厂可分离 pattern：verb+particle 条目默认生成，`enabled` 恒为 false。 */
+export function separablePatternFor(entry) {
+  if (!entry || !entry.verb || !entry.particle) return null
+  if (entry.pattern && entry.pattern.type === 'separable') return entry.pattern
+  return {
+    type: 'separable',
+    verb: entry.verb,
+    particle: entry.particle,
+    maxGap: SEPARABLE_MAX_GAP,
+    stop: [...SEPARABLE_STOP],
+    enabled: false,
+  }
+}
+
 /**
  * 由 phrases 数据构建匹配索引。
  * @param {Record<string, object>} entries basePhrase -> entry
- * @returns {{matchIndex: Map<string, object>, maxPhraseWords: number}}
+ * @returns {{matchIndex: Map<string, object>, maxPhraseWords: number, separableIndex: Map<string, object[]>}}
  */
 export function buildMatchIndex(entries = {}) {
   const idx = new Map()
+  const separableIndex = new Map()
   let maxPhraseWords = 2
   for (const [base, entry] of Object.entries(entries)) {
     const wc = base.split(' ').length
@@ -84,8 +124,86 @@ export function buildMatchIndex(entries = {}) {
       if (fwc > maxPhraseWords) maxPhraseWords = fwc
       idx.set(form, { base, entry, wordCount: fwc })
     }
+
+    // 可分离：只收 enabled=true 且 base 为两词（verb + particle）的条目；
+    // 动词屈折形从 forms 剥掉尾部 particle 得到（forms 已覆盖屈折形）。
+    const pattern = separablePatternFor(entry)
+    if (!pattern || pattern.enabled !== true) continue
+    if (base.trim().split(/\s+/).length !== 2) continue
+    const particle = pattern.particle
+    const verbForms = new Set([pattern.verb])
+    for (const form of entry.forms || []) {
+      const words = String(form).trim().split(/\s+/)
+      if (words.length === 2 && words[1] === particle) verbForms.add(words[0])
+    }
+    const maxGap = Number.isInteger(pattern.maxGap) ? pattern.maxGap : SEPARABLE_MAX_GAP
+    for (const verbToken of verbForms) {
+      if (!verbToken) continue
+      const list = separableIndex.get(verbToken) || []
+      list.push({ base, entry, particle, maxGap })
+      separableIndex.set(verbToken, list)
+    }
   }
-  return { matchIndex: idx, maxPhraseWords }
+  return { matchIndex: idx, maxPhraseWords, separableIndex }
+}
+
+/** token 是否落在 span 的高亮段（可分离只看 parts，gap 中宾语不算）。 */
+export function spanContainsToken(span, tokenIdx) {
+  if (!span) return false
+  const parts = Array.isArray(span.parts) && span.parts.length
+    ? span.parts
+    : [{ start: span.start, end: span.end }]
+  return parts.some(p => tokenIdx >= p.start && tokenIdx <= p.end)
+}
+
+/**
+ * 候选消解：连续优先 → 长者优先（end-start 大）→ 先到先得；整体范围冲突即弃。
+ * @param {{start:number,end:number,priority:number}[]} candidates priority 0=contiguous 1=separable
+ */
+export function resolveSpanCandidates(candidates = []) {
+  const ordered = [...candidates].sort((a, b) => {
+    if (a.priority !== b.priority) return a.priority - b.priority
+    const lenDiff = (b.end - b.start) - (a.end - a.start)
+    if (lenDiff !== 0) return lenDiff
+    return a.start - b.start
+  })
+  const accepted = []
+  for (const cand of ordered) {
+    const clash = accepted.some(a => cand.start <= a.end && a.start <= cand.end)
+    if (!clash) accepted.push(cand)
+  }
+  return accepted.sort((a, b) => a.start - b.start)
+}
+
+function contiguousSpan(slice, hit) {
+  const start = slice[0].idx
+  const end = slice[slice.length - 1].idx
+  return {
+    start,
+    end,
+    base: hit.base,
+    defs: hit.entry.defs || [],
+    parts: [{ start, end }],
+    split: false,
+    match: 'contiguous',
+  }
+}
+
+function separableSpan(verbWord, particleWord, hit) {
+  const start = verbWord.idx
+  const end = particleWord.idx
+  return {
+    start,
+    end,
+    base: hit.base,
+    defs: hit.entry.defs || [],
+    parts: [
+      { start: verbWord.idx, end: verbWord.idx },
+      { start: particleWord.idx, end: particleWord.idx },
+    ],
+    split: true,
+    match: 'separable',
+  }
 }
 
 /**
@@ -93,9 +211,10 @@ export function buildMatchIndex(entries = {}) {
  * @param {string} text 段落原文
  * @param {Map<string, object>} matchIndex buildMatchIndex 产出的匹配表
  * @param {number} maxPhraseWords 最长短语词数
- * @returns {{start:number, end:number, base:string, defs:string[]}[]}
+ * @param {Map<string, object[]>} [separableIndex] buildMatchIndex 产出的可分离索引（缺省=不跑可分离）
+ * @returns {{start:number, end:number, base:string, defs:string[], parts:{start:number,end:number}[], split:boolean, match:'contiguous'|'separable'}[]}
  */
-export function scanParagraphText(text, matchIndex, maxPhraseWords = 2) {
+export function scanParagraphText(text, matchIndex, maxPhraseWords = 2, separableIndex = null) {
   const tokens = String(text || '').split(/(\s+)/)
   const words = []
   for (let i = 0; i < tokens.length; i++) {
@@ -104,30 +223,56 @@ export function scanParagraphText(text, matchIndex, maxPhraseWords = 2) {
     }
   }
 
-  const spans = []
+  const candidates = []
   const claimed = new Set()
 
+  // 第 ① 遍：连续匹配（原口径，优先）
   for (let wi = 0; wi < words.length; wi++) {
     if (claimed.has(wi)) continue
     for (let len = Math.min(maxPhraseWords, words.length - wi); len >= 2; len--) {
       const slice = words.slice(wi, wi + len)
-      if (slice.slice(0, -1).some(w => SENTENCE_END.test(w.raw))) continue
+      if (slice.slice(0, -1).some(w => endsSentence(w.raw))) continue
       if (slice.some((w, k) => k > 0 && claimed.has(wi + k))) continue
       const key = slice.map(w => w.clean).filter(Boolean).join(' ')
       if (slice.some(w => !w.clean)) continue
       const hit = matchIndex.get(key)
       if (!hit) continue
-      spans.push({
-        start: slice[0].idx,
-        end: slice[slice.length - 1].idx,
-        base: hit.base,
-        defs: hit.entry.defs || []
-      })
+      candidates.push({ ...contiguousSpan(slice, hit), priority: 0 })
       for (let k = 0; k < len; k++) claimed.add(wi + k)
       break
     }
   }
-  return spans
+
+  // 第 ② 遍：可分离匹配（只跑 enabled 的 pattern；gap=verb 与 particle 之间词 token 数）
+  if (separableIndex && separableIndex.size) {
+    for (let wi = 0; wi < words.length; wi++) {
+      if (claimed.has(wi)) continue
+      const verbWord = words[wi]
+      if (!verbWord.clean || endsSentence(verbWord.raw)) continue
+      const hits = separableIndex.get(verbWord.clean)
+      if (!hits) continue
+      for (const hit of hits) {
+        let gap = 0
+        let particleAt = -1
+        for (let wj = wi + 1; wj < words.length; wj++) {
+          const cur = words[wj]
+          if (claimed.has(wj)) break
+          if (cur.clean === hit.particle) {
+            particleAt = wj
+            break
+          }
+          if (endsSentence(cur.raw)) break
+          gap++
+          if (gap > hit.maxGap) break
+        }
+        if (particleAt < 0) continue
+        if (gap > hit.maxGap) continue
+        candidates.push({ ...separableSpan(verbWord, words[particleAt], hit), priority: 1 })
+      }
+    }
+  }
+
+  return resolveSpanCandidates(candidates).map(({ priority, ...span }) => span)
 }
 
 /**
