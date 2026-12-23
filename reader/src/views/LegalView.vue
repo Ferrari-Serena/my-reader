@@ -24,55 +24,70 @@
         <span class="arrow">›</span>
       </button>
 
-      <p class="note">正文为静态占位，法务定稿后随版本更新；投诉提交需联网。</p>
+      <p class="note">用户协议、隐私说明与侵权投诉规则见本页；投诉提交需联网。</p>
       <p class="ver">
-        版本与生效日期：上线前由法务定稿，正文标「草稿 v0」<br>
-        投诉受理时限与服务承诺：待 LG 定
+        版本与生效日期：{{ LEGAL_VERSION }} · {{ LEGAL_EFFECTIVE_DATE }}<br>
+        投诉处理时限：3 个工作日回执 · 5 个工作日审查 · 1 个工作日处理 · 15 日反通知等待期
       </p>
     </template>
 
-    <!-- B · 协议／隐私正文（占位，不写条款） -->
+    <!-- B · 协议／隐私正文 -->
     <template v-else-if="view === 'doc'">
       <div class="segs">
         <button type="button" :class="['seg', { on: doc === 'terms' }]" @click="doc = 'terms'">用户协议</button>
         <button type="button" :class="['seg', { on: doc === 'privacy' }]" @click="doc = 'privacy'">隐私说明</button>
       </div>
-      <p class="draft">草稿 v0 · 未经法务定稿</p>
+      <p class="draft">生效版 {{ LEGAL_VERSION }} · {{ LEGAL_EFFECTIVE_DATE }}</p>
       <h2 class="dh2">{{ doc === 'terms' ? '用户协议' : '隐私说明' }}</h2>
-      <p class="meta2">版本 v0 · 生效日期待定 · 正文为静态占位</p>
-      <div class="pline"></div>
-      <div class="pline m"></div>
-      <div class="pline s"></div>
-      <div class="pline"></div>
-      <div class="pline m"></div>
-      <div class="pline s"></div>
-      <div class="pline"></div>
-      <p class="sub2">正文待法务定稿。本页仅占位，不构成任何条款承诺。</p>
+      <p class="meta2">版本 {{ LEGAL_VERSION }} · 生效日期 {{ LEGAL_EFFECTIVE_DATE }}</p>
+      <template v-for="sec in docSections" :key="sec.title">
+        <h3 class="doch3">{{ sec.title }}</h3>
+        <p v-for="(para, i) in sec.paras" :key="i" class="docp">{{ para }}</p>
+      </template>
     </template>
 
-    <!-- C · 侵权投诉表单 -->
+    <!-- C · 侵权投诉表单（《民法典》1195 条有效通知：真实身份信息＋初步证据，缺一不可） -->
     <template v-else-if="view === 'complaint'">
-      <p class="lead">权利人可在此提交投诉；提交后生成回执。</p>
+      <p class="lead">请完整填写带 * 的信息；材料不齐可能不构成有效通知。</p>
 
-      <label class="fl2">分类</label>
-      <select class="fld" disabled>
-        <option>{{ COMPLAINT_CATEGORY }}</option>
+      <label class="fl2" for="cp-name">投诉人姓名/名称 *</label>
+      <input id="cp-name" v-model.trim="complainant" class="fld" autocomplete="name" />
+
+      <label class="fl2" for="cp-contact">联系方式（邮箱）*</label>
+      <input id="cp-contact" v-model.trim="contact" class="fld" type="email" inputmode="email" autocomplete="email" placeholder="用于接收回执与审查结果" />
+
+      <label class="fl2" for="cp-idtype">身份证明类型 *</label>
+      <select id="cp-idtype" v-model="idType" class="fld">
+        <option value="" disabled>请选择</option>
+        <option v-for="t in ID_TYPES" :key="t" :value="t">{{ t }}</option>
       </select>
 
-      <label class="fl2" for="cp-body">投诉正文</label>
-      <textarea id="cp-body" v-model="body" class="fld area" placeholder="请写明作品、侵权链接与具体情况"></textarea>
+      <label class="fl2" for="cp-work">被投诉作品名称 *</label>
+      <input id="cp-work" v-model.trim="workName" class="fld" />
 
-      <label class="fl2" for="cp-contact">联系方式</label>
-      <input id="cp-contact" v-model.trim="contact" class="fld" placeholder="邮箱或电话，用于回复" />
+      <label class="fl2" for="cp-location">侵权定位 *</label>
+      <input id="cp-location" v-model.trim="location" class="fld" placeholder="上传书名 + 章节号，或截图说明" />
+
+      <label class="fl2" for="cp-cat">侵权类型 *</label>
+      <select id="cp-cat" v-model="category" class="fld">
+        <option value="" disabled>请选择</option>
+        <option v-for="c in COMPLAINT_CATEGORIES" :key="c" :value="c">{{ c }}</option>
+      </select>
+
+      <label class="fl2" for="cp-evidence">初步证据 *</label>
+      <textarea id="cp-evidence" v-model.trim="evidence" class="fld area sm" placeholder="权利证明：ISBN／版权页／授权链截图说明，至少 1 项"></textarea>
+
+      <label class="fl2" for="cp-detail">具体情况说明{{ category === OTHER_CATEGORY ? ' *' : '' }}</label>
+      <textarea id="cp-detail" v-model="description" class="fld area" placeholder="可补充侵权情况；选择「其他（需说明）」时必填"></textarea>
 
       <label class="cbox">
         <input v-model="agreed" type="checkbox" />
-        <span>我确认所述情况属实，并同意按此联系方式接收回复</span>
+        <span>{{ TRUTH_STATEMENT }}</span>
       </label>
 
       <p v-if="error" class="err">{{ error }}</p>
       <button class="btn p" type="button" :disabled="busy" @click="submit">{{ busy ? '提交中…' : '提交投诉' }}</button>
-      <p class="sub2">本版按「其他」登记；分类口径、受理时限与服务承诺待 LG 定。</p>
+      <p class="sub2">提交后生成回执；受理与后续处置按《民法典》第 1195／1196 条流程处理。</p>
     </template>
 
     <!-- D · 回执 -->
@@ -85,27 +100,37 @@
           <template v-else>已提交，但回执编号暂未取得；可稍后在「反馈」里查看记录。</template>
         </p>
         <button class="btn" type="button" @click="view = 'home'">返回法律与帮助</button>
-        <p class="sub2">回执只表示已收到，不代表受理结论。回复时限：待 LG 定。</p>
+        <p class="sub2">{{ RECEIPT_TEXT }}</p>
+        <p class="sub2">回执回复时限：收到后 3 个工作日内邮件确认已收到。</p>
       </div>
     </template>
   </div>
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { submitFeedback, ensureAnonKey, fetchMyFeedback, buildContext } from '../utils/feedback.js'
 import {
-  COMPLAINT_CATEGORY, composeComplaintMessage, complaintProblem, receiptNumber, receiptFromItems,
+  COMPLAINT_CATEGORIES, OTHER_CATEGORY, ID_TYPES, TRUTH_STATEMENT, RECEIPT_TEXT,
+  composeComplaintMessage, complaintProblem, receiptNumber, receiptFromItems,
 } from '../utils/legalView.js'
+import { LEGAL_VERSION, LEGAL_EFFECTIVE_DATE, TERMS_SECTIONS, PRIVACY_SECTIONS } from '../utils/legalDocs.js'
 
 const view = ref('home') // home | doc | complaint | receipt
 const doc = ref('terms')
-const body = ref('')
+const complainant = ref('')
 const contact = ref('')
+const idType = ref('')
+const workName = ref('')
+const location = ref('')
+const category = ref('')
+const evidence = ref('')
+const description = ref('')
 const agreed = ref(false)
 const busy = ref(false)
 const error = ref('')
 const receipt = ref('')
+const docSections = computed(() => (doc.value === 'terms' ? TERMS_SECTIONS : PRIVACY_SECTIONS))
 
 function openDoc(kind) {
   doc.value = kind
@@ -119,7 +144,17 @@ function openComplaint() {
 
 async function submit() {
   error.value = ''
-  const p = complaintProblem({ body: body.value, contact: contact.value, agreed: agreed.value })
+  const p = complaintProblem({
+    complainant: complainant.value,
+    contact: contact.value,
+    idType: idType.value,
+    workName: workName.value,
+    location: location.value,
+    category: category.value,
+    evidence: evidence.value,
+    description: description.value,
+    agreed: agreed.value,
+  })
   if (p) { error.value = p; return }
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     error.value = '离线不可提交，请联网后重试。'
@@ -131,7 +166,16 @@ async function submit() {
     const key = ensureAnonKey()
     const r = await submitFeedback({
       category: 'other',
-      message: composeComplaintMessage({ body: body.value, category: COMPLAINT_CATEGORY }),
+      message: composeComplaintMessage({
+        complainant: complainant.value,
+        contact: contact.value,
+        idType: idType.value,
+        workName: workName.value,
+        location: location.value,
+        category: category.value,
+        evidence: evidence.value,
+        description: description.value,
+      }),
       contact: contact.value,
       key,
       context: buildContext({ route: '/legal' }),
@@ -148,8 +192,14 @@ async function submit() {
       id = receiptFromItems(mine.items)
     } catch { /* 取不到回执号也不谎报 */ }
     receipt.value = receiptNumber(id, Date.now())
-    body.value = ''
+    complainant.value = ''
     contact.value = ''
+    idType.value = ''
+    workName.value = ''
+    location.value = ''
+    category.value = ''
+    evidence.value = ''
+    description.value = ''
     agreed.value = false
     view.value = 'receipt'
   } finally {
@@ -246,6 +296,8 @@ async function submit() {
 }
 .dh2 { margin: 4px 0 2px; font-family: var(--font-display); font-size: 22px; line-height: 28px; color: var(--ink); font-weight: 600; }
 .meta2 { margin: 0 0 12px; font-size: 12px; color: var(--muted); line-height: 1.7; }
+.doch3 { margin: 14px 0 4px; font-size: 13px; color: var(--ink); font-weight: 600; }
+.docp { margin: 0 0 8px; font-size: 12px; color: var(--text); line-height: 1.75; }
 .pline { height: 10px; background: var(--line); border-radius: 2px; margin-bottom: 8px; }
 .pline.m { width: 92%; }
 .pline.s { width: 68%; }
@@ -266,6 +318,7 @@ async function submit() {
 }
 .fld:disabled { background: var(--surface); color: var(--muted); }
 .area { min-height: 96px; padding: 10px; line-height: 1.6; resize: vertical; }
+.area.sm { min-height: 68px; }
 .cbox { display: flex; gap: 8px; margin: 12px 0 0; font-size: 12px; color: var(--text); line-height: 1.6; }
 .cbox input { width: 16px; height: 16px; margin-top: 1px; accent-color: var(--ink); }
 .err { margin: 10px 0 0; font-size: 12px; color: var(--danger); font-weight: 600; }

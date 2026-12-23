@@ -306,6 +306,18 @@
       @speak="onSpeakAction"
       @online="onOnlineAction"
     />
+
+    <!-- 点词传递告知（W-07：本句将用于模型释义；可取消） -->
+    <div v-if="phraseCloudPrompt" class="pc-mask" role="dialog" aria-modal="true" aria-labelledby="pc-title">
+      <div class="pc-box">
+        <p id="pc-title" class="pc-title">本句将用于模型释义</p>
+        <p class="pc-text">仅用于取词释义，不用于其他目的，也不留存原句。你可以取消，改用本地释义。</p>
+        <div class="pc-actions">
+          <button type="button" class="pc-btn" @click="cancelPhraseCloud">取消</button>
+          <button type="button" class="pc-btn primary" @click="confirmPhraseCloud">继续查询</button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -1142,6 +1154,17 @@ const paraWordTags = computed(() => {
 // 当前弹窗词所在的词组（点击词组内词时，弹窗顶部显示词组信息行）
 const selectedPhrase = ref(null)
 let phraseCloudSeq = 0
+const phraseCloudPrompt = ref(null)
+
+function confirmPhraseCloud() {
+  const payload = phraseCloudPrompt.value
+  phraseCloudPrompt.value = null
+  if (payload) void runPhraseCloud(payload)
+}
+
+function cancelPhraseCloud() {
+  phraseCloudPrompt.value = null
+}
 
 // 词组 spans（供 WordPopup 显示词组信息），与词组高亮同口径（命中即标）
 const paraPhraseSpans = computed(() => {
@@ -1338,6 +1361,7 @@ function onWordClick(event) {
  * paraId／tokenIdx 用于词组命中判定（浮条没有真实 DOM token 时传 -1）。
  */
 async function openWordLookup(word, paraId, tokenIdx) {
+  phraseCloudPrompt.value = null
   const span = (paraPhraseSpans.value[paraId] || [])
     .find(s => tokenIdx >= s.start && tokenIdx <= s.end)
   if (span) {
@@ -1355,9 +1379,10 @@ async function openWordLookup(word, paraId, tokenIdx) {
         resolution: localResolution
       }
       // B4（RT 前置审）：P0 本地链路不自动外发；P1 需告知/预览/撤销后再开启。
+      // 告知层：真正外发前先弹「本句将用于模型释义」，用户确认后才发（W-07）。
       const PHRASE_CLOUD_AUTO_ENABLED = false
       if (PHRASE_CLOUD_AUTO_ENABLED && cloudNeeded(entry.senses, localResolution)) {
-        void runPhraseCloud({
+        phraseCloudPrompt.value = {
           bookId: bookId.value,
           chapterId: currentChapter.value?.id || '',
           paragraphId: paraId,
@@ -1366,7 +1391,7 @@ async function openWordLookup(word, paraId, tokenIdx) {
           phrase: span.base,
           sentence,
           senses: entry.senses,
-        })
+        }
       }
     } else if (entry?.defs?.length) {
       selectedPhrase.value = { phrase: span.base, defs: entry.defs }
@@ -1910,6 +1935,42 @@ onBeforeUnmount(() => {
   background: var(--pine);
   transition: width 0.2s;
 }
+
+/* 点词传递告知弹层 */
+.pc-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 220;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.35);
+}
+.pc-box {
+  width: 100%;
+  max-width: 320px;
+  padding: 16px;
+  border: 1px solid var(--paper-line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--text-primary);
+}
+.pc-title { margin: 0 0 6px; font-size: 14px; font-weight: 700; }
+.pc-text { margin: 0 0 12px; font-size: 12px; line-height: 1.7; color: var(--paper-muted); }
+.pc-actions { display: flex; gap: 8px; }
+.pc-btn {
+  flex: 1;
+  min-height: 44px;
+  border: 1px solid var(--paper-line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.pc-btn.primary { background: var(--pine); border-color: var(--pine); color: var(--paper); }
 
 /* 底部停靠区（2026-10-07 裁 A；2026-10-08 块 D-1 收窄）：只剩播放器条，仍是 fixed 栈 */
 .bottom-dock {

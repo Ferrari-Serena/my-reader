@@ -1213,10 +1213,11 @@ async function genStatus(env, cors, code, bookId, now) {
     const c = await env.DB.prepare(SQL_CAMPAIGN_FOR_BOOK).bind(code, bookId, campaignMonth(now)).first()
     if (c) campaign = { id: c.id, status: c.status, chaptersTotal: c.chapters_total, chaptersDone: c.chapters_done, voice: c.voice, month: c.month }
   } catch { /* fail-open：campaign 是展示项 */ }
+  const campaignQuota = await campaignQuotaLeft(env, code, campaignMonth(now))
   return json(cors, {
     ok: true, bookId, chapters, summary,
     queue: { ahead: queueAhead, position: queueAhead + 1 },
-    quota, storage, campaign,
+    quota, storage, campaign, campaignQuota,
   }, 200, { 'Cache-Control': NO_STORE })
 }
 

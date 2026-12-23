@@ -19,6 +19,12 @@ console.log('[accountData — 额度]')
   t('unknown -> 不编数字', A.quotaSummary({ unknown: true, chaptersUsed: 0, chaptersLeft: 5 }).known === false)
   t('缺字段 -> 不知道', A.quotaSummary(null).known === false && A.quotaSummary(null).used === 0)
   t('负数用量按 0', A.quotaSummary({ chaptersUsed: -3, chaptersLeft: 5 }).used === 0)
+  const cq = A.charQuotaSummary({ charsUsed: 12000, charsLeft: 68000 })
+  t('字符额度 10k/80k -> max 80k', cq.known === true && cq.used === 12000 && cq.max === 80000)
+  t('字符额度 unknown -> 不编数字', A.charQuotaSummary({ unknown: true, charsUsed: 0, charsLeft: 80000 }).known === false)
+  const mq = A.campaignQuotaSummary({ booksUsed: 1, booksLeft: 2, month: '2026-12' })
+  t('整本/月 1 用 / 2 余 -> max 3', mq.known === true && mq.used === 1 && mq.max === 3)
+  t('整本/月 unknown -> 不编数字', A.campaignQuotaSummary({ unknown: true, booksUsed: 0, booksLeft: 3 }).known === false)
 }
 
 console.log('[accountData — 存储]')
