@@ -844,7 +844,9 @@ async function loadTimings(chId) {
       const url = isByoBook.value
         ? chapterTimingsUrl(bookId.value, chId) + (audioVersion.value ? `?v=${audioVersion.value}` : '')
         : `${AUDIO_BASE}/${bookId.value}/${chId}.timings.json`
-      const res = await fetch(url)
+      // timings 会被“清空后重新生成”覆盖；URL 不变 + 服务端曾给 immutable →
+      // 必须绕过 HTTP 缓存，否则手机一直用旧时间表（高亮/滚动全部错位）。
+      const res = await fetch(url, { cache: 'no-store' })
       timingsCache[key] = res.ok ? await res.json() : null
     } catch {
       timingsCache[key] = null

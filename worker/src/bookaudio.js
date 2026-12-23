@@ -514,10 +514,11 @@ export async function handleBookAudio(request, env) {
       }
     }
 
-    // 音频 / timings：immutable ＋ Range → 206/416
+    // 音频 / timings：音频 immutable ＋ Range → 206/416；timings 可被重新生成覆盖，
+    // 一律 no-store（不然客户端拿旧时间表，段落高亮/自动滚动错位）。
     const headers = {
       'Content-Type': info.contentType,
-      'Cache-Control': IMMUTABLE,
+      'Cache-Control': info.kind === 'timings' ? NO_STORE : IMMUTABLE,
       // 不声明这个，浏览器根本不会尝试 seek，只会整份下完
       'Accept-Ranges': 'bytes',
       ...cors,
