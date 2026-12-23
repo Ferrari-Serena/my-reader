@@ -454,6 +454,24 @@ export async function synthesizeChapter(o) {
 
   const mapped = mapParagraphStarts(paras, words, chapterId, o.paraIds)
   const durationSec = +(offsetMs / 1000).toFixed(2)
+  // 截断守卫：上游偶尔只回前段音频/词表（实测 ch-05 末段丢失 ~43 s）——
+  // 任何段落拿不到起点，或末段字符数明显装不进剩余时长，都判失败让任务重试，
+  // 绝不把截断的音频当 done 发布。
+  const tag = String(chapterId).replace(/^ch-/, '')
+  const pidAt = (i) => (Array.isArray(o.paraIds) && o.paraIds[i]) ? String(o.paraIds[i]) : 'p-' + tag + '-' + String(i + 1).padStart(3, '0')
+  const startsMissing = paras.some((_, i) => {
+    const s = mapped.paragraphs[pidAt(i)]
+    return s === null || s === undefined || !Number.isFinite(Number(s))
+  })
+  const lastText = String(paras[paras.length - 1] || '').trim()
+  const lastStart = paras.length ? Number(mapped.paragraphs[pidAt(paras.length - 1)]) : NaN
+  const totalChars = paras.reduce((a, t) => a + String(t || '').length, 0)
+  const longChapter = totalChars >= 1000 && durationSec >= 30
+  const lastTooShort = longChapter && lastText.length >= 80 && Number.isFinite(lastStart) &&
+    (durationSec - lastStart) < lastText.length / 25 // 25 字符/秒已远快于正常语速
+  if (startsMissing || lastTooShort) {
+    return { ok: false, error: lastTooShort ? 'tts output truncated (tail too short)' : 'tts output truncated (timings incomplete)', rows }
+  }
   return {
     ok: true,
     mp3,

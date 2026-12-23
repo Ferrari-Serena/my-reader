@@ -48,7 +48,7 @@
       <span class="seek-time">{{ fmtTime(duration) }}</span>
     </div>
   </div>
-  <audio ref="audioEl" @ended="onAudioEnded" @error="onAudioError" @loadedmetadata="syncDuration" @durationchange="syncDuration" @timeupdate="onTimeUpdate" style="display:none"></audio>
+  <audio ref="audioEl" @ended="onAudioEnded" @error="onAudioError" @loadedmetadata="syncDuration" @durationchange="syncDuration" @timeupdate="onTimeUpdate" @playing="onAudioPlaying" @pause="onAudioPauseEvent" class="audio-el" preload="auto"></audio>
 </template>
 
 <script setup>
@@ -384,6 +384,14 @@ function bindMediaSessionActions() {
       el.currentTime = Math.min(el.duration, el.currentTime + (details.seekOffset || 10))
     }
   })
+  safeSetActionHandler('seekto', (details) => {
+    const el = audioEl.value
+    const t = details && Number(details.seekTime)
+    if (el && Number.isFinite(el.duration) && Number.isFinite(t)) {
+      el.currentTime = Math.min(Math.max(0, t), el.duration)
+      updatePositionState(true)
+    }
+  })
 }
 
 function setupMediaSession() {
@@ -421,6 +429,7 @@ function teardownMediaSession() {
   safeSetActionHandler('nexttrack', null)
   safeSetActionHandler('seekbackward', null)
   safeSetActionHandler('seekforward', null)
+  safeSetActionHandler('seekto', null)
   try { navigator.mediaSession.metadata = null } catch { /* 忽略 */ } // Issue C fix
   safeSetPlaybackState('none')
 }
@@ -429,10 +438,33 @@ function teardownMediaSession() {
 watch([() => props.bookTitle, () => props.chapterTitle], () => {
   if (!hasMediaSession) return
   // 仅在之前已设置了 metadata 的情况下更新（避免凭空创建 Now Playing 条目）
-  if (navigator.mediaSession.metadata) {
-    navigator.mediaSession.metadata = mediaMeta()
-  }
+  try {
+    if (navigator.mediaSession.metadata) {
+      const meta = mediaMeta()
+      if (meta) navigator.mediaSession.metadata = meta
+    }
+  } catch { /* 忽略 */ }
 })
+
+/** 音频元素真正在播时再补一次 Media Session（个别 Android 浏览器只在 play 事件后接受注册） */
+function onAudioPlaying() {
+  if (props.hasAudio && props.audioUrl) {
+    try {
+      setupMediaSession()
+      safeSetPlaybackState('playing')
+      updatePositionState(true)
+    } catch { /* 忽略 */ }
+  }
+}
+
+/** 外部（系统/蓝牙）暂停时同步状态，避免 UI 仍显示 ⏸ */
+function onAudioPauseEvent() {
+  // 旧一次 stopAll 的 pause 事件可能晚到：元素已经在播就忽略
+  const el = audioEl.value
+  if (el && el.src && !el.paused) return
+  if (state.value === 'playing') state.value = 'idle'
+  safeSetPlaybackState('paused')
+}
 
 function onTimeUpdate() {
   const el = audioEl.value
@@ -718,6 +750,15 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+.audio-el {
+  position: fixed;
+  left: -9999px;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
 .audio-player {
   display: flex;
   flex-direction: column;
