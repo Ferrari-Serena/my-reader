@@ -19,6 +19,7 @@
           :aria-expanded="settingsOpen ? 'true' : 'false'"
           @click="settingsOpen = !settingsOpen"
         >{{ settingsOpen ? '收起设置' : '调整设置' }}</button>
+        <p class="summary-line"><router-link class="stats-link" to="/stats">学习统计 ›</router-link></p>
       </div>
 
       <div v-if="settingsOpen" class="setup-detail">
@@ -504,6 +505,7 @@ onMounted(() => {
   text-underline-offset: 2px;
   cursor: pointer;
 }
+.stats-link { color: var(--text); font-size: 12px; text-decoration: underline; text-underline-offset: 2px; display: inline-flex; align-items: center; min-height: 44px; }
 .setup-detail { margin-top: 4px; }
 .setup-group { margin-bottom: 14px; }
 .setup-label {
