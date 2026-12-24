@@ -59,7 +59,7 @@
         <li v-for="(e, i) in errors" :key="i">{{ e }}</li>
       </ul>
       <p class="hint diag-sub">
-        浏览器类型由服务端从请求本身识别，前端不发送；我们也不保存 IP 地址。
+        浏览器类型由系统从请求本身识别，前端不发送；我们也不保存 IP 地址。
       </p>
     </section>
 
