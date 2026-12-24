@@ -5,7 +5,7 @@
     <header class="reader-topbar">
       <router-link to="/books" class="topbar-back" title="返回书架">← 书架</router-link>
       <div class="topbar-title" :title="topbarTitle">{{ topbarTitle }}</div>
-      <!-- 目录入口：打开 ChapterNav 的同一张遮罩（章节列表来自真实 chapters 表） -->
+      <!-- 目录入口（唯一入口）：打开 TocSheet 遮罩（章节列表来自真实 chapters 表） -->
       <button
         v-if="chapters.length"
         class="topbar-btn"
@@ -67,15 +67,18 @@
       <div v-if="moreOpen" class="topbar-menu-backdrop" @click="closeMore"></div>
     </header>
 
-    <!-- 进度行（线框 v0.2 的 progrow）：全书已读走真实章节表 ＋ 本机存档位置；
-         右侧只写真实章号，不编「剩余约 N 小时」这种没有数据源的文案。 -->
-    <div v-if="currentChapter && bookProgress !== null" class="progress-row">
-      <div class="progress-text">
-        <span>全书已读 {{ bookProgress }}%</span>
-        <span>第 {{ currentChapterIndex + 1 }} / {{ chapters.length }} 章</span>
-      </div>
-      <div class="progress-bar"><i :style="{ width: bookProgress + '%' }"></i></div>
-    </div>
+    <!-- 目录遮罩（产品方案 v1 §3.3）：独立组件 TocSheet；进度并入遮罩头部，不再单画进度行。 -->
+    <TocSheet
+      v-if="tocOpen"
+      :book-title="bookTitle"
+      :toc-items="chapters"
+      :current-index="currentChapterIndex"
+      :total="chapters.length"
+      :book-progress="bookProgress"
+      :missing-audio="tocNoAudio"
+      @jump="jumpToChapter"
+      @close="tocOpen = false"
+    />
 
     <!-- Loading -->
     <div v-if="loading" class="loading-state">
@@ -105,25 +108,6 @@
 
     <!-- Reader -->
     <template v-else-if="currentChapter">
-      <ChapterNav
-        :current-index="currentChapterIndex"
-        :total="chapters.length"
-        :chapter-title="currentChapter.title"
-        :book-title="bookTitle"
-        :toc-items="chapters"
-        :missing-audio="tocNoAudio"
-        :show-settings="!isImageBook"
-        :show-notes="!isImageBook"
-        :notes-count="bookNotes.length"
-        :toc-open="tocOpen"
-        @update:tocOpen="tocOpen = $event"
-        @settings="settingsOpen = true"
-        @notes="openNotesPanel"
-        @prev="prevChapter"
-        @next="nextChapter"
-        @jump="jumpToChapter"
-      />
-
       <article
         class="chapter-content"
         @click="onChapterClick"
@@ -199,17 +183,21 @@
         </template>
       </article>
 
-      <ChapterNav
-        :current-index="currentChapterIndex"
-        :total="chapters.length"
-        :chapter-title="currentChapter.title"
-        :book-title="bookTitle"
-        :toc-items="chapters"
-        :missing-audio="tocNoAudio"
-        @prev="prevChapter"
-        @next="nextChapter"
-        @jump="jumpToChapter"
-      />
+      <!-- 正文末章节切换（产品方案 v1 §3.3）：页面只此一处章节切换行；目录只走顶栏「目录」。 -->
+      <nav class="chapter-switch" aria-label="章节切换">
+        <button
+          type="button"
+          class="chapter-switch-btn"
+          :disabled="currentChapterIndex <= 0"
+          @click="prevChapter"
+        >← 上一章</button>
+        <button
+          type="button"
+          class="chapter-switch-btn"
+          :disabled="currentChapterIndex >= chapters.length - 1"
+          @click="nextChapter"
+        >下一章 →</button>
+      </nav>
 
       <!-- 底部停靠区（2026-10-07 Ferrari 裁 A；2026-10-08 第 17 步块 D-1 收窄）：只剩播放器条 ——
            章内生成入口与生成面板都**撤出阅读器**（D21-b：入口只在 My Books 页）。容器高度由
@@ -324,7 +312,7 @@
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import ChapterNav from '../components/ChapterNav.vue'
+import TocSheet from '../components/TocSheet.vue'
 import AudioPlayer from '../components/AudioPlayer.vue'
 import WordPopup from '../components/WordPopup.vue'
 import { useVocabulary } from '../composables/useVocabulary'
@@ -406,7 +394,7 @@ setHashWord(async (input) => {
 // 阅读设置（第 8 步 8.1）：字号 / 行距 / 页宽 / 字体。
 // 值 → .reader-view 的内联 CSS 变量；落盘与同步都在 useReaderSettings 里。
 const settingsOpen = ref(false)
-// 目录遮罩（顶栏「目录」入口与顶部 ChapterNav 共用同一个开合状态）
+// 目录遮罩开合（顶栏「目录」是唯一入口，遮罩组件 = TocSheet）
 const tocOpen = ref(false)
 const {
   settings: readerSettings,
@@ -733,7 +721,7 @@ const tocNoAudio = computed(() => tocMissingAudio(audioIndex.value))
 
 // ---- 音频章队列（只收「有音频」的章）----
 // 播放器的上一首／下一首与「播完自动续播」都走这条队列：无音频章（前置页、未录音）不入队，
-// 所以音频导航会跳过它们；ChapterNav 的全章导航仍是全章表，不受影响。
+// 所以音频导航会跳过它们；正文末章节切换与 TocSheet 仍是全章表，不受影响。
 // 队列本体是纯 JS（不响应式），另用两个 ref 把「当前章在不在队列里、队列有多长」
 // 带进模板与按钮禁用态；chapters／audioIndex 一变就重建（索引晚到、云端刚生成都算）。
 const audioQueue = createAudioQueue()
@@ -1919,37 +1907,40 @@ onBeforeUnmount(() => {
   color: var(--paper-muted);
 }
 
-/* 顶栏已经给了章名／笔记／Aa，ChapterNav 的 label-row 在阅读页不再重复一遍
-   （上一章／目录／下一章那一行仍保留）。 */
-:deep(.top-nav .label-row) {
-  display: none;
-}
-
-/* 进度行（线框 v0.2 的 progrow）：真数据，只有章节粒度百分比，没有编造的剩余时长 */
-.progress-row {
-  padding: 6px 0 8px;
-  border-bottom: 1px solid var(--paper-line);
-}
-
-.progress-text {
+/* 正文末章节切换（产品方案 v1 §3.3）：只有上一章／下一章两个按钮 */
+.chapter-switch {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 4px;
-  font-size: 12px;
-  color: var(--paper-muted);
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0;
 }
 
-.progress-bar {
-  height: 2px;
-  background: var(--paper-line);
+.chapter-switch-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 16px;
+  background: var(--paper);
+  border: 1px solid var(--paper-line);
+  border-radius: var(--radius-btn);
+  font-size: 14px;
+  color: var(--paper-ink);
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
 }
 
-.progress-bar i {
-  display: block;
-  height: 100%;
+.chapter-switch-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.chapter-switch-btn:not(:disabled):hover {
   background: var(--pine);
-  transition: width 0.2s;
+  color: var(--paper);
+  border-color: var(--pine);
 }
 
 /* 点词传递告知弹层 */

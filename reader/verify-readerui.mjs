@@ -33,7 +33,7 @@ function t(name, cond, detail = '') {
 }
 
 const reader = read('src/views/ReaderView.vue')
-const nav = read('src/components/ChapterNav.vue')
+const toc = read('src/components/TocSheet.vue')
 const popup = read('src/components/WordPopup.vue')
 const settings = read('src/components/ReadingSettings.vue')
 const player = read('src/components/AudioPlayer.vue')
@@ -50,7 +50,7 @@ const pkg = JSON.parse(read('package.json'))
 // ═══════════════════════════════════════════════════════════════════
 console.log('\n[基线 — UI-02 读取面的文件与依赖]')
 for (const f of [
-  'src/views/ReaderView.vue', 'src/components/ChapterNav.vue', 'src/components/WordPopup.vue',
+  'src/views/ReaderView.vue', 'src/components/TocSheet.vue', 'src/components/WordPopup.vue',
   'src/components/ReadingSettings.vue', 'src/components/AudioPlayer.vue',
   'src/views/BookListView.vue', 'src/components/BookCard.vue',
   'src/utils/genApi.js', 'src/utils/zhState.js', 'src/utils/readingProgress.js',
@@ -108,18 +108,21 @@ item('返回条', shellBack ? (readerBack ? 'PRESENT' : 'PARTIAL') : 'MISSING',
     ? '壳层按 route.meta（产品方案 v1 §2.2）：返回走 parent；阅读页自带顶栏（← 书架），不带壳返回条'
     : '未找到按 route.meta 的返回入口')
 
-const titleLabel = has(nav, /current-chapter-label/) && has(nav, /chapterTitle/)
-const titleTotal = has(nav, /共\s*\{\{|共\s*\d+\s*章|第[^<]*章[^<]*共/)
+// v1 P1（产品方案 v1 §3.3）：顶栏一行 `← 书架｜章名 · 共 N 章｜目录｜⋯`；ChapterNav 退役 → TocSheet。
+const titleLabel = has(reader, /class="topbar-title"/) && has(reader, /topbarTitle/)
+const titleTotal = has(reader, /共 \$\{chapters\.value\.length\} 章/)
 item('章标题', titleLabel && titleTotal ? 'PRESENT' : 'PARTIAL',
   titleLabel
-    ? `ChapterNav 显示章名（current-chapter-label）；「共 N 章」只在目录按钮的「当前/总数」里，标题行没有${titleTotal ? '（标题里也有）' : ''}`
+    ? `阅读页顶栏显示章名（topbar-title）${titleTotal ? '＋「共 N 章」' : '，「共 N 章」缺'}`
     : '未找到章标题')
 
-item('目录', has(nav, /toc-btn/) && has(nav, /toc-dropdown/) && has(nav, /v-for="\(ch, i\) in tocItems"/) ? 'PRESENT' : 'MISSING',
-  'ChapterNav：☰ 当前/总数 → toc-dropdown 章列表（含无音频标记）')
+const tocEntry = has(reader, />目录</) && has(reader, /<TocSheet/) && has(reader, /@jump="jumpToChapter"/)
+const tocBody = has(toc, /toc-dropdown/) && has(toc, /v-for="\(ch, i\) in tocItems"/) && has(toc, /noAudioLabel/) && has(toc, /toc-check/)
+item('目录', tocEntry && tocBody ? 'PRESENT' : 'MISSING',
+  'ReaderView 顶栏「目录」唯一入口 → TocSheet.vue 遮罩（章列表＋无音频标记＋当前章 ●＋进度头部）')
 
-item('Aa', (has(nav, /aa-btn/) || has(reader, /aa-btn/)) && has(reader, /@settings="settingsOpen = true"/) && settings.includes('defineProps') ? 'PRESENT' : 'MISSING',
-  'ChapterNav Aa → ReadingSettings 抽屉')
+item('Aa', has(reader, /aa-btn/) && has(reader, /openSettings/) && settings.includes('defineProps') ? 'PRESENT' : 'MISSING',
+  '顶栏「⋯」更多菜单 Aa → ReadingSettings 抽屉')
 
 // B＋C：顶栏一行＋「更多」菜单；单章不显示整本播放（2026-12-12）
 t('顶栏更多：单章不显示整本播放（audioQueueSize > 1 才出）',
@@ -130,12 +133,17 @@ t('顶栏更多：菜单 a11y（aria-haspopup/expanded、role=menu/menuitem、Es
 t('顶栏更多：外点关闭（backdrop → closeMore）',
   has(reader, /topbar-menu-backdrop/) && has(reader, /@click="closeMore"/))
 
-const readerProgress = has(reader, /class="progrow"|progress-row|全书已读|剩余约/)
+// 进度并入目录遮罩头部（§3.3）：不再单画进度行
+const readerProgress = has(toc, /全书已读 \{\{ bookProgress \}\}% · 第 \{\{ currentIndex \+ 1 \}\} \/ \{\{ total \}\} 章/) &&
+  has(reader, /:book-progress="bookProgress"/) && !has(reader, /progress-row/)
 const progressUsedInReader = has(reader, /progressOfBook/)
 item('进度', readerProgress ? 'PRESENT' : (progressUsedInReader ? 'PARTIAL' : 'MISSING'),
   readerProgress
-    ? '阅读页有进度行'
-    : `阅读页无进度行；progressOfBook() 只在书架卡片用（BookListView/BookCard），ReaderView ${progressUsedInReader ? '已引用' : '未引用'}`)
+    ? '进度并入 TocSheet 头部（全书已读 % · 第 i / M 章），阅读页不再单画进度行'
+    : `TocSheet 头部进度未接上；ReaderView ${progressUsedInReader ? '已引用 progressOfBook' : '未引用'}`)
+
+t('章节切换：只剩正文末一处（← 上一章／下一章 →）', has(reader, /class="chapter-switch"/) &&
+  has(reader, /← 上一章/) && has(reader, />下一章 →</) && !has(reader, /ChapterNav/))
 
 item('正文', has(reader, /class="chapter-content"/) && has(reader, /v-for="para in currentChapter\.paragraphs"/) &&
   (has(reader, /class="word"/) || reader.includes("'word'")) && has(reader, /paraPhraseSpans/) ? 'PRESENT' : 'MISSING',
