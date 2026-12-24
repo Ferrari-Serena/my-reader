@@ -123,40 +123,26 @@ if (typeof window !== 'undefined') window.addEventListener('online', evalAuthGat
 // 断网提示的第二行：待上传条数（0 条时 offlinePendingMsg 回空串 ⇒ 整行不出现）
 const offlinePendingLine = computed(() => offlinePendingMsg(sync.pending.value))
 
-// 阅读页自带一行顶栏（← 书架／章名·共 N 章／Aa，见 ReaderView .reader-topbar），
-// 外壳不再重复画一条，免得阅读页上出现两条返回条。
-const showHeader = computed(() => route.name !== 'Reader')
-const showTabbar = computed(() => {
-  return ['BookList', 'Vocabulary', 'Flashcards', 'Quiz', 'Account'].includes(route.name)
-})
-const showBack = computed(() => {
-  // 账号页也要一条退路：那里唯一的按钮是「登出」，手快很容易误点；
-  // 导入页不在 tabbar 白名单里（故意：导入是个要收心的流程），所以也要自己带返回
-  // 生成页（第 17 步 D-2）同理：不在 tabbar 里，得自己带一条「← Home」
-  // 反馈页（第 13 步块 B）也是：它挂在账号页下面，不在 tabbar 里
-  return ['Reader', 'Register', 'Account', 'Import', 'GenerateAudio', 'Feedback', 'Legal'].includes(route.name)
-})
-const backLabel = computed(() => (route.name === 'Legal' ? '我的' : 'Home'))
-
-const currentTitle = computed(() => {
-  const titles = {
-    BookList: '书架',
-    Import: '导入',
-    Reader: '',
-    GenerateAudio: 'Audio',
-    Vocabulary: 'Vocabulary',
-    Flashcards: '复习',
-    Quiz: '测验',
-    Register: '注册 / 登录',
-    Account: '我的',
-    Legal: '法律与帮助',
-    Feedback: '反馈'
-  }
-  return titles[route.name] || 'my-reader'
-})
+// 壳层（标题／parent／isTab／showBack）只从 route.meta 读（产品方案 v1 §2.2-1），
+// 每屏在 router/index.js 声明一次；这里不再按 route.name 维护第二份映射。
+// 阅读页自带一行顶栏（← 书架／章名·共 N 章／目录／⋯，见 ReaderView .reader-topbar），
+// meta.title 为空 ⇒ 外壳不画标题，也不画返回条，免得出现两条。
+const showHeader = computed(() => !!route.meta.title)
+// tabbar 只在 5 个根 tab 显示（书架／生词本／复习／测验／我的）
+const showTabbar = computed(() => route.meta.isTab === true)
+const showBack = computed(() => route.meta.showBack === true)
+// 返回永远去 meta.parent（§2.2-2）：/stats、/feedback、/legal → 我的；/import、/generate → 书架
+const backLabel = computed(() => (route.meta.parent === '/account' ? '我的' : '书架'))
+const currentTitle = computed(() => route.meta.title || 'my-reader')
 
 function goBack() {
-  router.push(route.name === 'Legal' ? '/account' : '/books')
+  // /register 例外：?next= 合法 → next，否则 ← 书架（§2.2-2／§2.2-4）
+  if (route.name === 'Register') {
+    const raw = String(route.query.next || '')
+    const safe = raw.startsWith('/') && !raw.startsWith('//') && !raw.startsWith('/register')
+    return router.push(safe ? raw : '/books')
+  }
+  router.push(route.meta.parent || '/books')
 }
 </script>
 
