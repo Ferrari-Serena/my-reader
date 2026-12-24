@@ -45,6 +45,7 @@ const ROUTES = [
   { key: 'feedback', path: '/feedback' },
   { key: 'register', path: '/register' },
   { key: 'account', path: '/account' },
+  { key: 'stats', path: '/stats' },
   { key: 'legal', path: '/legal' },
 ];
 const VIEWPORTS = ALL ? [{ width: 390, height: 844 }, { width: 360, height: 800 }, { width: 1280, height: 800 }] : [{ width: 390, height: 844 }];

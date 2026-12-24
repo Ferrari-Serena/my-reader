@@ -58,10 +58,14 @@
       </template>
     </section>
 
-    <template v-if="auth.user.value">
-      <!-- ② 学习与同步：唯一同步行（待 /stats 上线后入口条替掉这块的本机统计） -->
-      <div class="sec"><b>学习与同步</b></div>
-      <div class="blk">
+    <!-- ② 学习与同步（产品方案 v1 §3.1）：学习统计入口条所有账号状态可见；同步行只登录后 -->
+    <div class="sec"><b>学习与同步</b></div>
+    <div class="blk">
+      <router-link class="entry-strip" to="/stats" aria-label="学习统计">
+        <span class="entry-label">学习统计</span>
+        <span class="entry-text">{{ entryText }}</span>
+      </router-link>
+      <template v-if="auth.user.value">
         <div class="sync-line">
           <span class="sync-text">{{ syncText }}</span>
           <button class="lnk lnk-tap" type="button" :disabled="syncing" @click="sync.syncNow()">
@@ -69,19 +73,10 @@
           </button>
         </div>
         <p v-if="sync.error.value" class="error">{{ sync.error.value }}</p>
-        <div class="stat-rows" v-if="readStats">
-          <div class="stat-head">学习统计（本机）</div>
-          <div class="krow"><span>生词总量</span><b>{{ readStats.total }} 词</b></div>
-          <div class="krow"><span>本周新增</span><b>{{ readStats.weekNew }} 词</b></div>
-          <div class="krow"><span>连续学习</span><b>{{ readStats.streak }} 天</b></div>
-          <div class="krow"><span>未来 7 天到期</span><b>{{ readStats.due7 }} 张</b></div>
-          <div class="krow"><span>掌握度</span><span>新学 {{ readStats.mastery.new }} · 学习中 {{ readStats.mastery.learning }} · 复习中 {{ readStats.mastery.review }}</span></div>
-          <div class="krow"><span>测验正确率</span><b>{{ readStats.quiz.accuracy }}%（{{ readStats.quiz.attempts }} 题）</b></div>
-          <div class="krow"><span>笔记</span><b>{{ readStats.notes }} 条</b></div>
-          <div class="sub">只统计这台设备上的学习记录，不上传。</div>
-        </div>
-      </div>
+      </template>
+    </div>
 
+    <template v-if="auth.user.value">
       <!-- ③ 音频额度与任务 -->
       <div class="sec"><b>音频额度与任务</b></div>
       <div class="blk">
@@ -209,12 +204,13 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useAuth } from '../composables/useAuth.js'
 import { useSync } from '../composables/useSync.js'
 import { useBookShelf } from '../composables/useBookShelf.js'
 import { useNotes } from '../composables/useNotes.js'
 import { loadVocabulary } from '../storage/index.js'
+import { readStatSources, statsFromSources, entryStripText } from '../utils/studyStats.js'
 import { bookSyncState } from '../sync/bookSync.js'
 import {
   fetchGenStatus, submitGenChapters, submitErrorText, campaignStatusLabel,
@@ -240,7 +236,6 @@ const restorePassword = ref('')
 const retrying = ref('')
 const retryError = ref('')
 const exportCounts = ref({ notes: 0, cards: 0 })
-const readStats = ref(null)
 const exporting = ref(false)
 const exportError = ref('')
 const lastExport = ref('')
@@ -333,55 +328,18 @@ async function loadAccountData() {
 
 const exportEmpty = computed(() => exportCounts.value.notes + exportCounts.value.cards === 0)
 
-function dayKey(value) {
-  const d = new Date(value)
-  if (Number.isNaN(d.getTime())) return ''
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+// 学习统计入口条（产品方案 v1 §3.1）：五态；点开 → /stats。只读本机，不上传。
+const entryState = ref('loading') // loading | ready | partial | error
+const entryStats = ref(null)
+const entryText = computed(() => entryStripText({ state: entryState.value, stats: entryStats.value }))
+function loadEntryStats() {
+  let src
+  try { src = readStatSources() } catch { src = { error: true } }
+  if (src.error) { entryState.value = 'error'; entryStats.value = null; return }
+  entryStats.value = statsFromSources(src)
+  entryState.value = src.partial ? 'partial' : 'ready'
 }
-
-/** 18.1 零成本统计：只读本机 vocab + notes，不新增埋点、不上传。 */
-function buildReadStats(vocab, noteRows) {
-  const words = vocab && vocab.words && typeof vocab.words === 'object' ? Object.values(vocab.words) : []
-  const now = Date.now()
-  const weekCutoff = now - 7 * 864e5
-  const dueHorizon = now + 7 * 864e5
-  let weekNew = 0
-  let due7 = 0
-  let attempts = 0
-  let correct = 0
-  const mastery = { new: 0, learning: 0, review: 0 }
-  const days = new Set()
-  for (const e of words) {
-    if (e.addedAt && Date.parse(e.addedAt) >= weekCutoff) weekNew++
-    if (e.srs && e.srs.due && Date.parse(e.srs.due) <= dueHorizon) due7++
-    const st = e.srs ? e.srs.state : undefined
-    if (st === 1) mastery.learning++
-    else if (st === 2 || st === 3) mastery.review++
-    else mastery.new++
-    attempts += (e.quiz && e.quiz.totalAttempts) || 0
-    correct += (e.quiz && e.quiz.totalCorrect) || 0
-    const last = (e.srs && e.srs.last_review) || e.addedAt
-    const k = last ? dayKey(last) : ''
-    if (k) days.add(k)
-  }
-  let streak = 0
-  const cursor = new Date()
-  if (!days.has(dayKey(cursor))) cursor.setDate(cursor.getDate() - 1)
-  for (;;) {
-    if (!days.has(dayKey(cursor))) break
-    streak++
-    cursor.setDate(cursor.getDate() - 1)
-  }
-  return {
-    total: words.length,
-    weekNew,
-    streak,
-    due7,
-    mastery,
-    quiz: { attempts, accuracy: attempts ? Math.round(correct / attempts * 100) : 0 },
-    notes: Array.isArray(noteRows) ? noteRows.length : 0,
-  }
-}
+onMounted(loadEntryStats)
 
 async function refreshExportMeta() {
   let vocab = null
@@ -392,7 +350,6 @@ async function refreshExportMeta() {
   } catch {
     exportCounts.value = { notes: 0, cards: 0 }
   }
-  readStats.value = buildReadStats(vocab, noteRows)
   try { lastExport.value = localStorage.getItem(LAST_EXPORT_KEY) || '' } catch { lastExport.value = '' }
 }
 
@@ -532,11 +489,26 @@ function forgetPending() {
 
 .verify-row { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--faint); }
 
+.entry-strip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  text-decoration: none;
+  color: var(--text);
+}
+.entry-label { font-size: 12px; color: var(--muted); }
+.entry-text { font-size: 12px; color: var(--ink); text-align: right; }
+
 .sync-line {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--faint);
   font-size: 12px;
   color: var(--muted);
 }

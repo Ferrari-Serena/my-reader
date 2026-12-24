@@ -76,6 +76,14 @@ const routes = [
     meta: { title: '我的', parent: null, isTab: true, showBack: false }
   },
   {
+    // 学习统计（产品方案 v1 §3.2）：懒加载，只读本机记录，不拉 phrases.json。
+    // 入口：「我的」页首入口条（所有账号状态可见）；壳返回固定 ← 我的（§2.2-2）。
+    path: '/stats',
+    name: 'Stats',
+    component: () => import('../views/StatsView.vue'),
+    meta: { title: '学习统计', parent: '/account', isTab: false, showBack: true }
+  },
+  {
     // UI-35：法律与隐私（占位页，条款待法律审阅）。入口在账号页。
     // 懒加载：同反馈页，属于「偶尔才去」的一页。
     path: '/legal',
