@@ -338,7 +338,8 @@ console.log('\n[D-2 生成页 — 判定只走 genApi、不画假进度、上限
     route.includes("path: '/generate/:bookId'") && route.includes("name: 'GenerateAudio'")
     && /name: 'GenerateAudio',\s*\n\s*component: \(\) => import\('\.\.\/views\/GenerateAudioView\.vue'\)/.test(route))
   t('生成页不在 tabbar 白名单里（同「导入」：是个要收心的流程），但顶栏给了一条回去的路',
-    app.includes("'GenerateAudio'") && /GenerateAudio: 'Audio'/.test(app))
+    /name: 'GenerateAudio'[\s\S]{0,160}?meta: \{ title: '生成音频', parent: '\/books', isTab: false, showBack: true \}/.test(route)
+    && !/['"]GenerateAudio['"]\s*:/.test(app))
   t('只引 genApi 一条判定入口（章级状态／徽标／额度／排队／提交回执全走它）',
     view.includes("from '../utils/genApi.js'")
     && ['chapterRowState', 'chapterSelectable', 'CH_STATE_LABEL', 'quotaLeftText', 'queueLine',

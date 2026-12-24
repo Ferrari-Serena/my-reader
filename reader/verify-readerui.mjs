@@ -101,12 +101,12 @@ function item(name, status, evidence) {
   console.log(`  ${status.padEnd(7)} ${name}  — ${evidence}`)
 }
 
-const shellBack = has(app, /showBack[\s\S]*?\['Reader'/) && has(app, /function goBack\(\)[\s\S]*?router\.push\('\/books'\)/)
+const shellBack = has(app, /route\.meta\.showBack === true/) && has(app, /router\.push\(route\.meta\.parent \|\| '\/books'\)/)
 const readerBack = has(reader, /to="\/books"/)
 item('返回条', shellBack ? (readerBack ? 'PRESENT' : 'PARTIAL') : 'MISSING',
   shellBack
-    ? '外壳已给「← Home」→ /books（App.vue showBack 含 Reader）；阅读页自身无「← 书架」，也不是设计的一行顶栏'
-    : '未找到返回 /books 的入口')
+    ? '壳层按 route.meta（产品方案 v1 §2.2）：返回走 parent；阅读页自带顶栏（← 书架），不带壳返回条'
+    : '未找到按 route.meta 的返回入口')
 
 const titleLabel = has(nav, /current-chapter-label/) && has(nav, /chapterTitle/)
 const titleTotal = has(nav, /共\s*\{\{|共\s*\d+\s*章|第[^<]*章[^<]*共/)
