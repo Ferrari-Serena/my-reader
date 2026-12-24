@@ -164,7 +164,7 @@
     <template v-else>
       <section class="blk login-prompt">
         <h2 class="blk-title">登录或创建账号</h2>
-        <p class="sub">登录后可在多台设备间同步生词、笔记和进度；不登录也能继续阅读本机书。</p>
+        <p class="sub">登录后可跨设备同步书架、生词、笔记和进度；不登录也能继续读本机的书。</p>
         <router-link class="btn primary" to="/register">登录 / 注册</router-link>
       </section>
     </template>
