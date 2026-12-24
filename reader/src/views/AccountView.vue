@@ -10,12 +10,12 @@
         <div class="nm">{{ auth.user.value ? auth.user.value.email : '未登录' }}</div>
         <div class="st">
           <template v-if="auth.user.value">
-            已登录 · 首版免费<span v-if="!auth.user.value.emailVerified"> · 邮箱待验证</span>
+            已登录 · 体验期免费<span v-if="!auth.user.value.emailVerified"> · 邮箱未验证</span>
           </template>
           <template v-else>登录后可跨设备同步生词、笔记和进度</template>
         </div>
       </div>
-      <button v-if="auth.user.value" class="lnk lnk-tap" type="button" @click="confirmingOut = true">退出</button>
+      <button v-if="auth.user.value" class="lnk lnk-tap" type="button" @click="confirmingOut = true">退出登录</button>
       <router-link v-else class="lnk lnk-tap" to="/register">登录 / 注册</router-link>
     </section>
 
