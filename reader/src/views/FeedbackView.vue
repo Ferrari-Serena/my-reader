@@ -126,13 +126,13 @@ const diagRows = computed(() => {
   const c = diag.value
   const dash = '—'
   const rows = [
-    { k: 'version', v: c.version || dash },
-    { k: 'viewport', v: c.viewport || dash },
-    { k: 'lang', v: c.lang || dash },
-    { k: 'route', v: c.route || dash },
+    { k: '版本', v: c.version || dash },
+    { k: '视口', v: c.viewport || dash },
+    { k: '语言', v: c.lang || dash },
+    { k: '路由', v: c.route || dash },
   ]
-  if (c.bookId) rows.push({ k: 'bookId', v: c.bookId })
-  if (c.chapterId) rows.push({ k: 'chapterId', v: c.chapterId })
+  if (c.bookId) rows.push({ k: '书籍编号', v: c.bookId })
+  if (c.chapterId) rows.push({ k: '章节编号', v: c.chapterId })
   return rows
 })
 
