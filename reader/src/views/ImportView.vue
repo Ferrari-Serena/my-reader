@@ -10,7 +10,7 @@
     <section class="card" v-if="step === IMPORT_STEP.IDLE">
       <div class="drop" v-if="!file">
         <div class="drop-big">选择文件</div>
-        <div class="drop-sub">EPUB／PDF／TXT，一次一本</div>
+        <div class="drop-sub">EPUB、PDF、TXT，一次一本</div>
         <button class="btn primary" @click="pickFile">选择文件</button>
       </div>
 
@@ -136,7 +136,7 @@
         <div class="fail-art">!</div>
         <h2>{{ isNoText ? '这些页是扫描图，本版本无法识别' : '这个文件没能导入' }}</h2>
         <p class="outcome-title" v-if="!isNoText">{{ error.message }}</p>
-        <p class="hint" v-if="isNoText">本版本扫描页不能识别，M2 提供扫描件识别。<br>有文字层的页可以照常导入。</p>
+        <p class="hint" v-if="isNoText">这一类扫描页暂时不能识别。有文字层的页可以照常导入。</p>
         <p class="hint" v-else>{{ error.hint }}</p>
         <button class="btn primary wide" v-if="!isNoText" @click="resetOutcome">换个文件试试</button>
         <button class="btn ghost wide" v-if="isNoText" @click="resetOutcome">取消导入</button>

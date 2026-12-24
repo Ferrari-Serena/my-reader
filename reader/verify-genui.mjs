@@ -207,8 +207,9 @@ t('额度有数 → 报数且写「体验期免费」',
   quotaLine({ chaptersLeft: 3 }).includes('3 章') && quotaLine({ chaptersLeft: 3 }).includes('体验期免费'))
 t('额度读不到 → 「稍后可见」，**不编数字**',
   quotaLine(null).includes('稍后可见') && !/\d+ 章/.test(quotaLine(null)))
-t('额度用尽 → 只说额度这条账（按 UTC 天重置）；**不再**指「清空音频」（清空只腾空间、不退额度）',
-  quotaLine({ chaptersLeft: 0 }).includes('用完了') && quotaLine({ chaptersLeft: 0 }).includes('UTC')
+t('额度用尽 → 只说额度这条账（北京时间 8 点重置，不写内部词 UTC）；**不再**指「清空音频」（清空只腾空间、不退额度）',
+  quotaLine({ chaptersLeft: 0 }).includes('用完了') && quotaLine({ chaptersLeft: 0 }).includes('北京时间 8 点')
+  && !quotaLine({ chaptersLeft: 0 }).includes('UTC')
   && !quotaLine({ chaptersLeft: 0 }).includes('清空'))
 t('排队位次：0 → 正在生成；2 → 报真数字',
   queueLine({ ahead: 0 }).includes('正在生成') && queueLine({ ahead: 2 }).includes('2 个任务'))
@@ -508,7 +509,7 @@ t('出不出按钮：未登录不出／没有音频不出／清空中转「清�
   && eq(clearEntryState({ loggedIn: true, withAudioCount: 3, clearing: true }),
     { label: CLEAR_AUDIO_BUSY_LABEL, busy: true }))
 t('额度那句只有**一份**：额度行与 403 用的是同一个 QUOTA_RESET_NOTE（不各写一句漂开）',
-  QUOTA_RESET_NOTE.includes('UTC')
+  QUOTA_RESET_NOTE.includes('北京时间 8 点') && !QUOTA_RESET_NOTE.includes('UTC')
   && quotaLine({ chaptersLeft: 0 }).includes(QUOTA_RESET_NOTE)
   && submitErrorText({ status: 403, error: 'daily quota exceeded' }).includes(QUOTA_RESET_NOTE))
 t('「空间 ≠ 额度」那句提醒落在确认框里（用户最容易误会的一处：以为清空能拿回额度）',
@@ -608,9 +609,9 @@ t('确认框三件事都在：只删音频／可重新生成／不退额度',
   t('403 两张脸分得开：空间满了 ≠ 额度不够',
     submitErrorText({ status: 403, error: 'audio storage limit reached' }).includes('空间满了')
     && submitErrorText({ status: 403, error: 'daily quota exceeded' }).includes('额度不够'))
-  t('额度那条 403 明说按 UTC 天重置 ＋ 清空不退额度（旧文案正是在这里误导）',
+  t('额度那条 403 明说北京时间 8 点重置 ＋ 清空不退额度（旧文案正是在这里误导）',
     (() => { const s = submitErrorText({ status: 403, error: 'daily quota exceeded' })
-      return s.includes('UTC') && s.includes('不退还') })())
+      return s.includes('北京时间 8 点') && !s.includes('UTC') && s.includes('不退还') })())
   t('空间那条 403 的字节数来自服务端回执（used／limit 原样带出）',
     submitErrorText({ status: 403, error: 'audio storage limit reached', used: 1073741824, limit: 1073741824 })
       .includes('已用 1.0 GB'))
@@ -690,13 +691,14 @@ console.log('\n[genApi — W11-5b 整本 campaign：提交／状态／取消／�
   t('进度只复读服务端数字（x/y）；没有任务 → 空串',
     campaignProgressText({ id: 'c', chaptersTotal: 60, chaptersDone: 12 }) === '已完成 12/60 章'
     && campaignProgressText(null) === '')
-  t('状态说明各有话说；取消／失败／停止三类都写明「已转正的章保留」',
-    campaignNote({ id: 'c', status: 'queued' }).includes('hub')
+  t('状态说明各有话说（不出现内部词 hub／转正）；取消／失败／停止三类都写明「已有音频的章保留」',
+    campaignNote({ id: 'c', status: 'queued' }).includes('排队')
     && campaignNote({ id: 'c', status: 'running' }).includes('关掉页面')
     && campaignNote({ id: 'c', status: 'done' }).includes('完成')
-    && campaignNote({ id: 'c', status: 'cancelled' }).includes('已转正的章保留')
-    && campaignNote({ id: 'c', status: 'blocked' }).includes('已转正的章保留')
-    && campaignNote({ id: 'c', status: 'failed' }).includes('已转正的章保留')
+    && campaignNote({ id: 'c', status: 'cancelled' }).includes('已有音频的章保留')
+    && campaignNote({ id: 'c', status: 'blocked' }).includes('已有音频的章保留')
+    && campaignNote({ id: 'c', status: 'failed' }).includes('已有音频的章保留')
+    && !Object.values(['queued', 'running', 'done', 'blocked', 'failed']).map(s => campaignNote({ id: 'c', status: s })).join('').match(/hub|转正|服务端|沙箱/)
     && campaignNote(null) === '')
 }
 {
@@ -750,10 +752,11 @@ console.log('\n[genApi — W11-5b 整本 campaign：提交／状态／取消／�
   t('提交成功一句话报服务端给的章数；没有任务本体也给得出',
     campaignSubmitLine({ id: 'c', chaptersTotal: 60, status: 'queued' }) === '整本任务已提交：60 章排队中。'
     && campaignSubmitLine(null) === '整本任务已提交。')
-  t('取消确认：书名／已转正保留／同月不能再开，三件都写清',
+  t('取消确认：书名／已有音频的章保留／同月不能再开，三件都写清',
     (() => {
       const x = campaignCancelConfirm('The Giver')
-      return x.includes('The Giver') && x.includes('已转正') && x.includes('保留') && x.includes('不能再开')
+      return x.includes('The Giver') && x.includes('已有音频') && x.includes('保留') && x.includes('不能再开')
+      && !/转正/.test(x)
     })())
   t('取消结果：成功／未登录／超时／HTTP 码／bad-input 各说各的',
     campaignCancelResultText({ ok: true }).includes('已取消')

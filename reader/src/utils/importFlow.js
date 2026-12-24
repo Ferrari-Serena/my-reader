@@ -73,17 +73,17 @@ export function progressPercent(progress) {
 }
 
 const STEP_TEXT = {
-  [IMPORT_STEP.READING]: 'Reading the file...',
-  [IMPORT_STEP.PARSING]: 'Reading the text...',
+  [IMPORT_STEP.READING]: '正在读取文件…',
+  [IMPORT_STEP.PARSING]: '正在解析文字…',
   // OCR 阶段（b2）：文案与 importCopy 同源（中文口径）—— 说的是「可能需要识别的页」，
   // 不说「没有文字层的页」（算法也会送有文字层但正文像图片的页，§10.2）。
   [IMPORT_STEP.OCR]: '正在识别正文可能不在文字层的页…',
-  [IMPORT_STEP.SAVING]: 'Saving to this device...'
+  [IMPORT_STEP.SAVING]: '正在保存到书架…'
 }
 
 /** 步骤 -> 正在干什么 */
 export function stepText(step) {
-  return STEP_TEXT[step] || 'Working...'
+  return STEP_TEXT[step] || '处理中…'
 }
 
 /** 是不是用户自己按了「取消」—— 得跟真失败分开说，取消不是错误 */
@@ -93,20 +93,20 @@ export function isCancelled(err) {
 
 const STORE_ERROR_TEXT = {
   UNAVAILABLE: {
-    message: 'This browser is not letting the app store books on this device.',
-    hint: 'Private browsing blocks local storage. Try a normal window, or another browser.'
+    message: '这个浏览器不允许应用在本机存书。',
+    hint: '隐私模式会挡住本地存储。请换普通窗口或另一个浏览器。'
   },
   TX_FAILED: {
-    message: 'The book could not be saved to this device.',
-    hint: 'Free up some disk space and try again.'
+    message: '这本书没能保存到本机。',
+    hint: '清理一些磁盘空间后再试一次。'
   },
   BLOCKED: {
-    message: 'Another tab is holding an older version of the book store.',
-    hint: 'Close the other my-reader tabs and try again.'
+    message: '另一个标签页占着旧版本的书库。',
+    hint: '关掉其他 my-reader 标签页后再试。'
   },
   OPEN_FAILED: {
-    message: 'The book store could not be opened on this device.',
-    hint: 'Try reloading the page.'
+    message: '本机的书库打不开。',
+    hint: '刷新页面后再试。'
   }
 }
 
@@ -127,7 +127,7 @@ export function errorText(err) {
   if (code && typeof err.hint === 'string' && err.hint) {
     return {
       code,
-      message: typeof err.message === 'string' && err.message ? err.message : 'Could not import this file.',
+      message: typeof err.message === 'string' && err.message ? err.message : '这个文件没能导入。',
       hint: err.hint
     }
   }
@@ -138,8 +138,8 @@ export function errorText(err) {
 export function alreadyOnShelfText() {
   return {
     code: 'ALREADY_ON_SHELF',
-    message: 'This book is already on your shelf.',
-    hint: 'Open it from My Books. Importing again would change nothing.'
+    message: '这本书已经在书架里了。',
+    hint: '从书架打开它即可；再导入一次不会有什么变化。'
   }
 }
 

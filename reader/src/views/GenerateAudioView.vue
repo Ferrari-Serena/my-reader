@@ -1,22 +1,19 @@
 <template>
   <div class="gen-view">
+    <!-- 壳标题已是「生成音频」，页内只留书名·章数（产品方案 v1 §2.3） -->
     <header class="gen-head">
-      <h1 class="gen-h1">生成音频</h1>
-      <p class="gen-sub">
+      <p class="gen-sub gen-book">
         《{{ bookTitle }}》<span v-if="chapters.length"> · {{ chapters.length }} 章</span>
       </p>
     </header>
 
-    <!-- 常规说明三句（D21-l）。文案只在 utils/genApi.js，这一页只负责画。 -->
-    <ul class="gen-notes">
-      <li v-for="n in GEN_PAGE_NOTES" :key="n">{{ n }}</li>
-    </ul>
+    <!-- 常规说明收成页底一行＋可展开额度说明（产品方案 v1 §2.3）；文案只在 utils/genApi.js。 -->
 
     <p v-if="loading" class="gen-note">正在读取这本书…</p>
 
     <div v-else-if="loadError" class="gen-note gen-note-bad">
       <p>{{ loadError }}</p>
-      <router-link class="gen-link" to="/books">← 回到书架</router-link>
+      <router-link class="gen-link" to="/books">← 书架</router-link>
     </div>
 
     <div v-else-if="needLogin" class="gen-note gen-note-bad">
@@ -62,7 +59,7 @@
           <p v-if="campaign.failed.length" class="gen-line gen-line-bad">
             失败章：{{ campaign.failed.join('、') }}
           </p>
-          <p class="gen-line gen-line-dim">同书同月只能有一个整本任务；进度来自服务端，关掉页面也会继续。</p>
+          <p class="gen-line gen-line-dim">同书同月只能有一个整本任务；关掉页面也会继续。</p>
           <div v-if="campaignLive" class="gen-campaign-actions">
             <button type="button" class="gen-btn gen-btn-ghost" :disabled="campaignBusy" @click="cancelCampaign">
               {{ campaignBusy ? '取消中…' : '取消整本任务' }}
@@ -72,7 +69,7 @@
 
         <template v-else>
           <p class="gen-line">
-            一次提交这本书里所有未生成的章（最多 {{ CAMPAIGN_MAX_CHAPTERS }} 章），由 hub 后台整本生成。
+            一次提交这本书里所有未生成的章（最多 {{ CAMPAIGN_MAX_CHAPTERS }} 章），整本一起生成。
           </p>
           <p v-if="campaignTooMany" class="gen-line gen-line-bad">
             这本书有 {{ chapters.length }} 章，超过整本生成上限 {{ CAMPAIGN_MAX_CHAPTERS }} 章 —— 请在下方逐章勾选。
@@ -152,6 +149,17 @@
       <ul v-if="skipLines.length" class="gen-msg gen-msg-bad">
         <li v-for="s in skipLines" :key="s.chapterId">{{ s.chapterId }} —— {{ s.text }}</li>
       </ul>
+
+      <!-- 页底一行说明＋可展开的额度说明 -->
+      <p class="gen-foot-note">体验期免费（单账号每日限额）· 约 1–2 分钟／章 · 音频只存在你自己的账号空间。</p>
+      <details class="gen-quota-help">
+        <summary>额度说明</summary>
+        <ul class="gen-notes">
+          <li v-for="n in GEN_PAGE_NOTES" :key="n">{{ n }}</li>
+          <li>{{ QUOTA_RESET_NOTE }}</li>
+          <li>{{ SPACE_VS_QUOTA_NOTE }}</li>
+        </ul>
+      </details>
     </template>
   </div>
 </template>
@@ -186,7 +194,7 @@ import {
   CAMPAIGN_MAX_CHAPTERS,
   chapterRowState, chapterSelectable, fetchGenStatus, normalizeQuota, quotaLeftText,
   queueLine, rangeSelection, skipReasonText, submitGenChapters, submitResultLine,
-  storageLine, submitErrorText, QUOTA_RESET_NOTE,
+  storageLine, submitErrorText, QUOTA_RESET_NOTE, SPACE_VS_QUOTA_NOTE,
   campaignActive, campaignStatusLabel, campaignProgressText, campaignNote,
   campaignErrorText, campaignSubmitLine, campaignCancelConfirm, campaignCancelResultText,
   submitBookCampaign, cancelBookCampaign
@@ -527,9 +535,29 @@ watch(() => auth.user.value, async (u) => {
 }
 
 .gen-head { margin-bottom: 12px; }
-.gen-h1 { font-family: var(--font-display); font-size: 22px; line-height: 28px; font-weight: 600; margin: 0 0 4px; color: var(--ink); }
+.gen-book { font-family: var(--font-display); font-size: 16px; line-height: 24px; font-weight: 600; color: var(--ink); }
 .gen-sub { margin: 0; font-size: 13px; color: var(--muted); }
 
+.gen-foot-note {
+  margin: 14px 0 6px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.gen-quota-help {
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.gen-quota-help summary {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .gen-notes {
   margin: 0 0 12px;
   padding: 10px 12px 10px 28px;

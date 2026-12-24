@@ -81,10 +81,10 @@ console.log('\n[importFlow — 进度换算]')
 
 console.log('\n[importFlow — 步骤文案与取消判定]')
 {
-  tEq('reading', F.stepText(F.IMPORT_STEP.READING), 'Reading the file...')
-  tEq('parsing', F.stepText(F.IMPORT_STEP.PARSING), 'Reading the text...')
-  tEq('saving', F.stepText(F.IMPORT_STEP.SAVING), 'Saving to this device...')
-  tEq('认不出的步骤也有话说', F.stepText('nonsense'), 'Working...')
+  tEq('reading', F.stepText(F.IMPORT_STEP.READING), '正在读取文件…')
+  tEq('parsing', F.stepText(F.IMPORT_STEP.PARSING), '正在解析文字…')
+  tEq('saving', F.stepText(F.IMPORT_STEP.SAVING), '正在保存到书架…')
+  tEq('认不出的步骤也有话说', F.stepText('nonsense'), '处理中…')
   t('取消算取消', F.isCancelled(new ImportError('CANCELLED')) === true)
   t('别的错误不算取消', F.isCancelled(new ImportError('EPUB_INVALID')) === false)
   t('null 不算取消', F.isCancelled(null) === false)
@@ -104,11 +104,11 @@ console.log('\n[importFlow — 错误码文案]')
   t('无文本层：说扫描件、给识别退路', /扫描件/.test(noText.message) && /开始识别/.test(noText.hint))
 
   const unavail = F.errorText(new BookStoreError('UNAVAILABLE'))
-  t('书库不可用：说隐私模式', /Private browsing/i.test(unavail.hint))
+  t('书库不可用：说隐私模式', /隐私模式/.test(unavail.hint))
   const tx = F.errorText(new BookStoreError('TX_FAILED'))
-  t('落库失败：说空间', /space/i.test(tx.hint))
+  t('落库失败：说空间', /空间/.test(tx.hint))
   const blocked = F.errorText(new BookStoreError('BLOCKED'))
-  t('被别的标签页挡住：说关标签页', /tab/i.test(blocked.message + blocked.hint))
+  t('被别的标签页挡住：说关标签页', /标签页/.test(blocked.message + blocked.hint))
 
   const raw = F.errorText(new Error('boom: internal stack detail'))
   tEq('裸异常 -> UNKNOWN', raw.code, 'UNKNOWN')
@@ -152,7 +152,7 @@ console.log('\n[importFlow — 门与提示]')
 
   const already = F.alreadyOnShelfText()
   tEq('已在本机：码固定', already.code, 'ALREADY_ON_SHELF')
-  t('已在本机：说清「再导一次没用」', /already on your shelf/i.test(already.message) && /nothing/i.test(already.hint))
+  t('已在本机：说清「再导一次没用」', /书架/.test(already.message) && /不会有什么变化/.test(already.hint))
 }
 
 console.log('\n[importFlow — 上云口径的文案（第 16 步块 2）：登录与未登录说的是两件事]')

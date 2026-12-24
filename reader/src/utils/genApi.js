@@ -345,7 +345,7 @@ export function saveShelfNoteOpen(open, storage = globalThis.localStorage) {
  * 额度按 UTC 天重置 ＝ 北京时间早上 8 点；清空某本书的音频只腾**空间**、**不退**当天的额度。
  * 额度行／预算闸／403 三处共用，免得各写一句慢慢漂开（旧 D4 那句「想马上腾出额度…」就是这么错的）。
  */
-export const QUOTA_RESET_NOTE = '额度按 UTC 天重置（＝北京时间早上 8 点），到点自动回满。'
+export const QUOTA_RESET_NOTE = '额度每天北京时间 8 点重置，到点自动回满。'
 /** 「空间 ≠ 额度」那句提醒（用户最容易误会的一处：以为清空音频能把额度拿回来） */
 export const SPACE_VS_QUOTA_NOTE = '清空某本书的音频只腾出存储空间，不退还今天的额度。'
 
@@ -396,7 +396,7 @@ export const SKIP_HINT = {
 }
 
 export function skipReasonText(reason) {
-  return SKIP_HINT[String(reason || '')] || '没有通过服务端的检查'
+  return SKIP_HINT[String(reason || '')] || '没有通过检查'
 }
 
 /** 提交结果 → 一句话（生成页顶部的反馈行） */
@@ -447,7 +447,7 @@ export function submitErrorText(result) {
   }
   if (r.status === 403) return `今天的额度不够 —— 少勾几章，或明天再来。${QUOTA_RESET_NOTE}${SPACE_VS_QUOTA_NOTE}`
   if (r.status === 401) return '登录状态过期了，请重新登录再试。'
-  if (!r.status) return '没提交成功（网络或服务端抖动），稍后再试。'
+  if (!r.status) return '没提交成功（网络抖动），稍后再试。'
   return `没提交成功（HTTP ${r.status}），稍后再试。`
 }
 
@@ -506,7 +506,7 @@ export function clearResultText(book, result) {
   if (r.status === 403) return { ok: false, text: '账号状态不对，这次没清成（音频没动）—— 退出重登再试。' }
   if (r.status === 404) return { ok: false, text: '这本书不在你的账号里（音频没动）。' }
   if (!r.status) {
-    return { ok: false, text: `没联系上服务端（${r.reason === 'timeout' ? '超时' : '网络'}），音频没动 —— 稍后重试。` }
+    return { ok: false, text: `网络没连上（${r.reason === 'timeout' ? '超时' : '网络'}），音频没动 —— 稍后重试。` }
   }
   return { ok: false, text: `没清成（HTTP ${r.status}），音频没动 —— 稍后重试。` }
 }
@@ -642,12 +642,12 @@ export function campaignNote(campaign) {
   const c = normalizeCampaign(campaign)
   if (!c) return ''
   switch (c.status) {
-    case CAMPAIGN_STATUS.queued: return '任务已提交，正在等 hub 沙箱接手。'
-    case CAMPAIGN_STATUS.running: return 'hub 正在后台整本生成；进度来自服务端，关掉页面也会继续。'
+    case CAMPAIGN_STATUS.queued: return '任务已提交，正在排队。'
+    case CAMPAIGN_STATUS.running: return '正在后台整本生成；关掉页面也会继续。'
     case CAMPAIGN_STATUS.done: return '整本生成已完成。'
-    case CAMPAIGN_STATUS.cancelled: return '任务已取消 —— 已转正的章保留。'
-    case CAMPAIGN_STATUS.blocked: return '任务因转正校验没通过而停止 —— 已转正的章保留，其余章可以逐章提交。'
-    case CAMPAIGN_STATUS.failed: return '整本任务失败了 —— 已转正的章保留，其余章可以逐章提交。'
+    case CAMPAIGN_STATUS.cancelled: return '任务已取消 —— 已有音频的章保留。'
+    case CAMPAIGN_STATUS.blocked: return '整本任务提前停止了 —— 已有音频的章保留，其余章可以逐章提交。'
+    case CAMPAIGN_STATUS.failed: return '整本任务失败了 —— 已有音频的章保留，其余章可以逐章提交。'
     default: return '状态稍后刷新。'
   }
 }
@@ -711,19 +711,19 @@ export function campaignSubmitLine(campaign) {
   return `整本任务已提交：${c.chaptersTotal} 章排队中。`
 }
 
-/** 取消整本的二次确认原话（写清「已转正的章保留」＋ 同月不能再开） */
+/** 取消整本的二次确认原话（写清「已有音频的章保留」＋ 同月不能再开） */
 export function campaignCancelConfirm(title) {
   const name = String(title || '').trim() || '这本书'
-  return `取消《${name}》的整本生成任务？\n\n已转正（已有音频）的章会保留；还没转正的章不再生成。取消后本月这本书不能再开新的整本任务。`
+  return `取消《${name}》的整本生成任务？\n\n已有音频的章会保留；还没生成的章不再生成。取消后本月这本书不能再开新的整本任务。`
 }
 
 /** 取消的结果 → 一句话 */
 export function campaignCancelResultText(result) {
   const r = result || {}
-  if (r.ok) return '整本任务已取消 —— 已转正的章保留。'
+  if (r.ok) return '整本任务已取消 —— 已有音频的章保留。'
   if (r.reason === 'bad-input') return '任务信息不完整 —— 刷新页面再试。'
   if (r.status === 401) return '登录已过期 —— 重新登录后再试。'
-  if (!r.status) return `没联系上服务端（${r.reason === 'timeout' ? '超时' : '网络'}），稍后再试。`
+  if (!r.status) return `网络没连上（${r.reason === 'timeout' ? '超时' : '网络'}），稍后再试。`
   return `没取消成（HTTP ${r.status}），稍后再试。`
 }
 

@@ -4,46 +4,60 @@
     <div v-if="phase === 'setup'" class="quiz-setup">
       <h2 class="setup-title">测验设置</h2>
 
-      <div class="setup-group">
-        <label class="setup-label">来源</label>
-        <div class="source-options">
-          <button
-            v-for="s in sourceOptions" :key="s.value"
-            :class="['source-btn', { active: source === s.value, disabled: s.disabled }]"
-            :disabled="s.disabled"
-            @click="source = s.value"
-          >
-            <span class="source-name">{{ s.label }}</span>
-            <span v-if="s.value !== 'phrases'" class="source-count">{{ s.count }}</span>
-          </button>
-        </div>
+      <!-- 设置收成两行摘要＋可展开「调整设置」（产品方案 v1 §2.3） -->
+      <div class="setup-summary">
+        <p class="summary-line">
+          <span>来源 <b>{{ sourceLabel }}</b></span>
+          <span>题目数量 <b>{{ countLabel }}</b></span>
+        </p>
+        <p class="summary-line">
+          <span>题型 <b>{{ typeLabel }}</b></span>
+        </p>
+        <button
+          class="adjust-btn"
+          type="button"
+          :aria-expanded="settingsOpen ? 'true' : 'false'"
+          @click="settingsOpen = !settingsOpen"
+        >{{ settingsOpen ? '收起设置' : '调整设置' }}</button>
       </div>
 
-      <div class="setup-group">
-        <label class="setup-label">题目数量</label>
-        <div class="count-options">
-          <button
-            v-for="c in QUIZ_COUNT_OPTIONS" :key="c"
-            :class="['count-btn', { active: count === c }]"
-            @click="count = c"
-          >{{ c === 'All' ? '全部' : c }}</button>
+      <div v-if="settingsOpen" class="setup-detail">
+        <div class="setup-group">
+          <label class="setup-label">来源</label>
+          <div class="source-options">
+            <button
+              v-for="s in sourceOptions" :key="s.value"
+              :class="['source-btn', { active: source === s.value, disabled: s.disabled }]"
+              :disabled="s.disabled"
+              @click="source = s.value"
+            >
+              <span class="source-name">{{ s.label }}</span>
+              <span v-if="s.value !== 'phrases'" class="source-count">{{ s.count }}</span>
+            </button>
+          </div>
         </div>
-      </div>
 
-      <div class="setup-group">
-        <label class="setup-label">题型</label>
-        <div class="count-options">
-          <button
-            v-for="t in QUIZ_TYPES" :key="t.value"
-            :class="['count-btn', { active: quizType === t.value }]"
-            @click="quizType = t.value"
-          >{{ t.label }}</button>
+        <div class="setup-group">
+          <label class="setup-label">题目数量</label>
+          <div class="count-options">
+            <button
+              v-for="c in QUIZ_COUNT_OPTIONS" :key="c"
+              :class="['count-btn', { active: count === c }]"
+              @click="count = c"
+            >{{ c === 'All' ? '全部' : c }}</button>
+          </div>
         </div>
-      </div>
 
-      <div class="setup-stats" v-if="totalAttempts > 0">
-        已答 {{ totalAttempts }} 题 · 正确率 {{ accuracy }}%
-        <span v-if="vocab.errorPool.value.length"> · 错题池：{{ vocab.errorPool.value.length }} 个</span>
+        <div class="setup-group">
+          <label class="setup-label">题型</label>
+          <div class="count-options">
+            <button
+              v-for="t in QUIZ_TYPES" :key="t.value"
+              :class="['count-btn', { active: quizType === t.value }]"
+              @click="quizType = t.value"
+            >{{ t.label }}</button>
+          </div>
+        </div>
       </div>
 
       <button class="start-btn" :disabled="!canStart" @click="startQuiz">
@@ -188,6 +202,7 @@ const phase = ref('setup') // setup | loading | active | results | error
 const source = ref('all')
 const count = ref(20)
 const quizType = ref('mixed')
+const settingsOpen = ref(false)
 const errorMsg = ref('')
 
 const sourceOptions = computed(() => {
@@ -204,19 +219,14 @@ const canStart = computed(() => {
   return opt && !opt.disabled
 })
 
-const totalAttempts = computed(() => {
-  let n = 0
-  for (const e of Object.values(vocab.words.value)) n += e.quiz?.totalAttempts || 0
-  return n
+const sourceLabel = computed(() => {
+  const opt = sourceOptions.value.find(o => o.value === source.value)
+  return opt ? opt.label : ''
 })
-
-const accuracy = computed(() => {
-  let a = 0, c = 0
-  for (const e of Object.values(vocab.words.value)) {
-    a += e.quiz?.totalAttempts || 0
-    c += e.quiz?.totalCorrect || 0
-  }
-  return a ? Math.round(c / a * 100) : 0
+const countLabel = computed(() => (count.value === 'All' ? '全部' : count.value + ' 题'))
+const typeLabel = computed(() => {
+  const t = QUIZ_TYPES.find(x => x.value === quizType.value)
+  return t ? t.label : ''
 })
 
 // ─── quiz session state ───
@@ -465,6 +475,36 @@ onMounted(() => {
   color: var(--ink);
   font-weight: 600;
 }
+.setup-summary {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+.summary-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.summary-line b { color: var(--ink); font-weight: 600; }
+.adjust-btn {
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.setup-detail { margin-top: 4px; }
 .setup-group { margin-bottom: 14px; }
 .setup-label {
   display: block;
