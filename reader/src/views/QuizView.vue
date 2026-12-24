@@ -50,7 +50,7 @@
         开始测验
       </button>
       <p v-if="!canStart" class="start-hint">
-        {{ vocab.count.value === 0 ? '请先在阅读时收藏生词。' : '所选来源没有可用的生词。' }}
+        {{ vocab.count.value === 0 ? '请先在阅读时把单词加入生词本。' : '所选来源没有可用的生词。' }}
       </p>
     </div>
 
