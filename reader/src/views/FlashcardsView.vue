@@ -6,6 +6,12 @@
       <p>正在准备复习…</p>
     </div>
 
+    <!-- error（产品方案 v1 §2.4） -->
+    <div v-else-if="phase === 'error'" class="placeholder-view">
+      <h2>复习内容加载失败</h2>
+      <button class="action-btn primary" type="button" @click="loadReview">重试</button>
+    </div>
+
     <!-- empty -->
     <div v-else-if="phase === 'empty'" class="placeholder-view">
       <h2>还没有复习卡片</h2>
@@ -15,11 +21,10 @@
 
     <!-- nothing-due -->
     <div v-else-if="phase === 'nothing-due'" class="placeholder-view">
-      <h2>当前没有待复习的卡片</h2>
+      <h2>今天没有到期的卡片</h2>
       <p v-if="nextDue">下次复习：{{ nextDueStr }}</p>
-      <p v-else>还没有安排复习的卡片 —— 阅读时收藏生词，或在测验中答错词组即可开始。</p>
       <button v-if="freshCount" class="action-btn primary" @click="startSession('fresh')">
-        学习 {{ freshCount }} 张新卡
+        学习 {{ freshCount }} 张新卡片
       </button>
       <button v-if="dueAheadCount" class="action-btn" @click="startSession('ahead')">
         提前复习 {{ dueAheadCount }} 张卡片
@@ -28,6 +33,11 @@
 
     <!-- reviewing -->
     <div v-else-if="phase === 'reviewing'" class="review-session">
+      <!-- partial：词组词典读不到时只影响词组卡 -->
+      <div v-if="phrasesError" class="partial-bar">
+        <span>部分词组卡暂时读不到，本轮先复习生词。</span>
+        <button class="lnk" type="button" @click="retryPhrases">重试</button>
+      </div>
       <!-- 今日进度 -->
       <div class="srow">
         <span>今日已复习 <b>{{ todayCount }}</b> 张</span>
@@ -35,7 +45,6 @@
       </div>
       <div class="bar"><i :style="{ width: ((currentIdx + 1) / sessionCards.length * 100) + '%' }"></i></div>
       <p class="smeta">本次队列 {{ sessionCards.length }} 张 · 第 {{ currentIdx + 1 }} 张</p>
-      <p class="smeta">连续 <b>{{ streakDays }}</b> 天 · 未来 7 天到期 <b>{{ due7 }}</b> 张</p>
 
       <!-- card -->
       <div class="flash-card-container" @click="onCardClick">
@@ -114,13 +123,6 @@
         <button v-else class="rating-btn good next-btn" @click="rateCard(autoRating)" :disabled="ratingBusy">下一张</button>
       </div>
       <p v-if="ratingError" class="rating-error">{{ ratingError }}</p>
-
-      <div class="qinfo">
-        <div class="qrow"><span>本次队列</span><b>{{ sessionCards.length }} 张</b></div>
-        <div class="qrow"><span>预计用时</span><b>{{ estimate }}</b></div>
-        <div class="qrow"><span>来源</span><b>{{ sourceText }}</b></div>
-        <div class="qnote">复习只覆盖收藏过的词；答错的卡片会缩短下次间隔。</div>
-      </div>
     </div>
 
     <!-- complete -->
@@ -154,13 +156,12 @@ import {
   phraseCardId,
   REF_KIND_PHRASE
 } from '../review.js'
-import { dailyReviewedCount, estimateText, queueSourceText } from '../utils/reviewView.js'
+import { dailyReviewedCount } from '../utils/reviewView.js'
 
 const tts = useTTS()
 const vocab = useVocabulary()
 const phrases = usePhrases()
 const sync = useSync()
-vocab.init()
 
 // ---- utility ----
 
@@ -274,40 +275,13 @@ function startSession(mode) {
 const currentItem = computed(() => sessionCards.value[currentIdx.value] || null)
 const isPhraseCard = computed(() => currentItem.value?.refKind === REF_KIND_PHRASE)
 
-// 今日进度／队列估算／来源（纯展示，数字都从现有数据算，不编每日目标）
+// 今日进度（「连续／7 天到期」等统计已移出复习页，归 /stats；本页只留今日已复习）
 const todayCount = computed(() => dailyReviewedCount(reviewItems.value))
 
-const streakDays = computed(() => {
-  const days = new Set()
-  for (const e of Object.values(vocab.words.value || {})) {
-    const last = (e.srs && e.srs.last_review) || e.addedAt
-    if (!last) continue
-    const d = new Date(last)
-    if (Number.isNaN(d.getTime())) continue
-    days.add(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`)
-  }
-  let n = 0
-  const cursor = new Date()
-  const key = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-  if (!days.has(key(cursor))) cursor.setDate(cursor.getDate() - 1)
-  for (;;) {
-    if (!days.has(key(cursor))) break
-    n++
-    cursor.setDate(cursor.getDate() - 1)
-  }
-  return n
-})
-
-const due7 = computed(() => {
-  const horizon = Date.now() + 7 * 864e5
-  let n = 0
-  for (const e of Object.values(vocab.words.value || {})) {
-    if (e.srs && e.srs.due && Date.parse(e.srs.due) <= horizon) n++
-  }
-  return n
-})
-const estimate = computed(() => estimateText(sessionCards.value.length))
-const sourceText = computed(() => queueSourceText(reviewItems.value))
+const phrasesError = computed(() => !!phrases.error.value)
+function retryPhrases() {
+  phrases.init().then(() => { if (phase.value !== 'loading') resetToSetup() }).catch(() => {})
+}
 
 const nextDue = computed(() => nextDueFromItems(reviewItems.value))
 const nextDueStr = computed(() => {
@@ -491,14 +465,24 @@ function onKeyDown(e) {
 
 // ---- lifecycle ----
 
-onMounted(() => {
-  document.addEventListener('keydown', onKeyDown)
-  Promise.all([vocab.init(), phrases.init().catch(() => {})]).then(() => {
+function loadReview() {
+  phase.value = 'loading'
+  Promise.all([
+    vocab.init(),
+    phrases.init().catch(() => {}), // 词组读不到 → partial（只影响词组卡），不挡生词复习
+  ]).then(() => {
     if (reviewItems.value.length === 0) { phase.value = 'empty'; return }
     const { due, fresh } = buildQueueFromItems(reviewItems.value, { newLimit: 20 })
     if (due.length === 0 && fresh.length === 0) { phase.value = 'nothing-due'; return }
     resetToSetup()
+  }).catch(() => {
+    phase.value = 'error'
   })
+}
+
+onMounted(() => {
+  document.addEventListener('keydown', onKeyDown)
+  loadReview()
 })
 
 onUnmounted(() => {
@@ -568,6 +552,19 @@ onUnmounted(() => {
 .action-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); box-shadow: var(--btn-shadow); }
 
 /* 今日进度 */
+.partial-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--faint);
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 12px;
+  color: var(--text);
+}
 .srow {
   display: flex;
   justify-content: space-between;

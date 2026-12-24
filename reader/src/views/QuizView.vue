@@ -177,7 +177,7 @@ import { nowIso } from '../sync/clock.js'
 import { useSync } from '../composables/useSync.js'
 
 const vocab = useVocabulary()
-vocab.init()
+vocab.init().catch(() => {})
 
 const phrases = usePhrases()
 const sync = useSync()

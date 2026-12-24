@@ -19,6 +19,7 @@ import {
 const state = reactive({
   words: {},   // key: lemma 小写 → WordEntry
   loaded: false,
+  loadError: '', // 读本机生词本失败时的错误（空串＝没失败；视图给「重试」）
   persistFailed: false, // localStorage 写失败标记（私有模式等），视图可提示一次
   // 脏集合是普通 Set（非响应式），但「待上传数」要能实时反映 → 每次变动 +1 给视图当依赖
   dirtyRev: 0
@@ -95,16 +96,30 @@ function markAllDirty() {
   state.dirtyRev++
 }
 
+let _initPromise = null
 async function init() {
   if (state.loaded) return
-  const doc = await storage.loadVocabulary()
-  // 浅拷贝切断与 adapter 内存文档的共享引用：
-  // 若直接引用同一对象，adapter 先原始写入会让后续 proxy 写被 Vue 误判为 SET/无效 DELETE，
-  // savedSet/count 等依赖 Object.keys 迭代的 computed 全部收不到通知
-  state.words = { ...doc.words }
-  state.loaded = true
-  // 0.1：把上次没推出去的脏词捞回来（否则页面重开后它们永远不会被推）
-  ensureDirtyLoaded()
+  if (_initPromise) return _initPromise
+  state.loadError = ''
+  _initPromise = (async () => {
+    try {
+      const doc = await storage.loadVocabulary()
+      // 浅拷贝切断与 adapter 内存文档的共享引用：
+      // 若直接引用同一对象，adapter 先原始写入会让后续 proxy 写被 Vue 误判为 SET/无效 DELETE，
+      // savedSet/count 等依赖 Object.keys 迭代的 computed 全部收不到通知
+      state.words = { ...doc.words }
+      state.loaded = true
+      // 0.1：把上次没推出去的脏词捞回来（否则页面重开后它们永远不会被推）
+      ensureDirtyLoaded()
+    } catch (e) {
+      // 读取失败：记下来让视图给「重试」；清掉 in-flight promise 才能重试
+      state.loadError = (e && e.message) ? String(e.message) : 'load-failed'
+      throw e
+    } finally {
+      _initPromise = null
+    }
+  })()
+  return _initPromise
 }
 
 function entryKey(word, dictEntry) {
@@ -382,6 +397,8 @@ function _schedulePush() {
 export function useVocabulary() {
   return {
     words: computed(() => state.words),
+    loaded: computed(() => state.loaded),
+    loadError: computed(() => state.loadError),
     count: computed(() => Object.keys(state.words).length),
     savedSet: computed(() => new Set(Object.keys(state.words))),
     persistFailed: computed(() => state.persistFailed),

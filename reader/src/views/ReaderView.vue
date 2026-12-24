@@ -1082,12 +1082,12 @@ watch(() => sync.progressRevision.value, () => {
 // ---- 生词本 ----
 
 const vocab = useVocabulary()
-vocab.init()
+vocab.init().catch(() => {})
 
 // ---- 词组词典（懒加载：只在阅读页触发，加载失败静默降级为纯绿点线）----
 
 const phrases = usePhrases()
-phrases.init()
+phrases.init().catch(() => {}) // 加载失败静默降级（WordPopup 走词典义）
 const phraseAnnotations = usePhraseAnnotations()
 
 // ---- 词典表面形别名表（实现在 utils/dictIndex.js，纯函数、可单测）----

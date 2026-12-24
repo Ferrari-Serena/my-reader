@@ -15,6 +15,7 @@ import {
 const state = reactive({
   loaded: false,
   loading: false,
+  error: '',       // 读 phrases.json 失败（视图据此给 partial＋重试）
   entries: {},     // 原始条目: basePhrase → { defs, pos, verb, particle, forms }
 })
 
@@ -27,8 +28,10 @@ let maxPhraseWords = 2
 let initPromise = null
 
 async function init() {
-  if (state.loaded || initPromise) return initPromise
+  if (state.loaded) return Promise.resolve()
+  if (initPromise) return initPromise
   state.loading = true
+  state.error = ''
   initPromise = (async () => {
     try {
       const res = await fetch(`${import.meta.env.BASE_URL}data/phrases.json`)
@@ -40,10 +43,13 @@ async function init() {
       maxPhraseWords = built.maxPhraseWords
       state.entries = data
       state.loaded = true
-    } catch {
-      // 静默降级
+    } catch (e) {
+      // 记下错误并清掉 in-flight promise，视图才能重试（RT 前置审：initPromise 永不重置）
+      state.error = (e && e.message) ? String(e.message) : 'phrases-failed'
+      throw e
     } finally {
       state.loading = false
+      initPromise = null
     }
   })()
   return initPromise
@@ -70,6 +76,7 @@ export function usePhrases() {
   return {
     loaded: computed(() => state.loaded),
     loading: computed(() => state.loading),
+    error: computed(() => state.error),
     count: computed(() => Object.keys(state.entries).length),
     all: allPhrases,
     init,
