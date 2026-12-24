@@ -14,7 +14,7 @@
             @click="source = s.value"
           >
             <span class="source-name">{{ s.label }}</span>
-            <span class="source-count">{{ s.count }}</span>
+            <span v-if="s.value !== 'phrases'" class="source-count">{{ s.count }}</span>
           </button>
         </div>
       </div>
