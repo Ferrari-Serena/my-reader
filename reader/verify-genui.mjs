@@ -462,11 +462,14 @@ console.log('\n[D-3 My Books — 常驻条／索引新鲜度／折叠记忆／�
   t('书卡吃 `:gen="genOf(book)"`；三态与路径都由 genApi 算（genEntryState／genEntryTo）',
     list.includes(':gen="genOf(book)"') && list.includes('genEntryState({')
     && list.includes('genEntryTo(e.kind, book.id)'))
-  t('常驻条直接印 SHELF_NOTE_LINES／SHELF_NOTE_COLLAPSED（文案不在组件里抄一遍）',
-    list.includes('v-for="n in SHELF_NOTE_LINES"') && list.includes('{{ SHELF_NOTE_COLLAPSED }}'))
-  t('常驻条可折叠：首次展开 ＋ 点过记住（D21-m）',
-    list.includes('loadShelfNoteOpen()') && list.includes('markShelfNoteSeen()')
-    && list.includes('saveShelfNoteOpen(noteOpen.value)'))
+  t('折叠生成说明条已从书架页删除（产品方案 v1 §2.3）；文案常量仍归 genApi',
+    !list.includes('SHELF_NOTE_LINES') && !list.includes('SHELF_NOTE_COLLAPSED')
+    && !list.includes('loadShelfNoteOpen') && !list.includes('markShelfNoteSeen'))
+  t('书架页：公开书库死模板与英文错已删；空态只留「导入第一本书」；计数改「书架 · N」',
+    !list.includes('SHOW_PUBLIC_SHELF') && !list.includes('Public Books')
+    && !list.includes('Could not load') && list.includes('＋ 导入第一本书')
+    && list.includes('书架 · {{ myBooks.length }}')
+    && list.includes('v-if="myBooks.length" class="shelf-actions"'))
   t('未登录／没书 → 一发不请求（入口退到「登录后可生成」，D21-j）',
     /if \(!auth\.user\.value \|\| !myBooks\.value\.length\) \{ genInfo\.value = \{\}; stopGenPoll\(\); return \}/.test(list))
   t('逐本问、限并发 4（书架最多 20 本自带书，别一次占满连接）',

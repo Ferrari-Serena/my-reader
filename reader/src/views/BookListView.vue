@@ -1,18 +1,16 @@
 <template>
   <div class="book-list-view">
-    <div class="shelf-actions">
+    <div v-if="myBooks.length" class="shelf-actions">
       <router-link to="/import" class="add-book">＋ 添加书</router-link>
     </div>
 
     <!-- 两个来源各自降级：一个坏掉，另一个照常显示，但要说清楚缺了什么 -->
-    <p v-if="byoError" class="shelf-note">
-      Your imported books could not be listed on this device (local storage is unavailable).
-    </p>
-    <p v-else-if="error" class="shelf-note">
-      Could not load the public catalogue ({{ error }}).
+    <p v-if="byoError || error" class="shelf-note">
+      书架暂时打不开。
+      <button type="button" class="shelf-retry" @click="refresh()">重试</button>
     </p>
 
-    <div v-if="loading" class="shelf-loading">加载中…</div>
+    <div v-if="loading" class="shelf-loading">正在加载书架…</div>
 
     <div v-else-if="isEmpty" class="empty-state">
       <div class="empty-icon" aria-hidden="true">
@@ -27,79 +25,15 @@
       <p class="empty-formats">支持 EPUB／PDF（含扫描件 OCR）；DRM 加密书不支持</p>
     </div>
 
-    <!-- 两个**平级**的切换标签（第 7 步 7.2 的两栏 → 2026-10-06 Ferrari 裁 A）：
-         Public Books ｜ My Books。同一行、同一套按钮样式，一次只显示一栏 —— 窄屏不用长滚动。
-         分类筛选（第 7 步 7.3）跟着 Public Books 那一栏走；顺序按现状，Public 在左。 -->
     <div v-else class="shelf-tabs">
-      <div v-if="SHOW_PUBLIC_SHELF" class="shelf-tabbar" role="tablist">
-        <button
-          role="tab"
-          class="shelf-tab"
-          :class="{ active: activeShelf === 'public' }"
-          :aria-selected="activeShelf === 'public'"
-          @click="activeShelf = 'public'"
-        >Public Books <span class="shelf-count">{{ publicBooks.length }}</span></button>
-        <button
-          role="tab"
-          class="shelf-tab"
-          :class="{ active: activeShelf === 'mine' }"
-          :aria-selected="activeShelf === 'mine'"
-          @click="activeShelf = 'mine'"
-        >我的书 <span class="shelf-count">{{ myBooks.length }}</span></button>
-      </div>
-
-      <section v-if="SHOW_PUBLIC_SHELF && activeShelf === 'public'" class="shelf-pane" role="tabpanel">
-        <!-- 分类筛选（第 7 步 7.3）：只有一类时不摆一排只有一个的按钮 -->
-        <div v-if="categories.length > 1" class="category-filters">
-          <button
-            class="chip"
-            :class="{ active: activeCategory === '' }"
-            @click="activeCategory = ''"
-          >All</button>
-          <button
-            v-for="c in categories"
-            :key="c"
-            class="chip"
-            :class="{ active: activeCategory === c }"
-            @click="activeCategory = c"
-          >{{ categoryLabelOf(c) }}</button>
-        </div>
-
-        <p v-if="publicBooks.length === 0" class="shelf-note">
-          The public catalogue is empty.
-        </p>
-
-        <div v-for="group in visibleGroups" :key="group.key" class="category-group">
-          <h3 class="category-title">{{ group.label }}</h3>
-          <div class="book-grid">
-            <BookCard v-for="book in group.books" :key="book.id" :book="book" />
-          </div>
-        </div>
-      </section>
-
-      <section v-else class="shelf-pane" role="tabpanel">
+      <section class="shelf-pane">
         <div v-if="myBooks.length" class="shelf-sec">
-          <span class="shelf-sec-title">我的书 · {{ myBooks.length }}</span>
+          <span class="shelf-sec-title">书架 · {{ myBooks.length }}</span>
           <button type="button" class="shelf-sec-link" @click="managing = !managing">{{ managing ? '完成' : '管理' }}</button>
-        </div>
-        <!-- 页面级常驻条（第 17 步块 D-3 ／ D21-b・m）：**可折叠** —— 首次展开，之后收成一行小字。
-             文案只有一份（utils/genApi.js 的 SHELF_NOTE_LINES／SHELF_NOTE_COLLAPSED），这里只画。
-             **不写死「5 章」**：额度一律写「单账号每日限额，剩余额度在生成页」（D21-e）。 -->
-        <div v-if="myBooks.length" class="gen-note">
-          <button
-            type="button"
-            class="gen-note-toggle"
-            :aria-expanded="noteOpen ? 'true' : 'false'"
-            @click="toggleNote"
-          >{{ noteOpen ? '收起' : '展开' }}</button>
-          <ul v-if="noteOpen" class="gen-note-list">
-            <li v-for="n in SHELF_NOTE_LINES" :key="n">{{ n }}</li>
-          </ul>
-          <p v-else class="gen-note-line">{{ SHELF_NOTE_COLLAPSED }}</p>
         </div>
 
         <p v-if="myBooks.length === 0" class="shelf-note">
-          导入的书只留在这台设备，会出现在这里。
+          {{ shelfEmptyHint }}
         </p>
         <div v-else class="book-grid my-books-list">
           <BookCard
@@ -128,7 +62,7 @@
         <span class="shelf-count">{{ missingRows.length }}</span>
       </h2>
       <p class="shelf-note">
-        账号里有、这台设备还没有的书。同步（Sync）后会自动加载到本机；万一没自动下来，点右边的按钮手动加载 —— 划过线的笔记会自动接上。只有笔记、账号里没有正文的，需要在这台机器上导入同一本书。
+        这些书在你的账号里、这台设备还没有。同步后会自动加载；也可以点「加载」。
       </p>
       <div v-for="row in missingRows" :key="row.bookId" class="missing-row">
         <span class="missing-row-title">《{{ row.title || row.bookId }}》</span>
@@ -148,7 +82,8 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useBookShelf } from '../composables/useBookShelf'
-import { groupByCategory, categoryKeyOf, categoryLabelOf, notOnDeviceRows } from '../utils/bookShelf.js'
+import { notOnDeviceRows } from '../utils/bookShelf.js'
+import { importCopy } from '../utils/importFlow.js'
 import { useNotes } from '../composables/useNotes'
 import { missingBookGroups } from '../utils/notes.js'
 import BookCard from '../components/BookCard.vue'
@@ -156,27 +91,21 @@ import { useAuth } from '../composables/useAuth.js'
 import { clearAudioIndex, loadAudioIndex, saveAudioIndex } from '../sync/audioIndexCache.js'
 import { fetchCloudIndex, indexUsable } from '../utils/audioCloud.js'
 import {
-  GEN_POLL_MS, SHELF_NOTE_COLLAPSED, SHELF_NOTE_LINES,
+  GEN_POLL_MS,
   clearAudioConfirm, clearBookAudioRemote, clearEntryState, clearResultText,
-  fetchGenStatus, genEntryState, genEntryTo, loadShelfNoteOpen, markShelfNoteSeen,
-  saveShelfNoteOpen, shelfIndexStale, withAudioCount
+  fetchGenStatus, genEntryState, genEntryTo, shelfIndexStale, withAudioCount
 } from '../utils/genApi.js'
 import { loadPosition } from '../composables/useReadingPosition.js'
 import { progressOfBook } from '../utils/readingProgress.js'
 
-// 数据源在组合式里：静态 book-index.json（公开书库）＋ IndexedDB 书库（我的书架），
+// 数据源在组合式里：静态 book-index.json（公开书库，已退役）＋ IndexedDB 书库（我的书架），
 // 合成与排序口径全在 utils/bookShelf.js，这里只负责画。
 const {
   publicBooks, myBooks, cloudBooks, loading, error, byoError,
   downloading, downloadFailed, prefetching, failedIds, refresh, fetchCloudBook, removeByoBook
 } = useBookShelf()
 
-const activeCategory = ref('')  // '' = 不筛
-// 两栏改成两个平级的标签（2026-10-06 Ferrari 裁 A）：'public' | 'mine'
-// W-13 剩余（2026-10-31，PD-13 撤公开书库）：入口与栏位撤下，**代码保留**；
-// 要恢复就把 SHOW_PUBLIC_SHELF 改回 true，并把 activeShelf 的默认值改回 'public'。
-const SHOW_PUBLIC_SHELF = false
-const activeShelf = ref(SHOW_PUBLIC_SHELF ? 'public' : 'mine')
+// 公开书库栏已撤（PD-13）；死模板与英文错已删（产品方案 v1 §2.3）
 
 // 「空」要连账号里的书一起算：本机没有、但账号里有 —— 那不是空书架，是一条能点的「加载」
 const isEmpty = computed(() =>
@@ -223,25 +152,10 @@ function download(bookId) { fetchCloudBook(bookId) }
 function removeBook(book) {
   const name = (book && (book.title || book.id)) || ''
   const ok = window.confirm(
-    `Remove "${name}" from your shelf?\n\nThe copy in your account is deleted too. This cannot be undone.`
+    `要从书架移除《${name}》吗？\n\n账号里的这份也会一起删除，删了就找不回来。`
   )
   if (ok) removeByoBook(book.id)
 }
-
-// 有书才出现的分类（按枚举顺序），筛 chips 用
-const categories = computed(() => {
-  const seen = new Set()
-  for (const book of publicBooks.value) seen.add(categoryKeyOf(book.category))
-  return [...seen]
-})
-
-const groups = computed(() => groupByCategory(publicBooks.value))
-
-const visibleGroups = computed(() => (
-  activeCategory.value === ''
-    ? groups.value
-    : groups.value.filter((g) => g.key === activeCategory.value)
-))
 
 // ── 书级生成入口（第 17 步块 D-3 ／ D21-b・e・f・g・i・j・m）──────────────────
 // 判定与文案都在 `utils/genApi.js`（`genEntryState` 三态 ＋ `genEntryTo`），这里只负责取数与画。
@@ -251,8 +165,9 @@ const visibleGroups = computed(() => (
 const auth = useAuth()
 const genInfo = ref({})        // bookId → { summary, withAudioCount }
 const cachedCounts = ref({})   // bookId → 本机缓存里的已就绪章数（null ＝ 没缓存）
-const noteOpen = ref(true)
 const managing = ref(false)
+// 书架空态说明句按登录态分两支（产品方案 v1 §3.6）
+const shelfEmptyHint = computed(() => importCopy(!!auth.user.value).deviceHint)
 
 /** 本机缓存里的已就绪章数；没缓存 → null（与 0 不是一回事：只有 null 才可能要去拉真索引） */
 function cachedAudioCount(bookId) {
@@ -390,7 +305,6 @@ async function loadGenInfo(bookId) {
 
 /** 逐本问，限并发 4（书架最多 20 本自带书，别一次把连接占满；串行又太慢） */
 async function loadGenForShelf() {
-  if (activeShelf.value !== 'mine') return
   refreshCachedCounts()
   if (!auth.user.value || !myBooks.value.length) { genInfo.value = {}; stopGenPoll(); return }
   const queue = myBooks.value.map((b) => b.id)
@@ -405,17 +319,9 @@ async function loadGenForShelf() {
   else stopGenPoll()
 }
 
-/** 常驻条开合（D21-m）：首次展开，点过之后按用户自己的选择记住 */
-function toggleNote() {
-  noteOpen.value = !noteOpen.value
-  saveShelfNoteOpen(noteOpen.value)
-}
-noteOpen.value = loadShelfNoteOpen()   // 首次展开、之后收成一行小字
-markShelfNoteSeen()
-
-// 切到 My Books 栏 ／ 书架重列（预取落盘）／ 登录态一变 → 重取一次
+// 书架重列（预取落盘）／ 登录态一变 → 重取一次
 watch(
-  [activeShelf, () => myBooks.value, () => auth.user.value],
+  [() => myBooks.value, () => auth.user.value],
   () => { loadGenForShelf() }
 )
 
@@ -462,6 +368,19 @@ onMounted(refresh)
   background: var(--surface);
   color: var(--muted);
   font-size: 13px;
+}
+.shelf-retry {
+  min-height: 44px;
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
 }
 
 /* 页面级常驻条（第 17 步块 D-3）：首次展开、之后收成一行小字（D21-m） */
