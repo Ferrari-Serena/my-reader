@@ -24,7 +24,7 @@
       <h2>书架还是空的</h2>
       <p>把老师发的书、自己买的书放进来</p>
       <router-link to="/import" class="empty-import">＋ 导入第一本书</router-link>
-      <p class="empty-formats">支持 EPUB／PDF（有文字层）／TXT；DRM 加密书不支持</p>
+      <p class="empty-formats">支持 EPUB／PDF（含扫描件 OCR）；DRM 加密书不支持</p>
     </div>
 
     <!-- 两个**平级**的切换标签（第 7 步 7.2 的两栏 → 2026-10-06 Ferrari 裁 A）：
