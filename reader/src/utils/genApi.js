@@ -260,7 +260,7 @@ export function isChapterPending(gen, chapterId) {
  */
 export function genEntryState({ isByo, loggedIn, chapterCount, withAudioCount, summary } = {}) {
   if (!isByo) return { kind: 'none', label: '', done: 0, total: 0, busy: 0 }
-  if (!loggedIn) return { kind: 'login', label: '登录后可生成真人朗读', done: 0, total: 0, busy: 0 }
+  if (!loggedIn) return { kind: 'login', label: '登录后可生成云端音色', done: 0, total: 0, busy: 0 }
   const total = Math.max(0, num(chapterCount))
   const done = Math.max(0, num(withAudioCount))
   const busy = Math.max(0, num(summary && summary.pending)) + Math.max(0, num(summary && summary.running))
@@ -277,16 +277,16 @@ export function genEntryState({ isByo, loggedIn, chapterCount, withAudioCount, s
 
 /**
  * My Books 页面级常驻条的文案（D21-b／e／m）：不点生成也能读（默认朗读走浏览器 TTS，偏机械音）
- * → 封面下方可以生成更自然的真人音色 → 体验期免费 → 单账号每日限额（**不写死 5 章**；
+ * → 封面下方可以生成更自然的云端音色 → 体验期免费 → 单账号每日限额（**不写死 5 章**；
  * 剩余额度在生成页）。与 `GEN_PAGE_NOTES` 同一姿态：文案只有这一份，书架页只负责画。
  */
 export const SHELF_NOTE_LINES = [
   '不点生成也能读：默认朗读走浏览器 TTS（机械音）。',
-  '每本书封面下方，可以生成更自然的真人音色（体验期免费）。',
+  '每本书封面下方，可以生成更自然的云端音色（体验期免费）。',
   '单账号每日限额 —— 剩余额度在生成页。',
 ]
 /** 常驻条收起来之后的那一行小字（D21-m：**首次展开**，之后收成一行） */
-export const SHELF_NOTE_COLLAPSED = '默认朗读是机械音；封面下方的「去生成音频」可以生成更自然的真人音色（体验期免费）。'
+export const SHELF_NOTE_COLLAPSED = '默认朗读是机械音；封面下方的「去生成音频」可以生成更自然的云端音色（体验期免费）。'
 
 // ── 纯逻辑⑤ 书级入口的取数（书架页：本机缓存 ＋ 服务端台账）──────────────────
 
