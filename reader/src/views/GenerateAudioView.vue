@@ -20,8 +20,8 @@
     </div>
 
     <div v-else-if="needLogin" class="gen-note gen-note-bad">
-      <p>要生成真人朗读，先登录账号 —— 生成的音频只存在你自己的账号空间里。</p>
-      <router-link class="gen-link" to="/account">去登录／注册 →</router-link>
+      <p>登录后才能生成音频。音频只保存在你的账号里。</p>
+      <router-link class="gen-link" to="/account">去登录 / 注册 →</router-link>
     </div>
 
     <template v-else>
