@@ -21,7 +21,7 @@
 
     <div v-else-if="needLogin" class="gen-note gen-note-bad">
       <p>登录后才能生成音频。音频只保存在你的账号里。</p>
-      <router-link class="gen-link" to="/account">去登录 / 注册 →</router-link>
+      <router-link class="gen-link" :to="loginLink">去登录 / 注册 →</router-link>
     </div>
 
     <template v-else>
@@ -225,6 +225,8 @@ let pollTimer = null
 let pollBusy = false
 
 const needLogin = computed(() => !auth.user.value || blocked401.value)
+// 未登录 → /register?mode=signin&next=/generate/:bookId（产品方案 v1 §2.2-4）
+const loginLink = computed(() => ({ path: '/register', query: { mode: 'signin', next: `/generate/${bookId.value}` } }))
 
 // ── 章表（本机正文 ＋ 服务端台账 ＋ 就绪索引 三份合一）────────────────────────
 

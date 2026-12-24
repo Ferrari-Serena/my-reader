@@ -15,8 +15,8 @@ export const RECENT_TASK_LIMIT = 5
 export const RECENT_BOOK_LIMIT = 3
 export const GIB = 1024 ** 3
 
-export const RETRY_NOTE = '失败章节可重试：同一行重新排队，不额外占用当日额度。'
-export const REGEN_NOTE = '清空后重新生成按一次新生成计算，占用当日额度。'
+// 中性句（产品方案 v1 §3.1／§7 RETRY_NOTE）：E3 落地前只写这一句，不写「首次免费」类承诺。
+export const RETRY_NOTE = '失败章节可以重试。'
 
 /** 额度：`used + left` 就是服务端当日的上限（env 可改），不写死 5。 */
 export function quotaSummary(quota) {

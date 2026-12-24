@@ -3,141 +3,28 @@
     <p v-if="auth.notice.value" class="banner notice">{{ auth.notice.value }}</p>
     <p v-if="auth.claimNotice.value" class="banner notice">{{ auth.claimNotice.value }}</p>
 
-    <!-- 身份行：头像／邮箱／状态／退出（未登录 → 去 /register） -->
-    <section class="idrow">
-      <div class="av" aria-hidden="true">{{ initial }}</div>
-      <div class="idmain">
-        <div class="nm">{{ auth.user.value ? auth.user.value.email : '未登录' }}</div>
-        <div class="st">
-          <template v-if="auth.user.value">
-            已登录 · 体验期免费<span v-if="!auth.user.value.emailVerified"> · 邮箱未验证</span>
-          </template>
-          <template v-else>登录后可跨设备同步生词、笔记和进度</template>
-        </div>
-      </div>
-      <button v-if="auth.user.value" class="lnk lnk-tap" type="button" @click="confirmingOut = true">退出登录</button>
-      <router-link v-else class="lnk lnk-tap" to="/register">登录 / 注册</router-link>
-    </section>
-
-    <!-- 同步（原有功能，压成一行；不与线框的四块抢位） -->
-    <div v-if="auth.user.value" class="sync-line">
-      <span class="sync-text">{{ syncText }}</span>
-      <button class="lnk lnk-tap" type="button" :disabled="syncing" @click="sync.syncNow()">
-        {{ syncing ? '同步中…' : '立即同步' }}
-      </button>
-    </div>
-    <p v-if="auth.user.value && sync.error.value" class="error">{{ sync.error.value }}</p>
-
-    <template v-if="auth.user.value">
-      <!-- 额度 -->
-      <div class="sec">
-        <b>额度</b>
-        <router-link class="lnk lnk-tap" :to="genLink">去生成音频</router-link>
-      </div>
-      <div class="blk">
-        <template v-if="quota.known">
-          <div class="krow"><span>今日逐章生成</span><b>{{ quota.used }}／{{ quota.max }} 章</b></div>
-          <div class="bar"><i :style="{ width: quota.pct + '%' }"></i></div>
-          <div v-if="charQuota.known" class="krow"><span>今日字符</span><b>{{ charQuota.used.toLocaleString() }}／{{ charQuota.max.toLocaleString() }} 字符</b></div>
-        </template>
-        <div v-else class="krow"><span>今日逐章生成</span><span>{{ quotaUnknownText }}</span></div>
-        <div class="krow"><span>整本音频</span>
-          <router-link v-if="firstBookId" class="lnk" :to="'/generate/' + firstBookId">{{ campaignLine }}</router-link>
-          <span v-else>{{ campaignLine }}</span>
-        </div>
-        <div v-if="campaignQuota.known" class="krow"><span>本月整本额度</span><b>{{ campaignQuota.used }}／{{ campaignQuota.max }} 本</b></div>
-        <div class="sub">按 UTC 天重置；配额内音频保留。清空音频不退额度。</div>
-        <div class="sub">配额规则见产品内说明，平台可因运营需要调整并提前通知。</div>
-      </div>
-
-      <!-- 存储 -->
-      <div class="sec"><b>存储</b><span></span></div>
-      <div class="blk">
-        <template v-if="storage.known">
-          <div class="krow"><span>音频存储</span><b>{{ storage.usedText }}／{{ storage.limitText }}</b></div>
-          <div class="bar"><i :style="{ width: storage.pct + '%' }"></i></div>
-          <div v-if="storage.full" class="sub warn">空间已满：清空某本书的音频后可继续生成。</div>
-        </template>
-        <div v-else class="krow"><span>音频存储</span><span>{{ storageUnknownText }}</span></div>
-        <div class="sub">分母读服务端上限；清空该书音频只释放空间，不返还额度。</div>
-      </div>
-
-      <!-- 阅读统计（UI-23 · 18.1 零成本层；全部从本机已有数据算） -->
-      <div class="sec"><b>阅读统计（本机）</b><span></span></div>
-      <div class="blk" v-if="readStats">
-        <div class="krow"><span>生词总量</span><b>{{ readStats.total }} 词</b></div>
-        <div class="krow"><span>本周新增</span><b>{{ readStats.weekNew }} 词</b></div>
-        <div class="krow"><span>连续学习</span><b>{{ readStats.streak }} 天</b></div>
-        <div class="krow"><span>未来 7 天到期</span><b>{{ readStats.due7 }} 张</b></div>
-        <div class="krow"><span>掌握度</span><span>新学 {{ readStats.mastery.new }} · 学习中 {{ readStats.mastery.learning }} · 复习中 {{ readStats.mastery.review }}</span></div>
-        <div class="krow"><span>测验正确率</span><b>{{ readStats.quiz.accuracy }}%（{{ readStats.quiz.attempts }} 题）</b></div>
-        <div class="krow"><span>笔记</span><b>{{ readStats.notes }} 条</b></div>
-        <div class="sub">全部从本机已有数据计算，不上传；每本读到哪里见书架。</div>
-      </div>
-
-      <!-- 最近任务 -->
-      <div class="sec">
-        <b>最近任务</b>
-        <router-link v-if="firstBookId" class="lnk" :to="'/generate/' + firstBookId">打开生成页</router-link>
-      </div>
-      <div class="blk">
-        <div v-if="!taskRows.length" class="sub">{{ tasksEmptyText }}</div>
-        <template v-for="row in taskRows" :key="row.bookId + ':' + row.chapterId">
-          <div class="task">
-            <div class="task-main">
-              <div class="tl">{{ taskTitle(row) }}</div>
-              <div class="ts">
-                {{ row.atText }}<template v-if="row.status === 'failed' && row.error"> · {{ row.error }}</template>
-              </div>
+    <!-- ① 账号（产品方案 v1 §3.1）：邮箱／状态／退出或登录；冷静期撤销也在这块 -->
+    <section class="blk acct-block">
+      <template v-if="auth.user.value">
+        <div class="idrow">
+          <div class="av" aria-hidden="true">{{ initial }}</div>
+          <div class="idmain">
+            <div class="nm">{{ auth.user.value.email }}</div>
+            <div class="st">
+              已登录 · 体验期免费<span v-if="!auth.user.value.emailVerified"> · 邮箱未验证</span>
             </div>
-            <div class="tr" :class="{ bad: row.status === 'failed' }">{{ row.label }}</div>
           </div>
-          <div v-if="row.canRetry" class="retry">
-            <span class="rd">{{ RETRY_NOTE }}</span>
-            <button class="rbtn" type="button" :disabled="retrying === row.chapterId" @click="retryTask(row)">
-              {{ retrying === row.chapterId ? '重试中…' : '重试' }}
-            </button>
-          </div>
-        </template>
-        <p v-if="retryError" class="error">{{ retryError }}</p>
-        <div class="sub" style="margin-top: 8px">{{ REGEN_NOTE }}</div>
-      </div>
-
-      <!-- 数据导出（UI-22）：本机生成，不上传 -->
-      <div class="sec"><b>数据导出</b><span></span></div>
-      <div class="blk">
-        <div class="krow">
-          <span>笔记与卡片</span>
-          <button class="lnk lnk-tap" type="button" :disabled="exportEmpty || exporting" @click="confirmingExport = true">
-            {{ exporting ? '导出中…' : '导出 JSON' }}
+          <button class="lnk lnk-tap" type="button" @click="confirmingOut = true">退出登录</button>
+        </div>
+        <div v-if="!auth.user.value.emailVerified" class="krow verify-row">
+          <span>邮箱还没验证</span>
+          <button class="lnk lnk-tap" type="button" :disabled="auth.busy.value" @click="doResend">
+            {{ auth.busy.value ? '发送中…' : '重新发送验证' }}
           </button>
         </div>
-        <div class="sub">
-          {{ exportEmpty ? '暂无可导出的笔记或卡片。' : exportCountsText({ counts: exportCounts }) }}
-        </div>
-        <div class="sub">
-          {{ lastExport ? '上次导出：' + formatWhen(lastExport) : '尚未导出过。文件含笔记与卡片，不含音频。' }}
-        </div>
-        <p v-if="exportError" class="error">{{ exportError }}</p>
-      </div>
+      </template>
 
-      <!-- 邮箱验证 -->
-      <div class="sec"><b>账号</b><span></span></div>
-      <div class="blk">
-        <div class="krow">
-          <span>{{ auth.user.value.email }}</span>
-          <span v-if="auth.user.value.emailVerified">已验证</span>
-          <button v-else class="lnk" type="button" :disabled="auth.busy.value" @click="doResend">
-            重新发送验证
-          </button>
-        </div>
-        <div class="sub">退出登录后，本机的书籍、生词和进度会保留。</div>
-      </div>
-    </template>
-
-    <!-- 冷静期中：撤销注销 -->
-    <template v-else-if="auth.pendingDeletion.value">
-      <section class="blk">
+      <template v-else-if="auth.pendingDeletion.value">
         <h2 class="blk-title">账号已安排删除</h2>
         <p class="sub">
           {{ auth.pendingDeletion.value.email }} 已安排删除，约 {{ auth.pendingDeletion.value.daysLeft }} 天后永久清除。
@@ -157,26 +44,123 @@
         <p class="switch">
           <button class="lnk" type="button" @click="forgetPending">换一个账号</button>
         </p>
-      </section>
-    </template>
-
-    <!-- 未登录：只给入口，不再重复一套登录表单（表单在 /register） -->
-    <template v-else>
-      <section class="blk login-prompt">
-        <h2 class="blk-title">登录或创建账号</h2>
-        <p class="sub">登录后可跨设备同步书架、生词、笔记和进度；不登录也能继续读本机的书。</p>
-        <router-link class="btn primary" to="/register">登录 / 注册</router-link>
-      </section>
-    </template>
-
-    <div class="more">
-      <router-link to="/legal">法律与隐私</router-link>
-      <span>·</span>
-      <router-link to="/feedback">发送反馈</router-link>
-      <template v-if="auth.user.value">
-        <span>·</span>
-        <button class="lnk lnk-tap" type="button" @click="openDelete">删除账号</button>
       </template>
+
+      <template v-else>
+        <div class="idrow">
+          <div class="av" aria-hidden="true">?</div>
+          <div class="idmain">
+            <div class="nm">未登录</div>
+            <div class="st">登录后可跨设备同步书架、生词、笔记和进度；不登录也能继续读本机的书。</div>
+          </div>
+          <router-link class="btn primary login-btn" :to="registerLink">登录 / 注册</router-link>
+        </div>
+      </template>
+    </section>
+
+    <template v-if="auth.user.value">
+      <!-- ② 学习与同步：唯一同步行（待 /stats 上线后入口条替掉这块的本机统计） -->
+      <div class="sec"><b>学习与同步</b></div>
+      <div class="blk">
+        <div class="sync-line">
+          <span class="sync-text">{{ syncText }}</span>
+          <button class="lnk lnk-tap" type="button" :disabled="syncing" @click="sync.syncNow()">
+            {{ syncing ? '同步中…' : '立即同步' }}
+          </button>
+        </div>
+        <p v-if="sync.error.value" class="error">{{ sync.error.value }}</p>
+        <div class="stat-rows" v-if="readStats">
+          <div class="stat-head">学习统计（本机）</div>
+          <div class="krow"><span>生词总量</span><b>{{ readStats.total }} 词</b></div>
+          <div class="krow"><span>本周新增</span><b>{{ readStats.weekNew }} 词</b></div>
+          <div class="krow"><span>连续学习</span><b>{{ readStats.streak }} 天</b></div>
+          <div class="krow"><span>未来 7 天到期</span><b>{{ readStats.due7 }} 张</b></div>
+          <div class="krow"><span>掌握度</span><span>新学 {{ readStats.mastery.new }} · 学习中 {{ readStats.mastery.learning }} · 复习中 {{ readStats.mastery.review }}</span></div>
+          <div class="krow"><span>测验正确率</span><b>{{ readStats.quiz.accuracy }}%（{{ readStats.quiz.attempts }} 题）</b></div>
+          <div class="krow"><span>笔记</span><b>{{ readStats.notes }} 条</b></div>
+          <div class="sub">只统计这台设备上的学习记录，不上传。</div>
+        </div>
+      </div>
+
+      <!-- ③ 音频额度与任务 -->
+      <div class="sec"><b>音频额度与任务</b></div>
+      <div class="blk">
+        <p v-if="partialText" class="sub warn">{{ partialText }}</p>
+
+        <template v-if="quota.known">
+          <div class="krow"><span>今日逐章生成</span><b>{{ quota.used }}／{{ quota.max }} 章</b></div>
+          <div class="bar"><i :style="{ width: quota.pct + '%' }"></i></div>
+          <div v-if="charQuota.known" class="krow"><span>今日字符</span><b>{{ charQuota.used.toLocaleString() }}／{{ charQuota.max.toLocaleString() }} 字符</b></div>
+        </template>
+        <div v-else class="krow"><span>今日逐章生成</span><span>{{ quotaUnknownText }}</span></div>
+
+        <div class="krow"><span>整本生成</span>
+          <router-link v-if="firstBookId" class="lnk" :to="'/generate/' + firstBookId">{{ campaignLine }}</router-link>
+          <span v-else>{{ campaignLine }}</span>
+        </div>
+        <div v-if="campaignQuota.known" class="krow"><span>本月整本额度</span><b>{{ campaignQuota.used }}／{{ campaignQuota.max }} 本</b></div>
+
+        <template v-if="storage.known">
+          <div class="krow"><span>音频存储</span><b>{{ storage.usedText }}／{{ storage.limitText }}</b></div>
+          <div class="bar"><i :style="{ width: storage.pct + '%' }"></i></div>
+          <div v-if="storage.full" class="sub warn">
+            音频存储已满（已用 {{ storage.usedText }}／上限 {{ storage.limitText }}）。在书架清空某本书的音频后可继续生成。
+          </div>
+        </template>
+        <div v-else class="krow"><span>音频存储</span><span>{{ storageUnknownText }}</span></div>
+
+        <div class="sub">额度每天北京时间 8 点重置。清空音频不会返还额度。</div>
+
+        <div class="task-head">最近任务</div>
+        <div v-if="!taskRows.length" class="sub">{{ tasksEmptyText }}</div>
+        <template v-for="row in taskRows" :key="row.bookId + ':' + row.chapterId">
+          <div class="task">
+            <div class="task-main">
+              <div class="tl">{{ taskTitle(row) }}</div>
+              <div class="ts">
+                {{ row.atText }}<template v-if="row.status === 'failed' && row.error"> · {{ row.error }}</template>
+              </div>
+            </div>
+            <div class="tr" :class="{ bad: row.status === 'failed' }">{{ row.label }}</div>
+          </div>
+          <div v-if="row.canRetry" class="retry">
+            <span class="rd">{{ RETRY_NOTE }}</span>
+            <button class="rbtn" type="button" :disabled="retrying === row.chapterId" @click="retryTask(row)">
+              {{ retrying === row.chapterId ? '重试中…' : '重试' }}
+            </button>
+          </div>
+        </template>
+        <p v-if="retryError" class="error">{{ retryError }}</p>
+      </div>
+    </template>
+
+    <!-- ④ 数据与帮助：导出文件／法律与隐私／发送反馈／注销账号 -->
+    <div class="sec"><b>数据与帮助</b></div>
+    <div class="blk">
+      <template v-if="auth.user.value">
+        <div class="krow">
+          <span>笔记与卡片</span>
+          <button class="lnk lnk-tap" type="button" :disabled="exportEmpty || exporting" @click="confirmingExport = true">
+            {{ exporting ? '导出中…' : '导出文件' }}
+          </button>
+        </div>
+        <div class="sub">
+          {{ exportEmpty ? '暂无可导出的笔记或卡片。' : exportCountsText({ counts: exportCounts }) }}
+        </div>
+        <div class="sub">
+          {{ lastExport ? '上次导出：' + formatWhen(lastExport) : '尚未导出过。文件含笔记与卡片，不含音频。' }}
+        </div>
+        <p v-if="exportError" class="error">{{ exportError }}</p>
+      </template>
+      <div class="more">
+        <router-link to="/legal">法律与隐私</router-link>
+        <span>·</span>
+        <router-link to="/feedback">发送反馈</router-link>
+        <template v-if="auth.user.value">
+          <span>·</span>
+          <button class="lnk lnk-tap" type="button" @click="openDelete">注销账号</button>
+        </template>
+      </div>
     </div>
 
     <!-- 导出前提示（W-07 律师文案，原样使用） -->
@@ -236,7 +220,7 @@ import {
   fetchGenStatus, submitGenChapters, submitErrorText, campaignStatusLabel,
 } from '../utils/genApi.js'
 import {
-  RECENT_BOOK_LIMIT, RETRY_NOTE, REGEN_NOTE,
+  RECENT_BOOK_LIMIT, RETRY_NOTE,
   quotaSummary, charQuotaSummary, campaignQuotaSummary, storageSummary, recentTasks, taskTitle, formatWhen,
 } from '../utils/accountData.js'
 import {
@@ -265,13 +249,15 @@ const statuses = ref([])     // 每本书的归一 status（最多 RECENT_BOOK_L
 const quotaRaw = ref(null)
 const campaignQuotaRaw = ref(null)
 const storageRaw = ref(null)
-const dataState = ref('idle') // idle | no-books | ready | error
+const statusFailures = ref(0)
+const dataState = ref('idle') // idle | loading | no-books | ready | error
 
 const syncing = computed(() => sync.pulling.value || sync.pushing.value || bookSyncState.prefetching)
 const initial = computed(() => {
   const email = auth.user.value ? String(auth.user.value.email || '') : ''
   return email ? email.slice(0, 1).toUpperCase() : '?'
 })
+const registerLink = computed(() => ({ path: '/register', query: { mode: 'signin' } }))
 const syncText = computed(() => {
   const last = sync.lastSync.value
   const pending = sync.pending.value
@@ -286,7 +272,7 @@ const campaignQuota = computed(() => campaignQuotaSummary(campaignQuotaRaw.value
 const storage = computed(() => storageSummary(storageRaw.value))
 const taskRows = computed(() => recentTasks(statuses.value))
 const firstBookId = computed(() => (statuses.value[0] ? statuses.value[0].bookId : ''))
-const genLink = computed(() => (firstBookId.value ? '/generate/' + firstBookId.value : '/books'))
+const partialText = computed(() => (statusFailures.value > 0 ? '部分书的生成状态暂时读不到。' : ''))
 
 const campaignLine = computed(() => {
   for (const s of statuses.value) {
@@ -304,11 +290,13 @@ const storageUnknownText = computed(() => quotaUnknownText.value)
 const tasksEmptyText = computed(() => {
   if (dataState.value === 'no-books') return '还没有本机书；导入后可在这里看到生成任务。'
   if (dataState.value === 'error') return '暂时读不到任务状态。'
+  if (dataState.value === 'loading' || dataState.value === 'idle') return '读取中…'
   return '最近没有生成任务。'
 })
 
 async function loadAccountData() {
   retryError.value = ''
+  statusFailures.value = 0
   if (!auth.user.value) {
     statuses.value = []
     quotaRaw.value = null
@@ -317,6 +305,7 @@ async function loadAccountData() {
     dataState.value = 'idle'
     return
   }
+  dataState.value = 'loading'
   try { await shelf.refresh() } catch { /* 书库打不开也继续：下面按空处理 */ }
   const books = (shelf.myBooks.value || []).slice(0, RECENT_BOOK_LIMIT)
   if (!books.length) {
@@ -334,6 +323,7 @@ async function loadAccountData() {
     } catch { return null }
   }))
   const ok = rows.filter(Boolean)
+  statusFailures.value = rows.length - ok.length
   statuses.value = ok
   quotaRaw.value = ok[0] ? ok[0].data.quota : null
   campaignQuotaRaw.value = ok[0] ? ok[0].data.campaignQuota : null
@@ -506,12 +496,13 @@ function forgetPending() {
 }
 .banner.notice { background: var(--surface); color: var(--text); }
 
+.acct-block { padding-bottom: 12px; }
+
 .idrow {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 2px 0 10px;
-  border-bottom: 1px solid var(--faint);
+  padding: 2px 0 4px;
 }
 .av {
   width: 38px;
@@ -536,18 +527,23 @@ function forgetPending() {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.idmain .st { font-size: 12px; color: var(--muted); }
+.idmain .st { font-size: 12px; color: var(--muted); line-height: 1.5; }
+.login-btn { width: auto; flex: 0 0 auto; margin-top: 0; padding: 0 12px; }
+
+.verify-row { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--faint); }
 
 .sync-line {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  margin: 8px 0 0;
   font-size: 12px;
   color: var(--muted);
 }
 .sync-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.stat-rows { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--faint); }
+.stat-head { margin-bottom: 4px; font-size: 12px; color: var(--muted); }
 
 .sec {
   display: flex;
@@ -591,6 +587,8 @@ function forgetPending() {
 .sub { margin: 4px 0 0; font-size: 12px; color: var(--muted); line-height: 1.6; }
 .sub.warn { color: var(--text); }
 
+.task-head { margin: 12px 0 4px; padding-top: 8px; border-top: 1px solid var(--faint); font-size: 12px; color: var(--muted); }
+
 .task {
   display: flex;
   justify-content: space-between;
@@ -630,7 +628,7 @@ function forgetPending() {
 .rbtn:disabled { opacity: 0.55; }
 
 .more {
-  margin-top: 16px;
+  margin-top: 4px;
   text-align: center;
   font-size: 12px;
   color: var(--muted);
@@ -652,8 +650,6 @@ function forgetPending() {
 }
 .lnk:disabled { opacity: 0.55; cursor: default; }
 .lnk-tap { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; padding: 0 8px; }
-
-.login-prompt .btn { margin-top: 10px; }
 
 .label { display: block; margin: 10px 0 4px; font-size: 12px; color: var(--ink); font-weight: 600; }
 .input {
@@ -701,6 +697,4 @@ function forgetPending() {
 .actions { display: flex; gap: 8px; }
 .actions .btn { margin-top: 0; }
 .switch { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
-.lnk { color: var(--text); text-decoration: underline; }
-.lnk:hover { text-decoration: underline; }
 </style>

@@ -309,10 +309,11 @@ export function shelfIndexStale(summary, cached) {
   return done !== Math.max(0, num(cached))
 }
 
-/** 入口三态 → 点它去哪儿（未登录去账号页引导登录，其余去生成页） */
+/** 入口三态 → 点它去哪儿（未登录 → 登录页登录后回到这本书的生成页，§2.2-4） */
 export function genEntryTo(kind, bookId) {
-  if (kind === 'login') return '/account'
-  return `/generate/${String(bookId || '')}`
+  const id = String(bookId || '')
+  if (kind === 'login') return `/register?mode=signin&next=/generate/${id}`
+  return `/generate/${id}`
 }
 
 /** 常驻条折叠态的落点（本机记忆，D21-m）—— 一个「看过了」标记 ＋ 用户手动开合的选择 */

@@ -385,8 +385,8 @@ console.log('\n[D-2 生成页 — 判定只走 genApi、不画假进度、上限
   t('过期答复丢弃（换了书就不写回）', view.includes('if (id !== bookId.value) return'))
   t('404 ＝ 确知为空（`indexKnown`），别的错才叫「不知道」',
     view.includes('res.status === 404') && view.includes('indexKnown.value = true'))
-  t('未登录 → 引导登录（不画生成界面，D21-j）',
-    view.includes('needLogin') && view.includes('to="/account"'))
+  t('未登录 → 引导登录（不画生成界面；去 /register?mode=signin&next=/generate/:bookId，§2.2-4）',
+    view.includes('needLogin') && view.includes('loginLink') && view.includes("path: '/register', query: { mode: 'signin', next: `/generate/${bookId.value}` }"))
   t('书不在本机 / 非 BYO → 说清原因 ＋ 给一条回书架的路',
     view.includes('这本书不在本机') && view.includes('to="/books"')
     && view.includes('loadByoRecord') && view.includes('isBookId'))
@@ -417,8 +417,8 @@ console.log('\n[D-3 My Books — 常驻条／索引新鲜度／折叠记忆／�
   t('shelfIndexStale：台账比缓存多 → 要拉（真索引才是「已生成 x/y」的口径）',
     shelfIndexStale({ done: 4 }, 2) === true)
 
-  t('入口三态 → 路径：未登录去账号页，其余去生成页',
-    genEntryTo('login', BID) === '/account' && genEntryTo('start', BID) === `/generate/${BID}`
+  t('入口三态 → 路径：未登录去登录页并回到生成页（§2.2-4），其余去生成页',
+    genEntryTo('login', BID) === `/register?mode=signin&next=/generate/${BID}` && genEntryTo('start', BID) === `/generate/${BID}`
     && genEntryTo('busy', BID) === `/generate/${BID}` && genEntryTo('partial', BID) === `/generate/${BID}`)
 
   t('常驻条文案：≥3 句、写「体验期免费」、**不写死章数**（D21-e）',

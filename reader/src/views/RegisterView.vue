@@ -10,6 +10,7 @@
     </div>
 
     <h2 class="brand">my-reader</h2>
+    <h1 class="mode-title">{{ heading }}</h1>
     <p class="lead">{{ subheading }}</p>
 
     <form novalidate @submit.prevent="submit">
@@ -87,7 +88,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useAuth } from '../composables/useAuth.js'
 import { emailProblem, passwordProblem, inviteCodeProblem } from '../utils/authForm.js'
@@ -98,7 +99,17 @@ const router = useRouter()
 const route = useRoute()
 const auth = useAuth()
 
-const mode = ref('signup') // 'signup' | 'signin' | 'reset'
+// 默认模式来自 query（产品方案 v1 §2.2-4）：mode=signup|signin|reset；无参数或非法值一律 signup
+const MODES = ['signup', 'signin', 'reset']
+function modeFromQuery() {
+  const raw = String(route.query.mode || '')
+  return MODES.includes(raw) ? raw : 'signup'
+}
+const mode = ref(modeFromQuery())
+watch(() => route.query.mode, () => {
+  const next = modeFromQuery()
+  if (next !== mode.value) setMode(next)
+})
 const email = ref('')
 const password = ref('')
 const inviteCode = ref('')
@@ -122,18 +133,18 @@ const strengthLabel = computed(() => {
 })
 
 const heading = computed(() => {
-  if (mode.value === 'signup') return '创建账号'
+  if (mode.value === 'signup') return '注册'
   if (mode.value === 'reset') return '重置密码'
   return '登录'
 })
 const subheading = computed(() => {
   if (mode.value === 'signup') return '我们会发一封验证邮件到你的邮箱。'
   if (mode.value === 'reset') return '我们会发一封重置密码的邮件，链接 1 小时内有效。'
-  return '登录后可在多台设备间同步生词和进度。'
+  return '登录后可跨设备同步书架、生词、笔记和进度。'
 })
 const busyLabel = computed(() => {
   if (auth.busy.value) return '处理中…'
-  if (mode.value === 'signup') return '创建账号'
+  if (mode.value === 'signup') return '注册'
   if (mode.value === 'reset') return '发送重置链接'
   return '登录'
 })
@@ -226,6 +237,7 @@ onBeforeUnmount(() => {
 }
 .banner a { color: var(--text); text-decoration: underline; }
 .brand { font-family: var(--font-display); font-size: 28px; line-height: 34px; color: var(--ink); font-weight: 600; margin: 8px 0 4px; }
+.mode-title { font-family: var(--font-display); font-size: 20px; line-height: 26px; color: var(--ink); font-weight: 600; margin: 4px 0 2px; }
 .lead { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
 .label { display: block; font-size: 12px; color: var(--ink); font-weight: 600; margin: 14px 0 6px; }
 .input {
