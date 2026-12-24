@@ -179,7 +179,7 @@ export function importCopy(signedIn) {
     return {
       lead: 'EPUB、PDF 或 TXT。文件在本机读取，书体保存在你的账号里，登录的其他设备也能读；扫描页只有你同意后才会送出页图做文字识别。',
       deviceHint: '导入的书存在你的账号里，不只在当前这一台设备。',
-      outcomeHint: '这本书已在你的账号里；在另一台登录的设备打开「我的书」即可读。'
+      outcomeHint: '这本书已在你的账号里；在另一台登录的设备打开「书架」即可读。'
     }
   }
   return {

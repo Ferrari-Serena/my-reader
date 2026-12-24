@@ -8,8 +8,8 @@
 
     <!-- empty -->
     <div v-else-if="phase === 'empty'" class="placeholder-view">
-      <h2>暂无需要复习的卡片</h2>
-      <p>阅读时收藏生词，或在测验中答错词组，就能开始复习。</p>
+      <h2>还没有复习卡片</h2>
+      <p>阅读时收藏生词，或在测验中答错的词组，会出现在这里。</p>
       <router-link to="/books" class="action-btn primary">去书架</router-link>
     </div>
 

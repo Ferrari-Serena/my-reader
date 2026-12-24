@@ -111,8 +111,8 @@
           <path d="M8 17h5" />
         </svg>
       </div>
-      <p>还没有收藏生词。</p>
-      <p class="empty-hint">阅读时点任意单词，选择「+ 加入生词本」。</p>
+      <p>还没有生词。</p>
+      <p class="empty-hint">阅读时点单词，选「＋ 加入生词本」。</p>
       <div class="empty-actions">
         <router-link to="/books" class="action-btn primary">去书架</router-link>
         <button class="action-btn" @click="fileInput?.click()">导入备份</button>
