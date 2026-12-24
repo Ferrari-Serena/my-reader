@@ -43,7 +43,7 @@
 
       <div class="setup-stats" v-if="totalAttempts > 0">
         已答 {{ totalAttempts }} 题 · 正确率 {{ accuracy }}%
-        <span v-if="vocab.errorPool.value.length"> · 错题池：{{ vocab.errorPool.value.length }}</span>
+        <span v-if="vocab.errorPool.value.length"> · 错题池：{{ vocab.errorPool.value.length }} 个</span>
       </div>
 
       <button class="start-btn" :disabled="!canStart" @click="startQuiz">
@@ -131,8 +131,8 @@
       <div class="result-score">
         <span class="score-big">{{ correctCount }}/{{ questions.length }}</span>
         <span class="score-pct">{{ Math.round(correctCount / questions.length * 100) }}%</span>
-        <span class="score-split">正确 {{ correctCount }} · 错误 {{ wrongCount }}</span>
-        <span v-if="vocab.errorPool.value.length" class="score-split">错题池：{{ vocab.errorPool.value.length }} 张</span>
+        <span class="score-split">答对 {{ correctCount }} · 答错 {{ wrongCount }}</span>
+        <span v-if="vocab.errorPool.value.length" class="score-split">错题池：{{ vocab.errorPool.value.length }} 个</span>
       </div>
       <div class="result-bar">
         <div class="bar-correct" :style="{ width: (correctCount / questions.length * 100) + '%' }"></div>
