@@ -5,17 +5,9 @@
  */
 export const REVIEW_SECONDS_PER_CARD = 12
 
-const pad = (n) => String(n).padStart(2, '0')
+import { localDayKey } from './studyStats.js'
 
-export function localDayKey(iso) {
-  // 空值／非空非法时间串一律 ''（不能回退 now，§3.2「日界」）
-  const raw = iso === null || iso === undefined ? '' : String(iso)
-  if (!raw) return ''
-  const t = Date.parse(raw)
-  if (!Number.isFinite(t)) return ''
-  const d = new Date(t)
-  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate())
-}
+export { localDayKey }
 
 export function isReviewedToday(iso, now = Date.now()) {
   if (!iso) return false
