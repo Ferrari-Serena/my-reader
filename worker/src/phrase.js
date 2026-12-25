@@ -322,12 +322,17 @@ export async function callPhraseLlm(env, payload, opts = {}) {
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), phraseHubTimeoutMs(env))
   try {
+    // O-5 连通：hub Ollama 经 Cloudflare Tunnel（phrase-internal.ferrari11.com）暴露，
+    // 前置 Access service token；Worker 复用 OCR 同款 CF_ACCESS_CLIENT_ID/SECRET secret。
+    const headers = {
+      authorization: `Bearer ${cfg.key}`,
+      'content-type': 'application/json'
+    }
+    if (env && env.CF_ACCESS_CLIENT_ID) headers['CF-Access-Client-Id'] = String(env.CF_ACCESS_CLIENT_ID)
+    if (env && env.CF_ACCESS_CLIENT_SECRET) headers['CF-Access-Client-Secret'] = String(env.CF_ACCESS_CLIENT_SECRET)
     res = await fetchImpl(cfg.base, {
       method: 'POST',
-      headers: {
-        authorization: `Bearer ${cfg.key}`,
-        'content-type': 'application/json'
-      },
+      headers,
       body,
       signal: ctrl.signal,
     })

@@ -73,8 +73,12 @@ t('senses 必填 id/rank/zh、rank 唯一、pattern/examples 类型正确', bad.
   const wn = entries.flatMap(([, e]) => e.senses || []).filter(s => s.src === 'wn').length
   const drafted = entries.flatMap(([, e]) => e.senses || []).filter(s => s.src === 'drafted').length
   const withEx = entries.flatMap(([, e]) => e.senses || []).filter(s => Array.isArray(s.examples) && s.examples.length).length
+  const restricted = entries.flatMap(([, e]) => e.senses || [])
+    .flatMap(s => s.examples || [])
+    .filter(ex => /^gutenberg:(863|5200)$/.test(ex.src || '')).length
   t('来源分布：wn 701／drafted 169', wn === 701 && drafted === 169, `wn=${wn} drafted=${drafted}`)
-  t('非空 examples 637 个义项', withEx === 637, `实得 ${withEx}`)
+  t('非空 examples 614 个义项（原 637 − 863/5200 受限 23）', withEx === 614, `实得 ${withEx}`)
+  t('PG 863／5200 受限例句已停用（0 条）', restricted === 0, `实得 ${restricted}`)
 }
 
 // ═══ 2. 出厂旗标与 enabled 默认关 ═══

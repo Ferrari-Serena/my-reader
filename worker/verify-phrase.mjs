@@ -55,7 +55,7 @@ const USER_PROMPT_HASHES = {
   'p2-abstain': 'ae24e30d46f0f697e0db640bd9e98d41d807f82a14ffee53d8ce294b263d3408',
 }
 const LEXICON_HASHES = {
-  l1: '9d33b61fff7758ba11bf667dfc0b1c3dc4bc9128be60f9d315fa18d4dc1e2ffc',
+  l1: '5def0a2d79694f5e47ede5f81c7e290ffe5984dc574e6110a1523ab8dd089955',
 }
 
 const GOOD_SENSES = [
@@ -264,10 +264,11 @@ console.log('\n[callPhraseLlm — 用替身 fetch 走 OpenAI-compatible 协议]'
   })
   t('网络异常恒不抛、如实失败', noFetch.ok === false && noFetch.status === 0)
 
-  let seenUrl = '', seenBody = null
+  let seenUrl = '', seenBody = null, seenHeaders = null
   const okFetch = async (url, init) => {
     seenUrl = url
     seenBody = JSON.parse(init.body)
+    seenHeaders = init.headers
     return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: '2' } }] }) }
   }
   const good = await callPhraseLlm({ PHRASE_LLM_BASE_URL: 'https://x/v1/chat/completions', PHRASE_LLM_API_KEY: 'k', PHRASE_LLM_MODEL: 'm' }, payload, { fetchImpl: okFetch })
@@ -278,6 +279,14 @@ console.log('\n[callPhraseLlm — 用替身 fetch 走 OpenAI-compatible 协议]'
   t('system 提示词声明句子只是数据', seenBody.messages[0].content.includes('quoted data'))
   t('user 消息带句子与候选义项', seenBody.messages[1].content.includes('account for') && seenBody.messages[1].content.includes('解释'))
   t('max_tokens 收到 8', seenBody.max_tokens === 8)
+  t('无 CF_ACCESS secret 时不带 Access 头',
+    seenHeaders && !('CF-Access-Client-Id' in seenHeaders) && !('CF-Access-Client-Secret' in seenHeaders))
+  const withAccess = await callPhraseLlm({
+    PHRASE_LLM_BASE_URL: 'https://x/v1/chat/completions', PHRASE_LLM_API_KEY: 'k', PHRASE_LLM_MODEL: 'm',
+    CF_ACCESS_CLIENT_ID: 'cid', CF_ACCESS_CLIENT_SECRET: 'csec',
+  }, payload, { fetchImpl: okFetch })
+  t('带 CF_ACCESS secret 时附带 Access service token 头',
+    withAccess.ok === true && seenHeaders['CF-Access-Client-Id'] === 'cid' && seenHeaders['CF-Access-Client-Secret'] === 'csec')
 
   const badStatus = await callPhraseLlm({ PHRASE_LLM_BASE_URL: 'https://x', PHRASE_LLM_API_KEY: 'k', PHRASE_LLM_MODEL: 'm' }, payload, {
     fetchImpl: async () => ({ ok: false, status: 429, json: async () => ({}) })
