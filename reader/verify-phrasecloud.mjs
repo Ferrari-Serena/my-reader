@@ -16,6 +16,8 @@ import {
   cloudAnswerFromResponse,
   cloudRankFromResponse,
   resolveCloudSense,
+  createCloudRequestPool,
+  cloudPayloadKey,
   fetchCloudVersions,
   fetchCloudReady,
   resetCloudVersionsCache,
@@ -88,6 +90,14 @@ console.log('\n[buildCloudPayload — 前端净化]')
   t('重复 rank 拒', buildCloudPayload({ ...INPUT, senses: [SENSES[0], SENSES[0]] }) === null)
   t('重复 sense id 拒', buildCloudPayload({ ...INPUT, senses: [SENSES[0], { ...SENSES[1], id: SENSES[0].id }] }) === null)
   t('sentence 超长被截断', buildCloudPayload({ ...INPUT, sentence: 'a'.repeat(2000) }).sentence.length === 1200)
+  const withAnchor = buildCloudPayload({ ...INPUT, anchor: { start: 14, end: 25 } })
+  t('anchor 合法带进载荷（句内被点 occurrence）',
+    withAnchor && withAnchor.anchor.start === 14 && withAnchor.anchor.end === 25)
+  t('缺 anchor 的旧调用兼容（载荷不带 anchor）', !('anchor' in p))
+  t('anchor 越界被丢（不拒载荷）',
+    !('anchor' in buildCloudPayload({ ...INPUT, anchor: { start: 0, end: 999 } })))
+  t('anchor 非整数被丢',
+    !('anchor' in buildCloudPayload({ ...INPUT, anchor: { start: '1', end: 3 } })))
 }
 
 console.log('\n[cloudCacheKey / readCloudCache / writeCloudCache]')
@@ -109,6 +119,13 @@ console.log('\n[cloudCacheKey / readCloudCache / writeCloudCache]')
   t('不同句子不是同一条缓存', readCloudCache(storage, other) === undefined)
   writeCloudCache(storage, other, 1)
   t('两条并存', Object.keys(storage._dump()).length === 2)
+  const anchored = buildCloudPayload({ ...INPUT, anchor: { start: 14, end: 25 } })
+  const movedSpan = buildCloudPayload({ ...INPUT, start: 30, end: 31, anchor: { start: 14, end: 25 } })
+  const otherAnchor = buildCloudPayload({ ...INPUT, anchor: { start: 0, end: 4 } })
+  t('同句+同 anchor，段内 start/end 不同也共用缓存键（跨段落命中）',
+    cloudCacheKey(anchored) === cloudCacheKey(movedSpan))
+  t('同句不同 anchor 分开（两处 occurrence 不串答案）',
+    cloudCacheKey(anchored) !== cloudCacheKey(otherAnchor))
 
   const legacyKey = 'mr.phrase.cloud.' + 'legacy-answer'
   storage.setItem(legacyKey, JSON.stringify({ rank: 1, at: 1 }))
@@ -388,6 +405,51 @@ console.log('\n[fetchCloudReady / resolveCloudSense — 关闸短路]')
     },
   })
   t('配置端失败 → fail-closed（B4），不发 POST', configDown.status === 'disabled' && postsAfterConfigFail === 0)
+}
+
+console.log('\n[createCloudRequestPool — 去重＋关闭弹窗 abort]')
+{
+  resetCloudVersionsCache()
+  const pool = createCloudRequestPool()
+  let posts = 0
+  const opts = () => ({
+    ready: true,
+    versions: DEFAULT_CLOUD_VERSIONS,
+    storage: fakeStorage(),
+    fetchImpl: async (url, init) => {
+      posts++
+      await new Promise(res => setTimeout(res, 5))
+      return { ok: true, status: 200, json: async () => ({ status: 'cloud', confidence: 'selected', rank: 2 }) }
+    },
+  })
+  const p1 = pool.request(INPUT, opts())
+  const p2 = pool.request(INPUT, opts())
+  t('同 payload 在途请求复用同一个 Promise（去重）', p1 === p2)
+  const r = await p1
+  t('去重后只发一次请求且拿到结果', posts === 1 && r.status === 'cloud' && r.rank === 2)
+
+  const a1 = { ...INPUT, anchor: { start: 14, end: 25 } }
+  const a2 = { ...INPUT, anchor: { start: 0, end: 4 } }
+  t('cloudPayloadKey 区分不同 anchor', cloudPayloadKey(a1) !== cloudPayloadKey(a2))
+
+  const pool2 = createCloudRequestPool()
+  let seenSignal = null
+  const pending = pool2.request(INPUT, {
+    ready: true,
+    versions: DEFAULT_CLOUD_VERSIONS,
+    storage: fakeStorage(),
+    fetchImpl: async (url, init) => {
+      seenSignal = init.signal
+      if (init.signal.aborted) throw new Error('aborted')
+      return new Promise((_, reject) => {
+        init.signal.addEventListener('abort', () => reject(new Error('aborted')))
+      })
+    },
+  })
+  pool2.abortAll()
+  const aborted = await pending
+  t('abortAll 中断在途请求（signal aborted → offline）',
+    seenSignal && seenSignal.aborted === true && aborted.status === 'offline')
 }
 
 console.log(`\n═══ 结果: ${pass} 通过, ${fail} 失败 ═══`)

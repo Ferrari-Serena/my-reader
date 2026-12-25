@@ -192,10 +192,10 @@ console.log('\n[monitor.js — 最小监控（第 4 步 4.8）]')
 
   const now = Date.UTC(2026, 9, 5, 15, 30)
   const qs = monMod.metricsQueries(now)
-  t('metricsQueries: 十项计数（六项旧口径＋四类运行计数）',
+  t('metricsQueries: 十二项计数（六项旧口径＋六类运行计数）',
     JSON.stringify(qs.map(q => q.name)) === JSON.stringify(
       ['dictLookupsToday', 'dictCached', 'syncCodes', 'syncLiveRows', 'syncTombstones', 'users',
-        'model_calls', 'rate_429', 'abstain', 'cache_hits']))
+        'model_calls', 'rate_429', 'abstain', 'insufficient_context', 'parse_fail', 'cache_hits']))
   t('metricsQueries: 业务计数走 COUNT；四计数读预聚合表',
     qs.filter(q => /COUNT\(/i.test(q.sql)).length === 6
     && qs.filter(q => monMod.METRIC_COUNTERS.includes(q.name)).every(q => /FROM metric_counters/.test(q.sql)))
@@ -216,12 +216,13 @@ console.log('\n[monitor.js — 最小监控（第 4 步 4.8）]')
   })())
 
   const shaped = monMod.shapeMetrics(
-    [{ n: 42 }, { n: 1200 }, { n: 3 }, { n: 500 }, { n: 7 }, { n: 9 }, { n: 11 }, { n: 2 }, { n: 5 }, { n: 30 }],
+    [{ n: 42 }, { n: 1200 }, { n: 3 }, { n: 500 }, { n: 7 }, { n: 9 }, { n: 11 }, { n: 2 }, { n: 5 }, { n: 4 }, { n: 6 }, { n: 30 }],
     now)
   t('shapeMetrics: 逐项落值',
     shaped.dictLookupsToday === 42 && shaped.dictCached === 1200 && shaped.syncCodes === 3
     && shaped.syncLiveRows === 500 && shaped.syncTombstones === 7 && shaped.users === 9
-    && shaped.model_calls === 11 && shaped.rate_429 === 2 && shaped.abstain === 5 && shaped.cache_hits === 30)
+    && shaped.model_calls === 11 && shaped.rate_429 === 2 && shaped.abstain === 5
+    && shaped.insufficient_context === 4 && shaped.parse_fail === 6 && shaped.cache_hits === 30)
   t('shapeMetrics: ok + serverNow + dayStart',
     shaped.ok === true && shaped.serverNow === new Date(now).toISOString() && shaped.dayStart === rlMod.utcDayStart(now))
   const zeros = monMod.shapeMetrics([null, undefined, {}, { n: 'x' }, { n: 0 }, { n: NaN }], now)

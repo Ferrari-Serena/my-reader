@@ -13,6 +13,7 @@ import {
   shownSenses,
   foldModel,
   highlightPhrase,
+  cloudNoteVisible,
   rareSenseLabel,
   senseSourceAllowed,
   PHRASE_ASSET_GATE_B_PASSED,
@@ -275,6 +276,14 @@ console.log('\n[UI 源码]')
     popup.includes('--phrase-bg'))
   t('ReaderView 不透传 parts 入云端载荷（parts 仅本地）',
     !/resolveCloudSense\(\{[^}]*parts/.test(rv) && !/payload[^\n]*parts/.test(rv))
+  t('「本句将用于模型释义」只在真实走模型时显示（缓存命中不显示）',
+    cloudNoteVisible({ cloudStatus: 'loading' }) === true &&
+    cloudNoteVisible({ cloudStatus: 'uncertain' }) === true &&
+    cloudNoteVisible({ cloudStatus: 'cloud', cloudSource: 'model' }) === true &&
+    cloudNoteVisible({ cloudStatus: 'cloud', cloudSource: 'cache' }) === false &&
+    cloudNoteVisible({ cloudStatus: 'offline' }) === false &&
+    cloudNoteVisible({ cloudStatus: 'rate_limited' }) === false &&
+    popup.includes('cloudNoteVisible(resolution.value)'))
 }
 
 console.log(`\n${pass} passed, ${fail} failed`)

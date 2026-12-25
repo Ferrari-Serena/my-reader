@@ -169,6 +169,7 @@ import { ref, watch } from 'vue'
 import { useTTS } from '../composables/useTTS.js'
 import {
   buildPopupModel,
+  cloudNoteVisible,
   PHRASE_FOLD_TITLE,
   PHRASE_FOLD_PATTERN_LABEL,
   PHRASE_FOLD_EXAMPLES_LABEL,
@@ -211,7 +212,7 @@ const resolution = computed(() =>
   props.phraseInfo?.resolution || { state: 'zero', rank: null, hits: [] }
 )
 const cloudLoading = computed(() => resolution.value.cloudStatus === 'loading')
-const cloudUsed = computed(() => ['loading', 'cloud', 'uncertain'].includes(resolution.value.cloudStatus))
+const cloudUsed = computed(() => cloudNoteVisible(resolution.value))
 
 const visibleSenses = computed(() => model.value.senses)
 const currentSense = computed(() => model.value.currentSense)

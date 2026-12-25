@@ -206,6 +206,18 @@ export function foldModel(currentSense, senses, opts = {}) {
 }
 
 /**
+ * 「本句将用于模型释义」小字是否显示（2026-12-25 修正）：
+ * 只在确实走模型（loading／不确定／模型结果）时显示；缓存命中（cloudSource=cache）不显示，
+ * 离线／限流等失败态也不显示。
+ */
+export function cloudNoteVisible(resolution) {
+  const r = resolution || {}
+  if (r.cloudStatus === 'loading' || r.cloudStatus === 'uncertain') return true
+  if (r.cloudStatus === 'cloud') return r.cloudSource !== 'cache'
+  return false
+}
+
+/**
  * 熟词僻义（PD-31 O-1 裁 A）：仅金标验证通过且有已验证「常见义」时返回文案；
  * `rank≠1` 不自动当僻义；未验证不显示。
  */

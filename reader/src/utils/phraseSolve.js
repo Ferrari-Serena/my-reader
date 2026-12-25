@@ -45,18 +45,87 @@ export function cueTier(cue) {
   return cue.startsWith('^') ? 'low' : 'high'
 }
 
+/** cue 正则预编译缓存（同一 cue 只编译一次；2026-12-25 微优化）。 */
+const cueRegexCache = new Map()
+function cueRegex(cue) {
+  let re = cueRegexCache.get(cue)
+  if (!re) {
+    re = new RegExp(cue, 'i')
+    cueRegexCache.set(cue, re)
+  }
+  return re
+}
+
+/** 词组（主形＋forms）在句中的所有连续出现（大小写不敏感，长形优先；合并重叠）。 */
+function phraseOccurrences(sentence, phrase, forms) {
+  const out = []
+  const seen = new Set()
+  const list = [phrase, ...(Array.isArray(forms) ? forms : [])]
+  for (const raw of list) {
+    const s = typeof raw === 'string' ? raw.trim() : ''
+    const key = s.toLowerCase()
+    if (!key || seen.has(key)) continue
+    seen.add(key)
+    const src = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')
+    const re = new RegExp('\\b' + src + '\\b', 'gi')
+    let m
+    while ((m = re.exec(sentence)) !== null) {
+      out.push({ start: m.index, end: m.index + m[0].length })
+      if (m.index === re.lastIndex) re.lastIndex++
+    }
+  }
+  out.sort((a, b) => a.start - b.start || b.end - a.end)
+  const merged = []
+  for (const o of out) {
+    const last = merged[merged.length - 1]
+    if (last && o.start < last.end) {
+      if (o.end > last.end) last.end = o.end
+      continue
+    }
+    merged.push({ ...o })
+  }
+  return merged
+}
+
+function overlapsRange(o, anchor) {
+  return anchor.start < o.end && o.start < anchor.end
+}
+
+/**
+ * span 锚定（P0 · 2026-12-25）：只让 cue 匹配「被点击的那一处 occurrence」。
+ * 做法＝同句其它 occurrence 的字母换成 x（保持长度/词边界），被点那一处原样保留；
+ * 找不到与 anchor 重叠的 occurrence 时原样返回（保持旧行为，绝不把句子清空）。
+ */
+function maskOtherOccurrences(sentence, phrase, forms, anchor) {
+  if (!anchor || !phrase) return sentence
+  const occ = phraseOccurrences(sentence, phrase, forms)
+  if (!occ.some(o => overlapsRange(o, anchor))) return sentence
+  let out = ''
+  let pos = 0
+  for (const o of occ) {
+    if (overlapsRange(o, anchor)) continue
+    out += sentence.slice(pos, o.start) + sentence.slice(o.start, o.end).replace(/[A-Za-z]/g, 'x')
+    pos = o.end
+  }
+  return out + sentence.slice(pos)
+}
+
 /**
  * 用命中 token 所在句子跑 L1（`cue` 正则），与 generator/l1_probe.py 同口径。
  * 返回 `unique`（唯一显式 marker）/ `fallback`（唯一兜底，只排序、不打 ★）/
  * `multi`（≥2）/ `zero`（0）；空 cue 不命中。
+ * opts.phrase/opts.anchor：给了就只认覆盖被点击 occurrence 的 cue 命中（span 锚定）。
  */
-export function resolvePhraseSense(entry, sentence) {
+export function resolvePhraseSense(entry, sentence, opts = {}) {
   const senses = entry?.senses || []
   const hits = []
+  const text = opts && opts.anchor
+    ? maskOtherOccurrences(sentence || '', opts.phrase, entry?.forms, opts.anchor)
+    : (sentence || '')
   for (const s of senses) {
     if (!s.cue) continue
     const tier = cueTier(s.cue)
-    if (new RegExp(s.cue, 'i').test(sentence || '')) hits.push({ rank: s.rank, tier })
+    if (cueRegex(s.cue).test(text)) hits.push({ rank: s.rank, tier })
   }
   if (hits.length === 1) {
     return { state: hits[0].tier === 'high' ? 'unique' : 'fallback', rank: hits[0].rank, hits }
@@ -90,6 +159,56 @@ export function sentenceForToken(text, tokenIdx) {
     }
   }
   return tokens.slice(start, end + 1).join('').replace(/\s+/g, ' ').trim()
+}
+
+/**
+ * 与 sentenceForToken 同规则，但额外返回「每个段内 token 在规范句中的字符区间」，
+ * 供 span 锚定把被点击词组 occurrence 映射到句内字符位置。
+ * @returns {{sentence:string, tokenRanges:Map<number,{start:number,end:number}>}}
+ */
+export function sentenceContextForToken(text, tokenIdx) {
+  const tokens = String(text || '').split(/(\s+)/)
+  let start = 0
+  for (let i = tokenIdx - 1; i >= 0; i--) {
+    if (/\S/.test(tokens[i]) && endsSentence(tokens[i])) {
+      start = i + 1
+      break
+    }
+  }
+  let end = tokens.length - 1
+  if (/\S/.test(tokens[tokenIdx]) && endsSentence(tokens[tokenIdx])) {
+    end = tokenIdx
+  } else {
+    for (let i = tokenIdx + 1; i < tokens.length; i++) {
+      if (/\S/.test(tokens[i]) && endsSentence(tokens[i])) {
+        end = i
+        break
+      }
+    }
+  }
+  const tokenRanges = new Map()
+  let out = ''
+  for (let i = Math.max(0, start); i <= end; i++) {
+    const t = tokens[i]
+    if (t == null || t === '') continue
+    if (/^\s+$/.test(t)) {
+      if (out.length) out += ' '
+      continue
+    }
+    const s0 = out.length
+    out += t
+    tokenRanges.set(i, { start: s0, end: out.length })
+  }
+  return { sentence: out.trim(), tokenRanges }
+}
+
+/** 由 sentenceContextForToken 的结果取 span（词组）在句内的字符区间；取不到回 null。 */
+export function phraseAnchor(ctx, span) {
+  if (!ctx || !ctx.tokenRanges || !span) return null
+  const first = ctx.tokenRanges.get(span.start)
+  const last = ctx.tokenRanges.get(span.end)
+  if (!first || !last || last.end <= first.start) return null
+  return { start: first.start, end: last.end }
 }
 
 /** 出厂可分离 pattern：verb+particle 条目默认生成，`enabled` 恒为 false。 */
@@ -303,11 +422,11 @@ export function buildAnnotationIndex(annotations = []) {
  * @param {object} [annotation] 静态标注记录（含 rank）
  * @returns {object} 与 resolvePhraseSense 同形的 resolution
  */
-export function resolvePhraseSenseWithAnnotation(entry, sentence, annotation) {
+export function resolvePhraseSenseWithAnnotation(entry, sentence, annotation, opts = {}) {
   const senses = entry?.senses || []
   const rank = annotation?.rank
   if (Number.isInteger(rank) && senses.some(s => s.rank === rank)) {
     return { state: 'annotated', rank, hits: [{ rank, tier: 'annotated' }] }
   }
-  return resolvePhraseSense(entry, sentence)
+  return resolvePhraseSense(entry, sentence, opts)
 }

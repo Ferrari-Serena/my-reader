@@ -11,6 +11,9 @@ import {
   buildMatchIndex,
   scanParagraphText,
   sentenceForToken,
+  sentenceContextForToken,
+  phraseAnchor,
+  resolvePhraseSense,
   spanContainsToken,
   resolveSpanCandidates,
   separablePatternFor,
@@ -228,6 +231,40 @@ console.log('\n[ReaderView 接线]')
     /const paraPhraseSpans = computed\(\(\) => chapterPhraseSpans\.value\)/.test(rv) &&
     !/phrases\.scanParagraph\(para\.text\)[\s\S]{0,200}paraPhraseSpans/.test(rv.replace(/const chapterPhraseSpans[\s\S]*?\n\}\)/, '')))
   t('P1 自动外发开（PHRASE_CLOUD_AUTO_ENABLED=true；LG 复核通过 2026-12-25）', /const PHRASE_CLOUD_AUTO_ENABLED = true/.test(rv))
+}
+
+// ═══ 6.5 span 锚定（2026-12-25 P0 修复：同句多处同词组只认被点那一处） ═══
+console.log('\n[span 锚定]')
+{
+  const putOn = phrases['put on']
+  const text = 'He put on his coat and later the band put on a play.'
+  const toks = text.split(/(\s+)/)
+  const iFirst = toks.indexOf('put')
+  const iSecond = toks.findIndex((x, i) => x === 'put' && i > iFirst + 2)
+  const ctx1 = sentenceContextForToken(text, iFirst)
+  t('sentenceContextForToken 与 sentenceForToken 同句', ctx1.sentence === sentenceForToken(text, iFirst))
+  const a1 = phraseAnchor(ctx1, { start: iFirst, end: iFirst + 2 })
+  t('phraseAnchor 取到被点词组的句内字符区间（put on）',
+    a1 && ctx1.sentence.slice(a1.start, a1.end) === 'put on')
+  t('点第一处 put on（coat）→ fallback（不再被后文的 play 抢成 unique rank3）',
+    resolvePhraseSense(putOn, ctx1.sentence, { phrase: 'put on', anchor: a1 }).state === 'fallback' &&
+    resolvePhraseSense(putOn, ctx1.sentence, { phrase: 'put on', anchor: a1 }).rank === 1)
+  const ctx2 = sentenceContextForToken(text, iSecond)
+  const a2 = phraseAnchor(ctx2, { start: iSecond, end: iSecond + 2 })
+  t('点第二处 put on（play）→ unique rank3',
+    resolvePhraseSense(putOn, ctx2.sentence, { phrase: 'put on', anchor: a2 }).state === 'unique' &&
+    resolvePhraseSense(putOn, ctx2.sentence, { phrase: 'put on', anchor: a2 }).rank === 3)
+  t('不传锚定仍保持旧行为（调用方兼容）',
+    resolvePhraseSense(putOn, ctx1.sentence).state === 'unique' &&
+    resolvePhraseSense(putOn, ctx1.sentence).rank === 3)
+  t('单处句子锚定后行为不变（put on the light → unique rank2）',
+    (() => {
+      const s = 'She put on the light.'
+      const c = sentenceContextForToken(s, 1)
+      const a = phraseAnchor(c, { start: 1, end: 3 })
+      const r = resolvePhraseSense(putOn, c.sentence, { phrase: 'put on', anchor: a })
+      return r.state === 'unique' && r.rank === 2
+    })())
 }
 
 // ═══ 7. 性能：400 词段落 ≤2ms ═══

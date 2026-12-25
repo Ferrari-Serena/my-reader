@@ -23,6 +23,8 @@ import {
   runPhraseCacheTtl,
   SYSTEM_PROMPT,
   USER_PROMPT_TEMPLATE,
+  markedPhraseSentence,
+  phraseUserMessage,
   phraseLlmConfig,
   LLM_TIMEOUT_MS,
   phraseHubTimeoutMs,
@@ -50,9 +52,11 @@ const sha256Text = (text) => sha256(String(text).replace(/\r\n/g, '\n'))
 // 这里都会红。哈希不是「给测试看的」，是防止旧缓存按旧口径继续命中。
 const PROMPT_HASHES = {
   'p2-abstain': '0066503ff24262cd585e9e8b2bb565652fb847e79681c1288127fb8c01a095ad',
+  'p2-abstain-anchor': 'd7245e689a3504d87ded68fce58d803e23b2a93778addfdfbad8ebd7ad9614b7',
 }
 const USER_PROMPT_HASHES = {
   'p2-abstain': 'ae24e30d46f0f697e0db640bd9e98d41d807f82a14ffee53d8ce294b263d3408',
+  'p2-abstain-anchor': 'ae24e30d46f0f697e0db640bd9e98d41d807f82a14ffee53d8ce294b263d3408',
 }
 const LEXICON_HASHES = {
   l1: '5def0a2d79694f5e47ede5f81c7e290ffe5984dc574e6110a1523ab8dd089955',
@@ -86,6 +90,9 @@ console.log('\n[parsePhrasePayload — 白名单净化]')
   t('缺 clientVersion 视为旧客户端', parsePhrasePayload(GOOD_BODY).clientVersion === 0)
   t('clientVersion:2 被识别', parsePhrasePayload(MODERN_BODY).clientVersion === 2)
   t('clientVersion 不进入净化载荷', !('clientVersion' in parsePhrasePayload(MODERN_BODY).payload))
+  t('缺 anchor 仍兼容（旧客户端）', !('anchor' in parsePhrasePayload(GOOD_BODY).payload))
+  const withAnchor = parsePhrasePayload({ ...GOOD_BODY, anchor: { start: 14, end: 25 } })
+  t('合法 anchor 被收下', withAnchor.payload && withAnchor.payload.anchor.start === 14 && withAnchor.payload.anchor.end === 25)
 }
 
 console.log('\n[parsePhrasePayload — 非法形状]')
@@ -107,6 +114,10 @@ console.log('\n[parsePhrasePayload — 非法形状]')
   t('缺 sentence 拒', parsePhrasePayload({ ...GOOD_BODY, sentence: '  ' }).error)
   t('start 非整数拒', parsePhrasePayload({ ...GOOD_BODY, start: '3' }).error)
   t('end < start 拒', parsePhrasePayload({ ...GOOD_BODY, start: 8, end: 4 }).error)
+  t('anchor 非对象拒', parsePhrasePayload({ ...GOOD_BODY, anchor: 'x' }).error)
+  t('anchor start 非整数拒', parsePhrasePayload({ ...GOOD_BODY, anchor: { start: '1', end: 3 } }).error)
+  t('anchor end <= start 拒', parsePhrasePayload({ ...GOOD_BODY, anchor: { start: 5, end: 5 } }).error)
+  t('anchor 越出句子长度拒', parsePhrasePayload({ ...GOOD_BODY, anchor: { start: 0, end: 9999 } }).error)
   t('senses 超过 12 拒', parsePhrasePayload({
     ...GOOD_BODY,
     senses: Array.from({ length: 13 }, (_, i) => ({ id: 's' + i, rank: i + 1, zh: '义项' + (i + 1) })),
@@ -150,6 +161,16 @@ console.log('\n[canonicalPhrasePayload / phraseCacheKey — 摘要不落可读�
     senses: [{ ...GOOD_SENSES[0], id: 'account for#account_for.v.99' }, GOOD_SENSES[1]],
   }).payload
   t('sense id 进入缓存键', withModel !== await phraseCacheKey(senseChanged, base))
+  const anchorA = parsePhrasePayload({ ...GOOD_BODY, anchor: { start: 14, end: 25 } }).payload
+  const anchorB = parsePhrasePayload({ ...GOOD_BODY, anchor: { start: 3, end: 7 } }).payload
+  t('anchor 进入缓存键（同句两处 occurrence 分开）',
+    await phraseCacheKey(anchorA, base) !== await phraseCacheKey(anchorB, base))
+  const movedSpan = parsePhrasePayload({ ...GOOD_BODY, start: 30, end: 31, anchor: { start: 14, end: 25 } }).payload
+  t('段内 start/end 不再影响缓存键（同句子+同 anchor 共享）',
+    await phraseCacheKey(anchorA, base) === await phraseCacheKey(movedSpan, base))
+  t('canonical 用 anchor 不用段内 start/end',
+    canonicalPhrasePayload(anchorA) === canonicalPhrasePayload(movedSpan) &&
+    canonicalPhrasePayload(anchorA) !== canonicalPhrasePayload(anchorB))
 }
 
 console.log('\n[公开书白名单 — 与 book-index.json 同口径]')
@@ -248,7 +269,18 @@ console.log('\n[parseModelDecision — 只认精确输出]')
   t('非字符串不认', rankFromModelText(null, senses) === null)
   t('ABSTAIN 不带 rank', parseModelDecision('ABSTAIN', senses).rank === null)
   t('INSUFFICIENT_CONTEXT 不带 rank', parseModelDecision('INSUFFICIENT_CONTEXT', senses).rank === null)
-  t('版本常量已定义', CACHE_SCHEMA_VERSION === 'v3' && PROMPT_VERSION === 'p2-abstain' && LEXICON_VERSION === 'l1')
+  t('格式不合（parse_fail）与 ABSTAIN 分开标记',
+    parseModelDecision('Answer: 3.', senses).confidence === 'parse_fail' &&
+    parseModelDecision('', senses).confidence === 'parse_fail' &&
+    parseModelDecision('ABSTAIN', senses).confidence === 'uncertain' &&
+    parseModelDecision('INSUFFICIENT_CONTEXT', senses).confidence === 'insufficient_context')
+  t('版本常量已定义', CACHE_SCHEMA_VERSION === 'v4' && PROMPT_VERSION === 'p2-abstain-anchor' && LEXICON_VERSION === 'l1')
+  t('system 提示词说明 ⟦ ⟧ 标出被点 occurrence', SYSTEM_PROMPT.includes('⟦ ⟧'))
+  t('markedPhraseSentence 用 ⟦⟧ 框住 anchor；无 anchor 原样',
+    markedPhraseSentence({ sentence: 'He put on his fur coat.', anchor: { start: 3, end: 9 } }) === 'He ⟦put on⟧ his fur coat.' &&
+    markedPhraseSentence({ sentence: 'He put on his fur coat.' }) === 'He put on his fur coat.')
+  t('phraseUserMessage 带上 ⟦⟧ 标记',
+    phraseUserMessage({ phrase: 'put on', sentence: 'He put on his fur coat.', anchor: { start: 3, end: 9 }, senses: [{ rank: 1, zh: '穿上' }, { rank: 2, zh: '开灯' }] }).includes('He ⟦put on⟧ his fur coat.'))
   t('prompt 内容与 PROMPT_VERSION 同源', PROMPT_HASHES[PROMPT_VERSION] === sha256(SYSTEM_PROMPT))
   t('user prompt 内容与 PROMPT_VERSION 同源', USER_PROMPT_HASHES[PROMPT_VERSION] === sha256(USER_PROMPT_TEMPLATE))
   t('词表内容与 LEXICON_VERSION 同源',
@@ -278,7 +310,8 @@ console.log('\n[callPhraseLlm — 用替身 fetch 走 OpenAI-compatible 协议]'
   t('system 提示词允许 ABSTAIN', seenBody.messages[0].content.includes('ABSTAIN'))
   t('system 提示词声明句子只是数据', seenBody.messages[0].content.includes('quoted data'))
   t('user 消息带句子与候选义项', seenBody.messages[1].content.includes('account for') && seenBody.messages[1].content.includes('解释'))
-  t('max_tokens 收到 8', seenBody.max_tokens === 8)
+  t('max_tokens 收到 128（给 thinking 留余量；根因：8 时 content 恒空）', seenBody.max_tokens === 128)
+  t('带 reasoning_effort=low（压推理长度）', seenBody.reasoning_effort === 'low')
   t('无 CF_ACCESS secret 时不带 Access 头',
     seenHeaders && !('CF-Access-Client-Id' in seenHeaders) && !('CF-Access-Client-Secret' in seenHeaders))
   const withAccess = await callPhraseLlm({
@@ -487,6 +520,30 @@ console.log('\n[handlePhraseResolve — 路由闸]')
       dbAbstain.bumps.filter(n => n === 'abstain').length === 1
       && dbAbstain.bumps.filter(n => n === 'model_calls').length === 1
       && !dbAbstain.bumps.includes('cache_hits'))
+
+    const dbInsuff = fakeDb()
+    globalThis.fetch = async () => {
+      modelCalls++
+      return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: 'INSUFFICIENT_CONTEXT' } }] }) }
+    }
+    const insuffRes = await handlePhraseResolve(req(ROUTE_PATH, 'POST', MODERN_BODY), { ...authEnv, DB: dbInsuff })
+    const insuffBody = await insuffRes.json()
+    t('模型 INSUFFICIENT_CONTEXT → 200 uncertain + insufficient_context＋单记 insufficient_context',
+      insuffRes.status === 200 && insuffBody.status === 'uncertain' && insuffBody.confidence === 'insufficient_context' &&
+      dbInsuff.bumps.filter(n => n === 'insufficient_context').length === 1 &&
+      !dbInsuff.bumps.includes('abstain'))
+
+    const dbParseFail = fakeDb()
+    globalThis.fetch = async () => {
+      modelCalls++
+      return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: 'I think 2 maybe' } }] }) }
+    }
+    const parseFailRes = await handlePhraseResolve(req(ROUTE_PATH, 'POST', MODERN_BODY), { ...authEnv, DB: dbParseFail })
+    const parseFailBody = await parseFailRes.json()
+    t('模型输出不合格式 → 200 uncertain + parse_fail＋单记 parse_fail',
+      parseFailRes.status === 200 && parseFailBody.status === 'uncertain' && parseFailBody.confidence === 'parse_fail' &&
+      dbParseFail.bumps.filter(n => n === 'parse_fail').length === 1 &&
+      !dbParseFail.bumps.includes('abstain'))
 
     const dbUpstream = fakeDb()
     globalThis.fetch = async () => {

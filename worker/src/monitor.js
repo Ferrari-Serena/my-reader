@@ -62,7 +62,9 @@ export function buildLogLine(rec) {
  * 全部走 COUNT，永远不 SELECT 业务行 —— 监控端点不能变成数据导出。
  * 日切按 UTC（与限流日配额同口径，见 ratelimit.js 的 utcDayStart）。
  */
-export const METRIC_COUNTERS = ['model_calls', 'rate_429', 'abstain', 'cache_hits']
+export const METRIC_COUNTERS = [
+  'model_calls', 'rate_429', 'abstain', 'insufficient_context', 'parse_fail', 'cache_hits',
+]
 
 /** UTC 日键（与 utcDayStart 同口径）；接受毫秒时间戳或 Date。 */
 export function utcDay(now) {
@@ -73,7 +75,8 @@ export function utcDay(now) {
 /**
  * 四类计数的一次自增（纯函数）：返回可直接交给 D1 prepare/bind/run 的语句。
  * 自增口径：一次模型调用只 +1（调用前记）；缓存命中只 +cache_hits；429 只 +rate_429；
- * abstain 只 +abstain。写失败由调用方吞掉并记日志——监控不能反过来打断业务。
+ * 未判定按原因拆：abstain（显式 ABSTAIN）／insufficient_context／parse_fail（输出不合格式）。
+ * 写失败由调用方吞掉并记日志——监控不能反过来打断业务。
  */
 export function counterQuery(name, now) {
   if (!METRIC_COUNTERS.includes(name)) throw new Error(`unknown metric counter: ${name}`)

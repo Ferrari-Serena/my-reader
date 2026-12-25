@@ -47,7 +47,7 @@ export const SQL_FEEDBACK_TODO = `SELECT id, category, status, created_at, read_
 export const SQL_USAGE = `SELECT day, name, n
   FROM metric_counters
  WHERE day >= ?
-   AND name IN ('model_calls', 'rate_429', 'abstain', 'cache_hits')
+   AND name IN ('model_calls', 'rate_429', 'abstain', 'insufficient_context', 'parse_fail', 'cache_hits')
  ORDER BY day, name`
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), {

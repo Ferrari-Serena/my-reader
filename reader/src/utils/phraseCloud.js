@@ -10,11 +10,11 @@ export const CLOUD_PATH = '/api/phrase/resolve'
 export const CLOUD_CONFIG_PATH = '/api/phrase/config'
 export const CLOUD_TIMEOUT_MS = 8000
 export const CLOUD_CONFIG_TIMEOUT_MS = 1500
-export const CLOUD_CACHE_PREFIX = 'mr.phrase.cloud.v3.'
+export const CLOUD_CACHE_PREFIX = 'mr.phrase.cloud.v4.'
 export const CLOUD_CACHE_MAX = 200
-export const CLOUD_CACHE_SCHEMA_VERSION = 'v3'
+export const CLOUD_CACHE_SCHEMA_VERSION = 'v4'
 export const CLOUD_CACHE_MODEL_VERSION = 'qwen4:35b-a3b-ctx16k'
-export const CLOUD_CACHE_PROMPT_VERSION = 'p2-abstain'
+export const CLOUD_CACHE_PROMPT_VERSION = 'p2-abstain-anchor'
 export const CLOUD_CACHE_LEXICON_VERSION = 'l1'
 export const CLOUD_VERSIONS_STORAGE_KEY = 'mr.phrase.cloudVersions.v1'
 export const CLOUD_VERSIONS_TTL_MS = 60 * 60 * 1000
@@ -86,7 +86,7 @@ export function buildCloudPayload(input) {
   if (!bookId || !phrase || !sentence) return null
   if (!Number.isInteger(input.start) || !Number.isInteger(input.end)) return null
   if (input.start < 0 || input.end < input.start) return null
-  return {
+  const out = {
     bookId,
     start: input.start,
     end: input.end,
@@ -95,6 +95,14 @@ export function buildCloudPayload(input) {
     senses,
     clientVersion: CLOUD_CLIENT_VERSION,
   }
+  // 句内被点 occurrence 的字符区间（span 锚定）：合法才带；旧调用不带也兼容。
+  const a = input.anchor
+  if (a && typeof a === 'object' &&
+      Number.isInteger(a.start) && Number.isInteger(a.end) &&
+      a.start >= 0 && a.end > a.start && a.end <= sentence.length) {
+    out.anchor = { start: a.start, end: a.end }
+  }
+  return out
 }
 
 /** 稳定串化：对象键按字典序，避免同一请求因字段顺序不同而生成不同缓存键。 */
@@ -210,17 +218,24 @@ export async function fetchCloudReady(opts = {}) {
   return got.ready
 }
 
-/** 本地缓存键。句子只存在本机 localStorage，不上送、不出设备。 */
+/**
+ * 本地缓存键。句子只存在本机 localStorage，不上送、不出设备。
+ * 2026-12-25：用句内被点 occurrence（anchor）代替段内 start/end —— 同句不同段落可共享，
+ * 同句两处不同 occurrence 仍分开（span 锚定后答案可能不同）。
+ */
 export function cloudCacheKey(payload, versions = DEFAULT_CLOUD_VERSIONS) {
   const v = normalizeVersions(versions) || DEFAULT_CLOUD_VERSIONS
+  const a = payload.anchor && Number.isInteger(payload.anchor.start) && Number.isInteger(payload.anchor.end)
+    ? [payload.anchor.start, payload.anchor.end]
+    : [-1, -1]
   return stableString([
     v.schema,
     v.model,
     v.prompt,
     v.lexicon,
     payload.bookId,
-    payload.start,
-    payload.end,
+    a[0],
+    a[1],
     payload.phrase,
     payload.sentence,
     payload.senses,
@@ -338,6 +353,57 @@ export function cloudRankFromResponse(data, senses) {
   return answer ? answer.rank : null
 }
 
+/** 在途请求去重键（同 payload 复用；含句内 anchor，不含段内 start/end）。 */
+export function cloudPayloadKey(input) {
+  const p = buildCloudPayload(input)
+  if (!p) return ''
+  const a = p.anchor ? [p.anchor.start, p.anchor.end] : [-1, -1]
+  return stableString([p.bookId, a[0], a[1], p.phrase, p.sentence, p.senses])
+}
+
+/**
+ * 词组云端请求池（2026-12-25 P0）：
+ * - 同 payload 短时间重复点击 → 复用同一个在途 Promise（不重复调模型）；
+ * - `abortAll()` 在关闭弹窗时中断全部在途请求（省配额、不浪费）。
+ */
+export function createCloudRequestPool() {
+  const inflight = new Map()
+  const controllers = new Set()
+
+  function request(input, opts = {}) {
+    const key = cloudPayloadKey(input)
+    if (key && inflight.has(key)) return inflight.get(key)
+    let ctrl = null
+    if (typeof AbortController === 'function') {
+      ctrl = new AbortController()
+      controllers.add(ctrl)
+    }
+    const p = resolveCloudSense(input, ctrl ? { ...opts, signal: ctrl.signal } : opts)
+      .then((r) => {
+        if (ctrl) controllers.delete(ctrl)
+        return r
+      }, (e) => {
+        if (ctrl) controllers.delete(ctrl)
+        throw e
+      })
+      .finally(() => {
+        if (key && inflight.get(key) === p) inflight.delete(key)
+      })
+    if (key) inflight.set(key, p)
+    return p
+  }
+
+  function abortAll() {
+    for (const c of controllers) {
+      try { c.abort() } catch { /* 单个取消失败不影响其余 */ }
+    }
+    controllers.clear()
+    inflight.clear()
+  }
+
+  return { request, abortAll }
+}
+
 /**
  * 发一次云端终判。恒不抛：
  *   { status:'cloud', rank, source }  拿到一条（source: model|cache|legacy）
@@ -367,6 +433,12 @@ export async function resolveCloudSense(input, opts = {}) {
 
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), timeoutMs)
+  const extSignal = opts.signal || null
+  const onExtAbort = () => ctrl.abort()
+  if (extSignal) {
+    if (extSignal.aborted) ctrl.abort()
+    else extSignal.addEventListener('abort', onExtAbort, { once: true })
+  }
   try {
     const res = await fetchImpl(apiBase, {
       method: 'POST',
@@ -396,5 +468,8 @@ export async function resolveCloudSense(input, opts = {}) {
     return { status: 'offline', rank: null }
   } finally {
     clearTimeout(timer)
+    if (extSignal) {
+      try { extSignal.removeEventListener('abort', onExtAbort) } catch { /* ignore */ }
+    }
   }
 }

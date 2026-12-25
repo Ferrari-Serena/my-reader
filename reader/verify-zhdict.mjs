@@ -321,8 +321,8 @@ t('zh_enter 三支顺序：note → phrase → 单词（byo|builtin）',
   at(rv, "emitEnter(word, 'phrase')") < at(rv, 'emitEnter(word, isBookId(bookId.value)'))
 t('zh_lookup result 取四值、ms 为点击起算实测值',
   /result: zh\.status === 'hit' \? zh\.result : zh\.reason,\s*ms: Date\.now\(\) - startedAt,/.test(rv))
-t('closeWordPopup：先发 zh_action(close) 再清 selectedWord',
-  /function closeWordPopup\(\) \{\s*emitAction\('close'\)\s*selectedWord\.value = null\s*\}/.test(rv))
+t('closeWordPopup：先发 zh_action(close)，再 abort 在途请求并清 selectedPhrase／selectedWord',
+  /function closeWordPopup\(\) \{\s*emitAction\('close'\)\s*phraseCloudSeq \+= 1\s*phraseCloudPool\.abortAll\(\)\s*selectedPhrase\.value = null\s*selectedWord\.value = null\s*\}/.test(rv))
 t('hashWord 拿不到 crypto.subtle 时返回空串（由 zhEvents 丢弃，不回退原词）',
   /if \(!subtle\) return ''/.test(rv) && /catch \{\s*return ''\s*\}/.test(rv))
 

@@ -306,10 +306,15 @@ import TocSheet from '../components/TocSheet.vue'
 import AudioPlayer from '../components/AudioPlayer.vue'
 import WordPopup from '../components/WordPopup.vue'
 import { useVocabulary } from '../composables/useVocabulary'
-import { usePhrases, sentenceForToken } from '../composables/usePhrases'
+import { usePhrases } from '../composables/usePhrases'
 import { usePhraseAnnotations } from '../composables/usePhraseAnnotations.js'
-import { resolvePhraseSenseWithAnnotation, spanContainsToken } from '../utils/phraseSolve.js'
-import { cloudNeeded, resolveCloudSense, clearCloudCache } from '../utils/phraseCloud.js'
+import {
+  resolvePhraseSenseWithAnnotation,
+  spanContainsToken,
+  sentenceContextForToken,
+  phraseAnchor,
+} from '../utils/phraseSolve.js'
+import { cloudNeeded, createCloudRequestPool, clearCloudCache } from '../utils/phraseCloud.js'
 import { buildDictAlias, resolveDictKey, addEntryForms } from '../utils/dictIndex.js'
 import { lookup as lookupZh, normalizeWord } from '../utils/zhDict.js'
 import { beginWordLookup, beginPhraseLookup, resolveZhOutcome, resolveOnlineOutcome, deadlineOutcome } from '../utils/zhState.js'
@@ -1153,6 +1158,8 @@ const paraWordTags = computed(() => {
 // 当前弹窗词所在的词组（点击词组内词时，弹窗顶部显示词组信息行）
 const selectedPhrase = ref(null)
 let phraseCloudSeq = 0
+// 在途请求池：同 payload 去重；关闭弹窗时 abortAll 中断在途请求（2026-12-25 P0）。
+const phraseCloudPool = createCloudRequestPool()
 // P1 同意 UI：2026-12-25 LG 复核通过后开启（设置页显示「句义判断」开关＋清缓存）。
 // 交互：点词组直接在弹窗展示词典义并后台判断本句义（不再有首次预览弹窗）；设置里可关（never）。
 const PHRASE_CONSENT_UI_READY = true
@@ -1190,6 +1197,9 @@ function emitAction(action) {
 
 function closeWordPopup() {
   emitAction('close')
+  phraseCloudSeq += 1
+  phraseCloudPool.abortAll()
+  selectedPhrase.value = null
   selectedWord.value = null
 }
 
@@ -1354,9 +1364,14 @@ async function openWordLookup(word, paraId, tokenIdx) {
     const entry = phrases.get(span.base)
     const para = currentChapter.value?.paragraphs.find(p => p.id === paraId)
     if (entry?.senses?.length && para) {
-      const sentence = sentenceForToken(para.text, tokenIdx)
+      const sentCtx = sentenceContextForToken(para.text, tokenIdx)
+      const sentence = sentCtx.sentence
+      const anchor = phraseAnchor(sentCtx, span)
       const annotation = phraseAnnotations.get(paraId, span.start, span.end)
-      const localResolution = resolvePhraseSenseWithAnnotation(entry, sentence, annotation)
+      const localResolution = resolvePhraseSenseWithAnnotation(entry, sentence, annotation, {
+        phrase: span.base,
+        anchor,
+      })
       selectedPhrase.value = {
         phrase: span.base,
         defs: span.defs,
@@ -1378,6 +1393,7 @@ async function openWordLookup(word, paraId, tokenIdx) {
           bookId: bookId.value,
           start: span.start,
           end: span.end,
+          anchor,
           phrase: span.base,
           sentence,
           senses: entry.senses,
@@ -1520,7 +1536,7 @@ async function runPhraseCloud(payloadInput) {
       cloudStatus: 'loading'
     }
   }
-  const result = await resolveCloudSense(payloadInput)
+  const result = await phraseCloudPool.request(payloadInput)
   if (seq !== phraseCloudSeq || !selectedPhrase.value) return
   const prev = selectedPhrase.value.resolution || { state: 'zero', rank: null, hits: [] }
   if (result.status === 'cloud') {
