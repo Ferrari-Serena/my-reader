@@ -23,6 +23,14 @@ export const PHRASE_RARE_SENSE_VERIFIED = false
 
 /** 三支逐字文案（PD delta §1／§2／§3）。 */
 export const PHRASE_FALLBACK_LINE = '本句义暂未确定，以下为词典释义。'
+// 2026-12-25 Wave 2：失败态文案分流（逐字，Ferrari 定稿）。
+export const PHRASE_FAIL_OFFLINE = '网络已断开，无法获取本句义。以下为词典释义。'
+export const PHRASE_FAIL_UNAVAILABLE = '服务暂时不可用，请稍后再试。以下为词典释义。'
+export const PHRASE_FAIL_RATE_LIMITED = '操作过于频繁，请稍后再试。以下为词典释义。'
+export const PHRASE_FAIL_ABSTAIN = '模型无法可靠判断本句义。以下为词典释义。'
+export const PHRASE_FAIL_INSUFFICIENT = '句子信息不足，无法确定本句义。以下为词典释义。'
+export const PHRASE_FAIL_PARSE = '暂时无法判断本句义。以下为词典释义。'
+export const PHRASE_MISSING_SENSE_HINT = '该短语在此句中的用法可能未收录。'
 export const PHRASE_FOLD_TITLE = '搭配与例句'
 export const PHRASE_FOLD_PATTERN_LABEL = '常见搭配'
 export const PHRASE_FOLD_EXAMPLES_LABEL = '例句'
@@ -213,8 +221,32 @@ export function foldModel(currentSense, senses, opts = {}) {
 export function cloudNoteVisible(resolution) {
   const r = resolution || {}
   if (r.cloudStatus === 'loading' || r.cloudStatus === 'uncertain') return true
-  if (r.cloudStatus === 'cloud') return r.cloudSource !== 'cache'
+  if (r.cloudStatus === 'cloud') return r.cloudSource === 'model' || r.cloudSource === 'legacy'
   return false
+}
+
+/**
+ * 显示门不过时的回落文案（Wave 2）：按失败态分流；未列状态回通用回落句。
+ * 逐字见 PHRASE_FAIL_*。
+ */
+export function fallbackLineFor(resolution) {
+  const r = resolution || {}
+  switch (r.cloudStatus) {
+    case 'offline': return PHRASE_FAIL_OFFLINE
+    case 'unavailable': return PHRASE_FAIL_UNAVAILABLE
+    case 'rate_limited': return PHRASE_FAIL_RATE_LIMITED
+    case 'uncertain':
+      if (r.cloudReason === 'insufficient_context') return PHRASE_FAIL_INSUFFICIENT
+      if (r.cloudReason === 'parse_fail') return PHRASE_FAIL_PARSE
+      return PHRASE_FAIL_ABSTAIN
+    default: return PHRASE_FALLBACK_LINE
+  }
+}
+
+/** 缺失义项弱提示（非断言）：仅本地判定 zero 且云端 uncertain 时显示。 */
+export function missingSenseHint(resolution) {
+  const r = resolution || {}
+  return r.state === 'zero' && r.cloudStatus === 'uncertain'
 }
 
 /**
@@ -250,7 +282,7 @@ export function buildPopupModel(phraseInfo, opts = {}) {
       mode: 'senses',
       senses,
       currentSense,
-      fallbackLine: currentSense ? '' : PHRASE_FALLBACK_LINE,
+      fallbackLine: currentSense ? '' : fallbackLineFor(phraseInfo?.resolution),
       fold: foldModel(currentSense, senses, o),
       rareLabel: currentSense ? rareSenseLabel(currentSense, o) : '',
     }

@@ -129,9 +129,9 @@ t('P1 句义判断设置（ReadingSettings）：开关＋清缓存（无预览�
   settings.includes('句义判断') && settings.includes('phraseConsentEnabled') &&
   settings.includes('清除已保存的句义判断记录') &&
   !settings.includes('发送本句帮助判断本句义？'))
-t('P1 点词组直接判断（ReaderView）：无首次预览框；consent!==never 自动发送（LG 复核通过 2026-12-25）',
+t('P1 点词组直接判断（ReaderView）：无首次预览框；consent===on 自动发送（LG 复核通过 2026-12-25）',
   !reader.includes('发送本句帮助判断本句义？') && !reader.includes('phraseCloudPrompt') &&
-  reader.includes("phraseConsent !== 'never'") && reader.includes('void runPhraseCloud(payload)') &&
+  reader.includes("phraseConsent === 'on'") && reader.includes('void runPhraseCloud(payload)') &&
   reader.includes('PHRASE_CONSENT_UI_READY = true'))
 
 // B＋C：顶栏一行＋「更多」菜单；单章不显示整本播放（2026-12-12）

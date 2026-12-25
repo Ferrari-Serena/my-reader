@@ -14,6 +14,15 @@ import {
   foldModel,
   highlightPhrase,
   cloudNoteVisible,
+  fallbackLineFor,
+  missingSenseHint,
+  PHRASE_FAIL_OFFLINE,
+  PHRASE_FAIL_UNAVAILABLE,
+  PHRASE_FAIL_RATE_LIMITED,
+  PHRASE_FAIL_ABSTAIN,
+  PHRASE_FAIL_INSUFFICIENT,
+  PHRASE_FAIL_PARSE,
+  PHRASE_MISSING_SENSE_HINT,
   rareSenseLabel,
   senseSourceAllowed,
   PHRASE_ASSET_GATE_B_PASSED,
@@ -281,9 +290,59 @@ console.log('\n[UI 源码]')
     cloudNoteVisible({ cloudStatus: 'uncertain' }) === true &&
     cloudNoteVisible({ cloudStatus: 'cloud', cloudSource: 'model' }) === true &&
     cloudNoteVisible({ cloudStatus: 'cloud', cloudSource: 'cache' }) === false &&
+    cloudNoteVisible({ cloudStatus: 'cloud', cloudSource: 'corrected' }) === false &&
     cloudNoteVisible({ cloudStatus: 'offline' }) === false &&
     cloudNoteVisible({ cloudStatus: 'rate_limited' }) === false &&
     popup.includes('cloudNoteVisible(resolution.value)'))
+}
+
+// ═══ 7.5 Wave 2：失败态文案分流／缺义弱提示／纠正入口（2026-12-25） ═══
+console.log('\n[Wave 2 失败态文案／缺义提示／纠正]')
+{
+  const popup = read('src/components/WordPopup.vue')
+  t('失败态逐字文案',
+    PHRASE_FAIL_OFFLINE === '网络已断开，无法获取本句义。以下为词典释义。' &&
+    PHRASE_FAIL_UNAVAILABLE === '服务暂时不可用，请稍后再试。以下为词典释义。' &&
+    PHRASE_FAIL_RATE_LIMITED === '操作过于频繁，请稍后再试。以下为词典释义。' &&
+    PHRASE_FAIL_ABSTAIN === '模型无法可靠判断本句义。以下为词典释义。' &&
+    PHRASE_FAIL_INSUFFICIENT === '句子信息不足，无法确定本句义。以下为词典释义。' &&
+    PHRASE_FAIL_PARSE === '暂时无法判断本句义。以下为词典释义。')
+  t('fallbackLineFor 分流各失败态',
+    fallbackLineFor({ cloudStatus: 'offline' }) === PHRASE_FAIL_OFFLINE &&
+    fallbackLineFor({ cloudStatus: 'unavailable' }) === PHRASE_FAIL_UNAVAILABLE &&
+    fallbackLineFor({ cloudStatus: 'rate_limited' }) === PHRASE_FAIL_RATE_LIMITED &&
+    fallbackLineFor({ cloudStatus: 'uncertain', cloudReason: '' }) === PHRASE_FAIL_ABSTAIN &&
+    fallbackLineFor({ cloudStatus: 'uncertain', cloudReason: 'insufficient_context' }) === PHRASE_FAIL_INSUFFICIENT &&
+    fallbackLineFor({ cloudStatus: 'uncertain', cloudReason: 'parse_fail' }) === PHRASE_FAIL_PARSE &&
+    fallbackLineFor({ cloudStatus: 'loading' }) === PHRASE_FALLBACK_LINE &&
+    fallbackLineFor(null) === PHRASE_FALLBACK_LINE)
+  t('buildPopupModel 用失败态文案（门不过时）',
+    (() => {
+      const m = buildPopupModel({
+        phrase: 'look up', defs: ['查阅'], senses: SENSES,
+        resolution: { state: 'zero', rank: null, hits: [], cloudStatus: 'offline' },
+      }, OPEN)
+      return m.currentSense === null && m.fallbackLine === PHRASE_FAIL_OFFLINE
+    })())
+  t('缺失义项弱提示文案逐字', PHRASE_MISSING_SENSE_HINT === '该短语在此句中的用法可能未收录。')
+  t('missingSenseHint 只在本地 zero＋云端 uncertain 时显示',
+    missingSenseHint({ state: 'zero', cloudStatus: 'uncertain' }) === true &&
+    missingSenseHint({ state: 'multi', cloudStatus: 'uncertain' }) === false &&
+    missingSenseHint({ state: 'zero', cloudStatus: 'offline' }) === false &&
+    missingSenseHint({ state: 'zero', cloudStatus: 'loading' }) === false &&
+    missingSenseHint({ state: 'zero', cloudStatus: 'cloud' }) === false)
+  t('WordPopup 渲染缺义提示＋纠正入口（低频链接、列出全部义项、已纠正标记）',
+    popup.includes('hintVisible') && popup.includes('{{ hintText }}') &&
+    popup.includes('纠正义项') && popup.includes('correctOpen') &&
+    popup.includes('pickCorrection') && popup.includes("emit('correct-sense'") &&
+    popup.includes("source === 'corrected'") && popup.includes('已纠正'))
+  const rv = read('src/views/ReaderView.vue')
+  t('ReaderView 接纠正事件（本地优先读纠正、写本机、不发云端）',
+    rv.includes('@correct-sense="onCorrectSense"') &&
+    rv.includes('readCorrection(globalThis.localStorage, payload)') &&
+    rv.includes('writeCorrection(localStorage, payload, rank)') &&
+    rv.includes("correctedRank === null &&") &&
+    rv.includes("cloudSource === 'corrected'"))
 }
 
 console.log(`\n${pass} passed, ${fail} failed`)

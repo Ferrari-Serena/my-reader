@@ -355,9 +355,9 @@ t('error 文案给「稍后重试」，在线查词只出现在 miss／error（�
   popup.includes('网络或限额，请稍后重试。') &&
   /v-if="lookupState === 'miss' \|\| lookupState === 'error'"[\s\S]{0,160}在线查词/.test(popup) &&
   !/v-if="[^"]*lookupState === 'offline'[^"]*"[\s\S]{0,40}在线查词/.test(popup))
-t('speak／online 动作回调向 ReaderView 发事件',
+t('speak／online 动作回调向 ReaderView 发事件（含 correct-sense）',
   /emit\('speak'\)/.test(popup) && /emit\('online'\)/.test(popup) &&
-  /defineEmits\(\['close', 'add-vocab', 'remove-vocab', 'speak', 'online'\]\)/.test(popup))
+  /defineEmits\(\['close', 'add-vocab', 'remove-vocab', 'speak', 'online', 'correct-sense'\]\)/.test(popup))
 
 // ═══════════════════════════════════════════════════════════════════
 // ⑤ zhEvents 行为（冻结包 §五／§六：session、批量队列、哈希注入、失败丢弃）

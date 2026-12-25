@@ -291,6 +291,7 @@
       :is-saved="isSelectedSaved"
       :phrase-info="selectedPhrase"
       @close="closeWordPopup"
+      @correct-sense="onCorrectSense"
       @add-vocab="onAddVocab"
       @remove-vocab="onRemoveVocab"
       @speak="onSpeakAction"
@@ -314,7 +315,7 @@ import {
   sentenceContextForToken,
   phraseAnchor,
 } from '../utils/phraseSolve.js'
-import { cloudNeeded, createCloudRequestPool, clearCloudCache } from '../utils/phraseCloud.js'
+import { cloudNeeded, createCloudRequestPool, clearCloudCache, readCorrection, writeCorrection } from '../utils/phraseCloud.js'
 import { buildDictAlias, resolveDictKey, addEntryForms } from '../utils/dictIndex.js'
 import { lookup as lookupZh, normalizeWord } from '../utils/zhDict.js'
 import { beginWordLookup, beginPhraseLookup, resolveZhOutcome, resolveOnlineOutcome, deadlineOutcome } from '../utils/zhState.js'
@@ -1372,13 +1373,28 @@ async function openWordLookup(word, paraId, tokenIdx) {
         phrase: span.base,
         anchor,
       })
+      const payload = {
+        bookId: bookId.value,
+        start: span.start,
+        end: span.end,
+        anchor,
+        phrase: span.base,
+        sentence,
+        senses: entry.senses,
+      }
+      // Wave 2：本地纠正优先（只读本机 localStorage，不上报）；有纠正就不再发云端。
+      const correctedRank = readCorrection(globalThis.localStorage, payload)
+      const resolution = correctedRank === null
+        ? localResolution
+        : { state: 'cloud', rank: correctedRank, hits: [], cloudStatus: 'cloud', cloudSource: 'corrected', cloudReason: '' }
       selectedPhrase.value = {
         phrase: span.base,
         defs: span.defs,
         literal: entry.literal || '',
         forms: entry.forms || [],
         senses: entry.senses,
-        resolution: localResolution,
+        resolution,
+        cloudPayload: payload,
         parts: span.parts,
         split: span.split,
         match: span.match,
@@ -1387,17 +1403,9 @@ async function openWordLookup(word, paraId, tokenIdx) {
       // 交互（2026-12-25 简化）：点词组就直接在弹窗显示词典义并后台判断本句义，不再弹首次预览框；
       // 设置里「句义判断」关闭（phraseConsent='never'）时不再发送。
       const PHRASE_CLOUD_AUTO_ENABLED = true
-      const phraseConsent = readerSettings.value?.phraseConsent || 'off'
-      if (PHRASE_CLOUD_AUTO_ENABLED && phraseConsent !== 'never' && cloudNeeded(entry.senses, localResolution)) {
-        const payload = {
-          bookId: bookId.value,
-          start: span.start,
-          end: span.end,
-          anchor,
-          phrase: span.base,
-          sentence,
-          senses: entry.senses,
-        }
+      const phraseConsent = readerSettings.value?.phraseConsent || 'on'
+      if (PHRASE_CLOUD_AUTO_ENABLED && phraseConsent === 'on' && correctedRank === null &&
+          cloudNeeded(entry.senses, localResolution)) {
         void runPhraseCloud(payload)
       }
     } else if (entry?.defs?.length) {
@@ -1538,6 +1546,8 @@ async function runPhraseCloud(payloadInput) {
   }
   const result = await phraseCloudPool.request(payloadInput)
   if (seq !== phraseCloudSeq || !selectedPhrase.value) return
+  // 用户在等待期间已本地纠正 → 不再用云端结果覆盖。
+  if (selectedPhrase.value.resolution?.cloudSource === 'corrected') return
   const prev = selectedPhrase.value.resolution || { state: 'zero', rank: null, hits: [] }
   if (result.status === 'cloud') {
     selectedPhrase.value.resolution = {
@@ -1554,6 +1564,27 @@ async function runPhraseCloud(payloadInput) {
       cloudStatus: result.status,
       cloudReason: result.reason || '',
     }
+  }
+}
+
+/** Wave 2：用户本地纠正义项（只写本机 localStorage，不上报服务端）。 */
+function onCorrectSense(rank) {
+  if (!selectedPhrase.value) return
+  const senses = selectedPhrase.value.senses || []
+  if (!Number.isInteger(rank) || !senses.some(s => s.rank === rank)) return
+  const payload = selectedPhrase.value.cloudPayload
+  if (payload && typeof localStorage !== 'undefined') writeCorrection(localStorage, payload, rank)
+  selectedPhrase.value = {
+    ...selectedPhrase.value,
+    resolution: {
+      ...(selectedPhrase.value.resolution || {}),
+      state: 'cloud',
+      rank,
+      hits: [],
+      cloudStatus: 'cloud',
+      cloudSource: 'corrected',
+      cloudReason: '',
+    },
   }
 }
 

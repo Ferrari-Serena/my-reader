@@ -27,6 +27,28 @@
             <!-- 显示门不过：正在判断本句义时显示轻提示，否则回落句 -->
             <p v-else-if="cloudLoading" class="sense-unresolved sense-loading">正在确定本句义…</p>
             <p v-else class="sense-unresolved sense-fallback">{{ fallbackLine }}</p>
+            <!-- Wave 2：本地 zero ＋ 云端 uncertain 时的弱措辞提醒（非断言） -->
+            <p v-if="hintVisible" class="sense-hint">{{ hintText }}</p>
+
+            <!-- Wave 2：本地纠正入口（只写本机缓存，不上报服务端） -->
+            <div class="sense-correct">
+              <button
+                type="button"
+                class="correct-toggle"
+                :aria-expanded="correctOpen ? 'true' : 'false'"
+                @click="correctOpen = !correctOpen"
+              >📝 纠正义项</button>
+              <div v-if="correctOpen" class="correct-list" role="group" aria-label="选择正确的义项">
+                <button
+                  v-for="s in correctOptions"
+                  :key="s.rank"
+                  type="button"
+                  class="correct-option"
+                  :class="{ on: currentSense && currentSense.rank === s.rank }"
+                  @click="pickCorrection(s.rank)"
+                >{{ s.rank }}. {{ s.zh }}</button>
+              </div>
+            </div>
 
             <section class="sense-block">
               <h4 class="sense-label">词典义</h4>
@@ -170,6 +192,8 @@ import { useTTS } from '../composables/useTTS.js'
 import {
   buildPopupModel,
   cloudNoteVisible,
+  missingSenseHint,
+  PHRASE_MISSING_SENSE_HINT,
   PHRASE_FOLD_TITLE,
   PHRASE_FOLD_PATTERN_LABEL,
   PHRASE_FOLD_EXAMPLES_LABEL,
@@ -187,7 +211,7 @@ const props = defineProps({
   phraseInfo: { type: Object, default: null } // { phrase, defs: [] }
 })
 
-const emit = defineEmits(['close', 'add-vocab', 'remove-vocab', 'speak', 'online'])
+const emit = defineEmits(['close', 'add-vocab', 'remove-vocab', 'speak', 'online', 'correct-sense'])
 
 // 三句未收/离线文案（冻结包 §1⑥ 候选句，终稿归 PD）
 const MISS_DICT_COPY = '词典已加载，里面没有这个词。'
@@ -213,6 +237,14 @@ const resolution = computed(() =>
 )
 const cloudLoading = computed(() => resolution.value.cloudStatus === 'loading')
 const cloudUsed = computed(() => cloudNoteVisible(resolution.value))
+const hintVisible = computed(() => missingSenseHint(resolution.value))
+const hintText = PHRASE_MISSING_SENSE_HINT
+const correctOpen = ref(false)
+const correctOptions = computed(() => (Array.isArray(props.phraseInfo?.senses) ? props.phraseInfo.senses : []))
+function pickCorrection(rank) {
+  correctOpen.value = false
+  emit('correct-sense', rank)
+}
 
 const visibleSenses = computed(() => model.value.senses)
 const currentSense = computed(() => model.value.currentSense)
@@ -225,7 +257,7 @@ const foldExamplesLabel = PHRASE_FOLD_EXAMPLES_LABEL
 const foldExpandText = PHRASE_FOLD_EXPAND
 const foldCollapseText = PHRASE_FOLD_COLLAPSE
 const foldOpen = ref(false)
-watch(() => props.word, () => { foldOpen.value = false })
+watch(() => props.word, () => { foldOpen.value = false; correctOpen.value = false })
 
 const hitRanks = computed(() => (resolution.value.hits || []).map(hit => hit.rank))
 
@@ -249,6 +281,7 @@ const cloudSourceText = computed(() => {
   if (source === 'cache') return '缓存判断'
   if (source === 'legacy') return '旧版判断'
   if (source === 'model') return '模型判断'
+  if (source === 'corrected') return '已纠正'
   return ''
 })
 
@@ -500,6 +533,54 @@ export default { inheritAttrs: false }
   margin-top: 2px;
   font-size: 12px;
   color: var(--muted);
+}
+
+/* Wave 2：缺失义项弱提示（灰色小字，非断言） */
+.sense-hint {
+  margin: 4px 0 6px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* Wave 2：本地纠正入口（低频低权重） */
+.sense-correct {
+  margin: 2px 0 8px;
+}
+
+.correct-toggle {
+  min-height: 32px;
+  padding: 0 6px;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.correct-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.correct-option {
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-btn);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.correct-option.on {
+  border-color: var(--accent-color);
+  color: var(--accent-color);
 }
 
 /* 例句内词组高亮：与正文词组高亮同一套底色／下划线（全局设计，不针对某条） */

@@ -309,16 +309,17 @@ console.log('\n[readerSettings.js]')
 
   t('归一化保留合法值',
     JSON.stringify(RS.normalizeSettings({ fontSize: 19, lineHeight: 1.75, pageWidth: 720, fontFamily: 'serif' }))
-    === JSON.stringify({ fontSize: 19, lineHeight: 1.75, pageWidth: 720, fontFamily: 'serif', phraseConsent: 'off' }))
-  t('句义判断默认 off；合法值 on/never 保留；脏值回 off',
-    RS.DEFAULT_SETTINGS.phraseConsent === 'off' &&
+    === JSON.stringify({ fontSize: 19, lineHeight: 1.75, pageWidth: 720, fontFamily: 'serif', phraseConsent: 'on' }))
+  t('句义判断默认 on；on/never 保留；旧值 off 迁移为 on；脏值回 on',
+    RS.DEFAULT_SETTINGS.phraseConsent === 'on' &&
     RS.normalizeSettings({ phraseConsent: 'on' }).phraseConsent === 'on' &&
     RS.normalizeSettings({ phraseConsent: 'never' }).phraseConsent === 'never' &&
-    RS.normalizeSettings({ phraseConsent: 'yes' }).phraseConsent === 'off')
-  t('withSetting 句义判断：可置 on/never，脏值回 off',
+    RS.normalizeSettings({ phraseConsent: 'off' }).phraseConsent === 'on' &&
+    RS.normalizeSettings({ phraseConsent: 'yes' }).phraseConsent === 'on')
+  t('withSetting 句义判断：可置 on/never，脏值回 on',
     RS.withSetting(RS.DEFAULT_SETTINGS, 'phraseConsent', 'on').phraseConsent === 'on' &&
     RS.withSetting(RS.DEFAULT_SETTINGS, 'phraseConsent', 'never').phraseConsent === 'never' &&
-    RS.withSetting(RS.DEFAULT_SETTINGS, 'phraseConsent', 'bad').phraseConsent === 'off')
+    RS.withSetting(RS.DEFAULT_SETTINGS, 'phraseConsent', 'bad').phraseConsent === 'on')
   t('枚举外的字号归 null（18 不在档位表里）', RS.normalizeSettings({ fontSize: 18 }).fontSize === null)
   t('行距 1.8（非档位）归 null', RS.normalizeSettings({ lineHeight: 1.8 }).lineHeight === null)
   t('字体只认 sans/serif', RS.normalizeSettings({ fontFamily: 'comic' }).fontFamily === null)
@@ -350,7 +351,7 @@ console.log('\n[readerSettings.js]')
   const rv = RS.toRecordValue({ fontSize: 21, lineHeight: 1.5, pageWidth: 640, fontFamily: 'serif' })
   t('记录 value 就是五项（四项排版＋句义判断同意态）', Object.keys(rv).sort().join() === 'fontFamily,fontSize,lineHeight,pageWidth,phraseConsent')
   t('记录 value 往返一致',
-    JSON.stringify(RS.fromRecordValue(rv)) === JSON.stringify({ fontSize: 21, lineHeight: 1.5, pageWidth: 640, fontFamily: 'serif', phraseConsent: 'off' }))
+    JSON.stringify(RS.fromRecordValue(rv)) === JSON.stringify({ fontSize: 21, lineHeight: 1.5, pageWidth: 640, fontFamily: 'serif', phraseConsent: 'on' }))
   t('从脏记录读回退化默认', RS.isDefaultSettings(RS.fromRecordValue({ fontSize: 'big' })))
   t('固定记录 id 与 kind 前缀一致（s_）', RS.READER_SETTING_RECORD_ID === 's_reader' && RS.READER_SETTING_KEY === 'reader')
 }

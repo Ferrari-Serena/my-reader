@@ -101,8 +101,8 @@ const emit = defineEmits(['close', 'change', 'reset', 'clear-phrase-cache'])
 
 const clearStage = ref('')
 const cleared = ref(false)
-const phraseConsent = computed(() => (props.settings && props.settings.phraseConsent) || 'off')
-const phraseOn = computed(() => phraseConsent.value !== 'never')
+const phraseConsent = computed(() => (props.settings && props.settings.phraseConsent) || 'on')
+const phraseOn = computed(() => phraseConsent.value === 'on')
 
 function onTogglePhraseConsent() {
   cleared.value = false

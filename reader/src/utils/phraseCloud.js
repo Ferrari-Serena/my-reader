@@ -307,7 +307,7 @@ export function pruneCloudCache(storage) {
   } catch { /* 容量清理失败不阻断主流程 */ }
 }
 
-/** P1 设置内「清除已保存的句义判断记录」：清掉本机全部当前版本缓存（mr.phrase.cloud.v3.*），返回清除条数。 */
+/** P1 设置内「清除已保存的句义判断记录」：清掉本机全部当前版本缓存（mr.phrase.cloud.v4.*）＋本地纠正，返回清除条数。 */
 export function clearCloudCache(storage = globalThis.localStorage) {
   resetCloudVersionsCache()
   if (!storage || typeof storage.key !== 'function' || typeof storage.removeItem !== 'function') return 0
@@ -318,8 +318,58 @@ export function clearCloudCache(storage = globalThis.localStorage) {
       if (key && key.startsWith(CLOUD_CACHE_PREFIX)) keys.push(key)
     }
     for (const key of keys) storage.removeItem(key)
+    storage.removeItem(CLOUD_CORRECTION_KEY)
   } catch { return 0 }
   return keys.length
+}
+
+// ═══ 本地纠正（Wave 2 · 2026-12-25）══════════════════════════════════════
+// 用户手动选择正确义项：只写本机 localStorage，不上报服务端。
+// 下次点同一句（同 bookId＋同句内 anchor＋phrase＋sentence＋senses）直接命中，覆盖之前结果。
+
+export const CLOUD_CORRECTION_KEY = 'mr.phrase.corrections.v1'
+export const CLOUD_CORRECTION_MAX = 300
+
+function correctionKeyForPayload(p) {
+  const a = p.anchor ? [p.anchor.start, p.anchor.end] : [-1, -1]
+  return stableString([p.bookId, a[0], a[1], p.phrase, p.sentence, p.senses])
+}
+
+function readCorrectionMap(storage) {
+  if (!storage) return {}
+  try {
+    const raw = storage.getItem(CLOUD_CORRECTION_KEY)
+    const obj = raw ? JSON.parse(raw) : null
+    return obj && typeof obj === 'object' && !Array.isArray(obj) ? obj : {}
+  } catch {
+    return {}
+  }
+}
+
+/** 读本地纠正；无/坏/rank 不在候选里回 null。 */
+export function readCorrection(storage, input) {
+  const p = buildCloudPayload(input)
+  if (!p) return null
+  const rec = readCorrectionMap(storage)[correctionKeyForPayload(p)]
+  const rank = rec && Number.isInteger(rec.rank) ? rec.rank : null
+  return rank !== null && p.senses.some(s => s.rank === rank) ? rank : null
+}
+
+/** 写本地纠正（覆盖同键旧值）；rank 不在候选里/存储不可写回 false。 */
+export function writeCorrection(storage, input, rank) {
+  const p = buildCloudPayload(input)
+  if (!p || !Number.isInteger(rank) || !p.senses.some(s => s.rank === rank)) return false
+  if (!storage || typeof storage.setItem !== 'function') return false
+  const map = readCorrectionMap(storage)
+  map[correctionKeyForPayload(p)] = { rank, at: Date.now() }
+  const rows = Object.entries(map).sort((a, b) => Number((b[1] && b[1].at) || 0) - Number((a[1] && a[1].at) || 0))
+  for (const [k] of rows.slice(CLOUD_CORRECTION_MAX)) delete map[k]
+  try {
+    storage.setItem(CLOUD_CORRECTION_KEY, JSON.stringify(map))
+    return true
+  } catch {
+    return false
+  }
 }
 
 /**
@@ -457,9 +507,11 @@ export async function resolveCloudSense(input, opts = {}) {
     const data = await res.json()
     const answer = cloudAnswerFromResponse(data, payload.senses)
     if (!answer) {
-      const reason = data && data.status === 'uncertain' && data.confidence === 'insufficient_context'
-        ? 'insufficient_context'
-        : ''
+      let reason = ''
+      if (data && data.status === 'uncertain') {
+        if (data.confidence === 'insufficient_context') reason = 'insufficient_context'
+        else if (data.confidence === 'parse_fail') reason = 'parse_fail'
+      }
       return { status: 'uncertain', rank: null, reason }
     }
     writeCloudCache(storage, payload, answer.rank, versions)

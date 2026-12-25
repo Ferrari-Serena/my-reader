@@ -18,6 +18,9 @@ import {
   resolveCloudSense,
   createCloudRequestPool,
   cloudPayloadKey,
+  readCorrection,
+  writeCorrection,
+  CLOUD_CORRECTION_KEY,
   fetchCloudVersions,
   fetchCloudReady,
   resetCloudVersionsCache,
@@ -266,6 +269,16 @@ console.log('\n[resolveCloudSense — 判定与降级]')
     })
   })
   t('上下文不足原因透传到 UI', insufficient.status === 'uncertain' && insufficient.reason === 'insufficient_context')
+  resetCloudVersionsCache()
+  const parseFail = await resolveCloudSense(INPUT, {
+    storage: fakeStorage(),
+    versions: DEFAULT_CLOUD_VERSIONS,
+    fetchImpl: async () => ({
+      ok: true, status: 200,
+      json: async () => ({ status: 'uncertain', confidence: 'parse_fail', rank: null }),
+    })
+  })
+  t('格式失败原因 parse_fail 透传到 UI', parseFail.status === 'uncertain' && parseFail.reason === 'parse_fail')
 
   const uncertain = await resolveCloudSense(INPUT, {
     storage: fakeStorage(),
@@ -450,6 +463,24 @@ console.log('\n[createCloudRequestPool — 去重＋关闭弹窗 abort]')
   const aborted = await pending
   t('abortAll 中断在途请求（signal aborted → offline）',
     seenSignal && seenSignal.aborted === true && aborted.status === 'offline')
+}
+
+console.log('\n[Wave 2 本地纠正 readCorrection / writeCorrection]')
+{
+  const storage = fakeStorage()
+  const input = { ...INPUT, anchor: { start: 14, end: 25 } }
+  t('无纠正读回 null', readCorrection(storage, input) === null)
+  t('写纠正成功', writeCorrection(storage, input, 2) === true)
+  t('写后读回 rank', readCorrection(storage, input) === 2)
+  t('纠正写进本地 localStorage（不上报专用键）', typeof storage.getItem(CLOUD_CORRECTION_KEY) === 'string')
+  t('rank 不在候选里 → 写失败', writeCorrection(storage, input, 99) === false)
+  t('同句不同 anchor 分开（纠正不串位）', readCorrection(storage, { ...INPUT, anchor: { start: 0, end: 4 } }) === null)
+  const movedSpan = { ...INPUT, start: 30, end: 31, anchor: { start: 14, end: 25 } }
+  t('段内 start/end 不影响纠正键', readCorrection(storage, movedSpan) === 2)
+  t('覆盖同键旧纠正', writeCorrection(storage, input, 1) === true && readCorrection(storage, input) === 1)
+  const count = clearCloudCache(storage)
+  t('清除句义判断记录时一并清掉本地纠正',
+    count >= 0 && storage.getItem(CLOUD_CORRECTION_KEY) === null && readCorrection(storage, input) === null)
 }
 
 console.log(`\n═══ 结果: ${pass} 通过, ${fail} 失败 ═══`)

@@ -36,8 +36,12 @@ export const LINE_HEIGHTS = LINE_HEIGHT_OPTIONS.map(o => o.value)
 export const PAGE_WIDTHS = PAGE_WIDTH_OPTIONS.map(o => o.value)
 export const FONT_FAMILIES = FONT_FAMILY_OPTIONS.map(o => o.value)
 
-/** P1 词组句义判断同意状态：off=默认关（未同意）／on=已同意／never=以后不再发送（持久关） */
-export const PHRASE_CONSENTS = ['off', 'on', 'never']
+/**
+ * 词组句义判断同意状态（2026-12-25 Wave 2 清理内部值语义）：
+ * on＝默认开（与用户看到的开关一致，LG 复核后的简化交互）／never＝用户明确关掉（持久关）。
+ * 旧值 'off' 读取时按 on 迁移（之前实际行为也是开）。
+ */
+export const PHRASE_CONSENTS = ['on', 'never']
 
 /** 字体档 -> font-family 值；sans 显式指回全局无衬线栈（与「未设置」同款） */
 export const FONT_FAMILY_CSS = {
@@ -50,7 +54,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   lineHeight: null,
   pageWidth: null,
   fontFamily: null,
-  phraseConsent: 'off',
+  phraseConsent: 'on',
 })
 
 /** 键 -> 值域（withSetting 用） */
@@ -72,13 +76,13 @@ export function normalizeSettings(raw) {
     lineHeight: oneOf(LINE_HEIGHTS, o.lineHeight),
     pageWidth: oneOf(PAGE_WIDTHS, o.pageWidth),
     fontFamily: oneOf(FONT_FAMILIES, o.fontFamily),
-    phraseConsent: oneOf(PHRASE_CONSENTS, o.phraseConsent) || 'off',
+    phraseConsent: oneOf(PHRASE_CONSENTS, o.phraseConsent === 'off' ? 'on' : o.phraseConsent) || 'on',
   }
 }
 
 export function isDefaultSettings(s) {
   const n = normalizeSettings(s)
-  return n.fontSize === null && n.lineHeight === null && n.pageWidth === null && n.fontFamily === null && n.phraseConsent === 'off'
+  return n.fontSize === null && n.lineHeight === null && n.pageWidth === null && n.fontFamily === null && n.phraseConsent === 'on'
 }
 
 /** 改一项 -> 新对象（不改入参）；未知键原样返回，值不合法则该项归位 null（＝回到默认） */
@@ -86,7 +90,7 @@ export function withSetting(settings, key, value) {
   const next = normalizeSettings(settings)
   if (!Object.prototype.hasOwnProperty.call(DOMAIN, key)) return next
   next[key] = oneOf(DOMAIN[key], value)
-  if (key === 'phraseConsent' && next[key] == null) next[key] = 'off'
+  if (key === 'phraseConsent' && next[key] == null) next[key] = 'on'
   return next
 }
 
