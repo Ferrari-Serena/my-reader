@@ -448,7 +448,7 @@ export async function handlePhraseResolve(request, env) {
   if (!r.ok) {
     if (r.status === 503) return json(cors, { status: 'unavailable', error: r.detail }, 503)
     console.error('phrase llm failed:', r.status, r.detail)
-    return json(cors, { status: 'unavailable', error: 'upstream failed' }, 502)
+    return json(cors, { status: 'unavailable', error: 'upstream failed' }, 503)
   }
   if (r.status === 'uncertain') {
     await bumpMetric(env, 'abstain')
