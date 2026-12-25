@@ -78,6 +78,7 @@
     <!-- ═══ ERROR ═══ -->
     <div v-else-if="phase === 'error'" class="placeholder-view">
       <p>{{ errorMsg }}</p>
+      <button v-if="errorMsg === '词组词典暂时读不到。'" class="action-btn primary" @click="startQuiz">重试</button>
       <button class="action-btn" @click="phase = 'setup'">返回</button>
     </div>
 
@@ -273,7 +274,13 @@ async function startQuiz() {
     const wantAll = count.value === 'All'
 
     if (source.value === 'phrases') {
-      await phrases.init()
+      try {
+        await phrases.init()
+      } catch {
+        errorMsg.value = '词组词典暂时读不到。'
+        phase.value = 'error'
+        return
+      }
       qs = generatePhraseQuestions(phrases.all.value, generationCount(count.value, quizType.value, 30))
     } else {
       // all | error-pool
