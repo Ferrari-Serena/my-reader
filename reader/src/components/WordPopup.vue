@@ -108,7 +108,7 @@
                   </li>
                 </ol>
                 <p v-else-if="dictEntry?.notFound" class="notfound-hint">
-                  韦氏词典未收录。
+                  该词条暂无本地释义，可跳转至 Merriam-Webster 外部词典查询（第三方网站，请遵守其服务条款）。
                   <template v-if="dictEntry.suggestions?.length">
                     你是不是想查：{{ dictEntry.suggestions.slice(0, 3).join('、') }}？
                   </template>
