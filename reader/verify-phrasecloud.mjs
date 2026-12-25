@@ -27,6 +27,7 @@ import {
   DEFAULT_CLOUD_VERSIONS,
   CLOUD_CACHE_PREFIX,
   CLOUD_CONFIG_PATH,
+  CLOUD_TIMEOUT_MS,
   CLOUD_VERSIONS_STORAGE_KEY,
   CLOUD_CACHE_SCHEMA_VERSION,
   CLOUD_CACHE_MODEL_VERSION,
@@ -463,6 +464,11 @@ console.log('\n[createCloudRequestPool — 去重＋关闭弹窗 abort]')
   const aborted = await pending
   t('abortAll 中断在途请求（signal aborted → offline）',
     seenSignal && seenSignal.aborted === true && aborted.status === 'offline')
+}
+
+console.log('\n[超时阈值 — 前端大于 Worker 上游超时]')
+{
+  t('前端超时 20000ms（> Worker 上游 15000ms，留 5s 余量）', CLOUD_TIMEOUT_MS === 20_000)
 }
 
 console.log('\n[Wave 2 本地纠正 readCorrection / writeCorrection]')

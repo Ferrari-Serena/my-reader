@@ -55,13 +55,15 @@ export const MAX_SENTENCE = 1200
 export const MAX_SENSES = 12
 export const MAX_SENSE_ID = 200
 export const MAX_SENSE_ZH = 160
-export const LLM_TIMEOUT_MS = 6_800
+// 2026-12-25：qwen4 thinking（reasoning_effort=low）后常见判定 3–5s、弃权类约 8–9s；
+// 原 6800ms 是按旧失败请求（max_tokens=8）测的，会把「本可 ABSTAIN」的句子砍成 503。
+export const LLM_TIMEOUT_MS = 15_000
 export const CLIENT_VERSION = 2
 
 /** Hub 模型调用超时：env 覆盖仅在合法区间内取整使用，否则回退默认值。 */
 export function phraseHubTimeoutMs(env) {
   const n = Number(env && env.PHRASE_HUB_TIMEOUT_MS)
-  return Number.isFinite(n) && n >= 6500 && n <= 7000 ? Math.round(n) : LLM_TIMEOUT_MS
+  return Number.isFinite(n) && n >= 14000 && n <= 16000 ? Math.round(n) : LLM_TIMEOUT_MS
 }
 
 /**

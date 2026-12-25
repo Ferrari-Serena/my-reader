@@ -8,7 +8,8 @@
 
 export const CLOUD_PATH = '/api/phrase/resolve'
 export const CLOUD_CONFIG_PATH = '/api/phrase/config'
-export const CLOUD_TIMEOUT_MS = 8000
+// 2026-12-25：Worker 上游超时 15s（thinking），前端留余量 20s（要能等到 Worker 回 503/uncertain）。
+export const CLOUD_TIMEOUT_MS = 20_000
 export const CLOUD_CONFIG_TIMEOUT_MS = 1500
 export const CLOUD_CACHE_PREFIX = 'mr.phrase.cloud.v4.'
 export const CLOUD_CACHE_MAX = 200
