@@ -27,6 +27,7 @@ import {
   PHRASE_RARE_PREFIX,
 } from './src/utils/phraseDisplay.js'
 import { separablePatternFor, buildMatchIndex } from './src/utils/phraseSolve.js'
+import { GUTENBERG_BOOKS, gutenbergAttribution } from './src/utils/gutenbergAttribution.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const read = (rel) => readFileSync(join(__dirname, rel), 'utf8')
@@ -79,11 +80,19 @@ t('senses 必填 id/rank/zh、rank 唯一、pattern/examples 类型正确', bad.
   t('来源分布：wn 701／drafted 169', wn === 701 && drafted === 169, `wn=${wn} drafted=${drafted}`)
   t('非空 examples 614 个义项（原 637 − 863/5200 受限 23）', withEx === 614, `实得 ${withEx}`)
   t('PG 863／5200 受限例句已停用（0 条）', restricted === 0, `实得 ${restricted}`)
+  const allEx = entries.flatMap(([, e]) => e.senses || []).flatMap(s => s.examples || [])
+  const missingAttr = allEx.filter(ex => !gutenbergAttribution(ex.src)).map(ex => ex.src || '(无 src)')
+  t('每条例句都能解析出署名「《书名》· 作者」', allEx.length === 614 && missingAttr.length === 0,
+    `例句 ${allEx.length} 条，缺署名 ${missingAttr.length} 条（${missingAttr.slice(0, 3).join(' | ')}）`)
+  t('署名表 41 个 PG id（不收录受限 863／5200）',
+    Object.keys(GUTENBERG_BOOKS).length === 41 && !('863' in GUTENBERG_BOOKS) && !('5200' in GUTENBERG_BOOKS))
+  t('署名逐字样例：《Treasure Island》· Robert Louis Stevenson',
+    gutenbergAttribution('gutenberg:120') === '《Treasure Island》 · Robert Louis Stevenson')
 }
 
 // ═══ 2. 出厂旗标与 enabled 默认关 ═══
 console.log('\n[闸 A/B 出厂默认]')
-t('闸 B 放行旗标默认 false（折叠区 examples/pattern 仍关）', PHRASE_ASSET_GATE_B_PASSED === false)
+t('闸 B 放行旗标 true（2026-12-25 例句署名已补）', PHRASE_ASSET_GATE_B_PASSED === true)
 t('既有 senses 放行旗标 true（LG 复核通过 2026-12-25）', PHRASE_EXISTING_SENSES_APPROVED === true)
 t('WordNet 署名声明旗标 true（legalDocs §七 已落）', PHRASE_WORDNET_ATTRIBUTION_READY === true)
 t('熟词僻义验证旗标默认 false', PHRASE_RARE_SENSE_VERIFIED === false)
@@ -170,12 +179,22 @@ t('逐字：标题/标签/展开收起',
   PHRASE_FOLD_EXAMPLES_LABEL === '例句' && PHRASE_FOLD_EXPAND === '展开' && PHRASE_FOLD_COLLAPSE === '收起')
 {
   t('闸 B 未放行：即使有 pattern/examples 也不渲染',
-    foldModel(SENSES[0], SENSES, {}).available === false &&
-    foldModel(SENSES[0], SENSES, { wordnetAttributionReady: true }).available === false)
+    foldModel(SENSES[0], SENSES, { assetGateBPassed: false }).available === false &&
+    foldModel(SENSES[0], SENSES, { wordnetAttributionReady: true, assetGateBPassed: false }).available === false)
   t('闸 B 放行且有数据：可渲染（pattern＋examples）',
     foldModel(SENSES[0], SENSES, { assetGateBPassed: true }).available === true &&
     foldModel(SENSES[0], SENSES, { assetGateBPassed: true }).pattern === 'look up + 词' &&
     foldModel(SENSES[0], SENSES, { assetGateBPassed: true }).examples.length === 1)
+  {
+    const withGut = [{ rank: 1, zh: 'x', src: 'wn', pattern: '', examples: [{ src: 'gutenberg:120', text: 'Treasure Island line.' }] }]
+    const fm = foldModel(withGut[0], withGut, { assetGateBPassed: true })
+    t('折叠区例句对象带 text＋attribution（书名＋作者）',
+      fm.examples.length === 1 && fm.examples[0].text === 'Treasure Island line.' &&
+      fm.examples[0].attribution === '《Treasure Island》 · Robert Louis Stevenson')
+    const noSrc = [{ rank: 1, zh: 'x', src: 'wn', pattern: '', examples: [{ text: 'No source.' }] }]
+    t('无 src 例句 attribution 为空串（不伪造署名）',
+      foldModel(noSrc[0], noSrc, { assetGateBPassed: true }).examples[0].attribution === '')
+  }
   const empty = [{ rank: 1, zh: '空', src: 'wn', pattern: '', examples: [] }]
   t('闸 B 放行但无 pattern/examples：整块不渲染', foldModel(empty[0], empty, { assetGateBPassed: true }).available === false)
   const noSense = [{ rank: 1, zh: '无', src: 'wn', pattern: '', examples: [{ text: 'Ex one.' }] }]
@@ -216,6 +235,8 @@ console.log('\n[UI 源码]')
     popup.includes('buildPopupModel(props.phraseInfo)') && !/\['unique', 'annotated', 'cloud'\]/.test(popup))
   t('WordPopup 使用回落句／折叠区／僻义标签绑定',
     popup.includes('{{ fallbackLine }}') && popup.includes('v-if="fold.available"') && popup.includes('{{ rareLabel }}'))
+  t('WordPopup 折叠区例句渲染 text＋attribution（署名）',
+    popup.includes('{{ ex.text }}') && popup.includes('{{ ex.attribution }}') && popup.includes('class="fold-attr"'))
   t('ReaderView 不透传 parts 入云端载荷（parts 仅本地）',
     !/resolveCloudSense\(\{[^}]*parts/.test(rv) && !/payload[^\n]*parts/.test(rv))
 }

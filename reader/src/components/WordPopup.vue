@@ -63,7 +63,10 @@
                 <div v-if="fold.examples.length" class="fold-group">
                   <p class="fold-sub">{{ foldExamplesLabel }}</p>
                   <ul class="fold-examples">
-                    <li v-for="(ex, i) in fold.examples" :key="i" class="sense-literal">{{ ex }}</li>
+                    <li v-for="(ex, i) in fold.examples" :key="i" class="sense-literal">
+                      {{ ex.text }}
+                      <span v-if="ex.attribution" class="fold-attr">{{ ex.attribution }}</span>
+                    </li>
                   </ul>
                 </div>
               </div>
@@ -486,6 +489,13 @@ export default { inheritAttrs: false }
   font-size: 14px;
   line-height: 1.5;
   color: var(--text);
+}
+
+.fold-attr {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted);
 }
 
 .spinner-sm {

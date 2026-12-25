@@ -6,14 +6,17 @@
  * - 有 senses 且显示门过（本地 annotated/unique；cloud 校准前不算）→ `本句义`＋`词典义`；
  * - 有 senses 但门不过 → 顶部 `本句义暂未确定，以下为词典释义。`＋`词典义`。
  *
- * 闸 B（既有 870 senses／637 examples／pattern）：2026-12-25 LG 复核通过后
+ * 闸 B（既有 870 senses／614 examples／pattern）：2026-12-25 LG 复核通过后
  * - `existingSensesApproved`／`wordnetAttributionReady` 已开（词典义列表／本句义可显示）；
- * - 折叠区 `搭配与例句`（examples/pattern）仍关（`assetGateBPassed=false`），待例句署名补齐后再开；
+ * - 折叠区 `搭配与例句`（examples/pattern）已开（`assetGateBPassed=true`）：例句逐条附
+ *   原著书名＋作者（`gutenbergAttribution`，律师 B3 口径）；
  * - `rareSenseVerified` 仍 false。
  */
 
-export const PHRASE_ASSET_GATE_B_PASSED = false
-// 2026-12-25 LG 复核通过：既有 senses 放行＋WordNet 署名声明已落（legalDocs §七）；闸 B 折叠区（examples/pattern）仍关。
+import { gutenbergAttribution } from './gutenbergAttribution.js'
+
+export const PHRASE_ASSET_GATE_B_PASSED = true
+// 2026-12-25 LG 复核通过＋例句署名（书名＋作者）已补：既有 senses 放行、WordNet 署名声明已落（legalDocs §七）、闸 B 折叠区开。
 export const PHRASE_EXISTING_SENSES_APPROVED = true
 export const PHRASE_WORDNET_ATTRIBUTION_READY = true
 export const PHRASE_RARE_SENSE_VERIFIED = false
@@ -88,7 +91,7 @@ export function foldModel(currentSense, senses, opts = {}) {
     if (!pattern && typeof s.pattern === 'string' && s.pattern.trim()) pattern = s.pattern.trim()
     for (const ex of (Array.isArray(s.examples) ? s.examples : [])) {
       const text = ex && typeof ex.text === 'string' ? ex.text.trim() : ''
-      if (text) examples.push(text)
+      if (text) examples.push({ text, attribution: gutenbergAttribution(ex && ex.src) })
     }
   }
   if (!pattern && !examples.length) return empty
@@ -111,7 +114,7 @@ export function rareSenseLabel(sense, opts = {}) {
 /**
  * 弹窗模型（WordPopup 唯一数据源）。
  * @returns {{mode:'senses'|'defs'|'none', senses:object[], currentSense:object|null,
- *   fallbackLine:string, fold:{available:boolean,pattern:string,examples:string[]}, rareLabel:string}}
+ *   fallbackLine:string, fold:{available:boolean,pattern:string,examples:{text:string,attribution:string}[]}, rareLabel:string}}
  */
 export function buildPopupModel(phraseInfo, opts = {}) {
   const o = flagsOf(opts)
