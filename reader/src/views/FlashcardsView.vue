@@ -156,7 +156,7 @@ import {
   phraseCardId,
   REF_KIND_PHRASE
 } from '../review.js'
-import { dailyReviewedCount } from '../utils/reviewView.js'
+import { computeStats } from '../utils/studyStats.js'
 
 const tts = useTTS()
 const vocab = useVocabulary()
@@ -276,7 +276,14 @@ const currentItem = computed(() => sessionCards.value[currentIdx.value] || null)
 const isPhraseCard = computed(() => currentItem.value?.refKind === REF_KIND_PHRASE)
 
 // 今日进度（「连续／7 天到期」等统计已移出复习页，归 /stats；本页只留今日已复习）
-const todayCount = computed(() => dailyReviewedCount(reviewItems.value))
+const todayCount = computed(() => {
+  localRecordRev.value
+  sync.recordRevision.value
+  return computeStats({
+    words: Object.values(vocab.words.value || {}),
+    records: recordStore.loadRecordsMap(),
+  }).todayReviewed
+})
 
 const phrasesError = computed(() => !!phrases.error.value)
 function retryPhrases() {
