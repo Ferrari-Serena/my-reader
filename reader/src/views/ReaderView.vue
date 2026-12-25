@@ -297,7 +297,7 @@
       @online="onOnlineAction"
     />
 
-    <!-- 词组云端判断首次预览（P1；L5/O-7＋LG 文案复核前 PHRASE_CLOUD_AUTO_ENABLED 为 false） -->
+    <!-- 词组云端判断首次预览（P1 已开：L5/O-7＋律师 A1–A5 最小整改＋LG 复核通过 2026-12-25） -->
     <div v-if="phraseCloudPrompt" class="pc-mask" role="dialog" aria-modal="true" aria-labelledby="pc-title">
       <div class="pc-box">
         <p id="pc-title" class="pc-title">发送本句帮助判断本句义？</p>
@@ -1167,8 +1167,8 @@ const paraWordTags = computed(() => {
 const selectedPhrase = ref(null)
 let phraseCloudSeq = 0
 const phraseCloudPrompt = ref(null)
-// P1 同意 UI 骨架：L5/O-7＋LG 文案复核前保持关闭，设置页不显示「句义判断」开关。
-const PHRASE_CONSENT_UI_READY = false
+// P1 同意 UI：2026-12-25 LG 复核通过后开启（设置页显示「句义判断」开关＋首次预览＋清缓存）。
+const PHRASE_CONSENT_UI_READY = true
 
 function confirmPhraseCloud() {
   const payload = phraseCloudPrompt.value
@@ -1397,9 +1397,9 @@ async function openWordLookup(word, paraId, tokenIdx) {
         split: span.split,
         match: span.match,
       }
-      // B4（RT 前置审）：P0 本地链路不自动外发；P1 需 L5/O-7＋LG 文案复核＋同意 UI 后再把此开关置 true。
+      // B4（RT 前置审）：P0 本地链路不自动外发；P1 于 2026-12-25（L5/O-7＋律师 A1–A5 最小整改＋LG 复核通过）开启。
       // 同意状态（readerSettings.phraseConsent）：off=首次出预览；on=已同意直接判断；never=不再发送。
-      const PHRASE_CLOUD_AUTO_ENABLED = false
+      const PHRASE_CLOUD_AUTO_ENABLED = true
       const phraseConsent = readerSettings.value?.phraseConsent || 'off'
       if (PHRASE_CLOUD_AUTO_ENABLED && phraseConsent !== 'never' && cloudNeeded(entry.senses, localResolution)) {
         const payload = {

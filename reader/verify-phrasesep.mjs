@@ -227,7 +227,7 @@ console.log('\n[ReaderView 接线]')
     /const chapterPhraseSpans = computed/.test(rv) &&
     /const paraPhraseSpans = computed\(\(\) => chapterPhraseSpans\.value\)/.test(rv) &&
     !/phrases\.scanParagraph\(para\.text\)[\s\S]{0,200}paraPhraseSpans/.test(rv.replace(/const chapterPhraseSpans[\s\S]*?\n\}\)/, '')))
-  t('P0 不自动外发（PHRASE_CLOUD_AUTO_ENABLED=false）', /const PHRASE_CLOUD_AUTO_ENABLED = false/.test(rv))
+  t('P1 自动外发开（PHRASE_CLOUD_AUTO_ENABLED=true；LG 复核通过 2026-12-25）', /const PHRASE_CLOUD_AUTO_ENABLED = true/.test(rv))
 }
 
 // ═══ 7. 性能：400 词段落 ≤2ms ═══
