@@ -6,16 +6,16 @@
  * - 有 senses 且显示门过（本地 annotated/unique；cloud 校准前不算）→ `本句义`＋`词典义`；
  * - 有 senses 但门不过 → 顶部 `本句义暂未确定，以下为词典释义。`＋`词典义`。
  *
- * 闸 B（既有 870 senses／637 examples／pattern）未放行前：
- * - `drafted` 等未获结论的义项不显示（不列进「词典义」；全被隐藏时回落 `词组义`＋defs）；
- * - `wn` 需 WordNet 署名声明落位后才显示；
- * - 折叠区 `搭配与例句` 整体不渲染。
- * 所有旗标默认 false；放行时由 LG/许可结论逐项改旗标。
+ * 闸 B（既有 870 senses／637 examples／pattern）：2026-12-25 LG 复核通过后
+ * - `existingSensesApproved`／`wordnetAttributionReady` 已开（词典义列表／本句义可显示）；
+ * - 折叠区 `搭配与例句`（examples/pattern）仍关（`assetGateBPassed=false`），待例句署名补齐后再开；
+ * - `rareSenseVerified` 仍 false。
  */
 
 export const PHRASE_ASSET_GATE_B_PASSED = false
-export const PHRASE_EXISTING_SENSES_APPROVED = false
-export const PHRASE_WORDNET_ATTRIBUTION_READY = false
+// 2026-12-25 LG 复核通过：既有 senses 放行＋WordNet 署名声明已落（legalDocs §七）；闸 B 折叠区（examples/pattern）仍关。
+export const PHRASE_EXISTING_SENSES_APPROVED = true
+export const PHRASE_WORDNET_ATTRIBUTION_READY = true
 export const PHRASE_RARE_SENSE_VERIFIED = false
 
 /** 三支逐字文案（PD delta §1／§2／§3）。 */
@@ -32,7 +32,8 @@ export const DEFAULT_DISPLAY_FLAGS = Object.freeze({
   existingSensesApproved: PHRASE_EXISTING_SENSES_APPROVED,
   wordnetAttributionReady: PHRASE_WORDNET_ATTRIBUTION_READY,
   rareSenseVerified: PHRASE_RARE_SENSE_VERIFIED,
-  cloudCalibrated: false,
+  // 2026-12-25：P1 开闸后 cloud 判定直接显示「本句义」（来源标签为「模型判断」）。
+  cloudCalibrated: true,
 })
 
 function flagsOf(opts) {

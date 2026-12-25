@@ -59,12 +59,12 @@
         <div class="seg">
           <button
             type="button"
-            :class="['seg-btn', { on: phraseConsent === 'on' }]"
+            :class="['seg-btn', { on: phraseOn }]"
             @click="onTogglePhraseConsent"
-          >{{ phraseConsent === 'on' ? '开' : '关' }}</button>
+          >{{ phraseOn ? '开' : '关' }}</button>
         </div>
-        <p class="setting-desc">允许在本句义不确定时，把当前句子发送到本地 AI 服务判断。</p>
-        <template v-if="phraseConsent === 'on' || phraseConsent === 'never'">
+        <p class="setting-desc">本句义不确定时自动发给 AI 判断；关掉则只用本地词典义。</p>
+        <template v-if="phraseOn">
           <button v-if="clearStage === ''" type="button" class="clear-phrase-btn" @click="clearStage = 'confirm'">清除已保存的句义判断记录</button>
           <div v-else class="clear-phrase-confirm">
             <span>确定清除？</span>
@@ -78,18 +78,6 @@
       <div class="sheet-footer">
         <button class="reset-btn" @click="$emit('reset')">恢复默认</button>
         <small class="sheet-note">改完立即生效，存在本机并随账号同步。</small>
-      </div>
-    </div>
-
-    <div v-if="consentOpen" class="consent-overlay" role="dialog" aria-modal="true" aria-labelledby="phrase-consent-title" @click.stop.self="consentOpen = false">
-      <div class="consent-box">
-        <p id="phrase-consent-title" class="consent-title">发送本句帮助判断本句义？</p>
-        <p class="consent-text">本地暂时无法确定这个词组在这句话里的意思。发送后，会把当前句子和这个词组经 Cloudflare Worker 转发至平台自有推理节点（内容会离开这台设备）。不会发送你的生词本、笔记和邮箱。请勿提交含他人隐私信息的句子。</p>
-        <div class="consent-actions">
-          <button type="button" class="consent-btn" @click="consentOpen = false">只看词典义</button>
-          <button type="button" class="consent-btn primary" @click="agreePhraseConsent">发送并判断</button>
-        </div>
-        <button type="button" class="consent-link" @click="neverPhraseConsent">以后不再发送</button>
       </div>
     </div>
   </div>
@@ -111,26 +99,14 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'change', 'reset', 'clear-phrase-cache'])
 
-const consentOpen = ref(false)
 const clearStage = ref('')
 const cleared = ref(false)
 const phraseConsent = computed(() => (props.settings && props.settings.phraseConsent) || 'off')
+const phraseOn = computed(() => phraseConsent.value !== 'never')
 
 function onTogglePhraseConsent() {
   cleared.value = false
-  if (phraseConsent.value === 'on') {
-    emit('change', { key: 'phraseConsent', value: 'off' })
-    return
-  }
-  consentOpen.value = true
-}
-function agreePhraseConsent() {
-  consentOpen.value = false
-  emit('change', { key: 'phraseConsent', value: 'on' })
-}
-function neverPhraseConsent() {
-  consentOpen.value = false
-  emit('change', { key: 'phraseConsent', value: 'never' })
+  emit('change', { key: 'phraseConsent', value: phraseOn.value ? 'never' : 'on' })
 }
 function confirmClearPhrase() {
   emit('clear-phrase-cache')

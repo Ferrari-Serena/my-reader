@@ -125,14 +125,13 @@ item('目录', tocEntry && tocBody ? 'PRESENT' : 'MISSING',
 item('Aa', has(reader, /aa-btn/) && has(reader, /openSettings/) && settings.includes('defineProps') ? 'PRESENT' : 'MISSING',
   '顶栏「⋯」更多菜单 Aa → ReadingSettings 抽屉')
 
-t('P1 同意 UI 骨架（ReadingSettings）：句义判断开关＋同意预览文案＋清缓存',
-  settings.includes('句义判断') && settings.includes('发送本句帮助判断本句义？') &&
-  settings.includes('本地暂时无法确定这个词组在这句话里的意思。发送后，会把当前句子和这个词组经 Cloudflare Worker 转发至平台自有推理节点（内容会离开这台设备）。不会发送你的生词本、笔记和邮箱。请勿提交含他人隐私信息的句子。') &&
-  settings.includes('发送并判断') && settings.includes('只看词典义') && settings.includes('以后不再发送') &&
-  settings.includes('清除已保存的句义判断记录') && settings.includes('phraseConsentEnabled'))
-t('P1 首次预览（ReaderView）：只看词典义／以后不再发送／同意写 setting；UI flag 已开（LG 复核通过 2026-12-25）',
-  reader.includes('发送本句帮助判断本句义？') && reader.includes('declinePhraseCloud') &&
-  reader.includes('neverPhraseCloud') && reader.includes("setReaderSetting('phraseConsent'") &&
+t('P1 句义判断设置（ReadingSettings）：开关＋清缓存（无预览弹窗）',
+  settings.includes('句义判断') && settings.includes('phraseConsentEnabled') &&
+  settings.includes('清除已保存的句义判断记录') &&
+  !settings.includes('发送本句帮助判断本句义？'))
+t('P1 点词组直接判断（ReaderView）：无首次预览框；consent!==never 自动发送（LG 复核通过 2026-12-25）',
+  !reader.includes('发送本句帮助判断本句义？') && !reader.includes('phraseCloudPrompt') &&
+  reader.includes("phraseConsent !== 'never'") && reader.includes('void runPhraseCloud(payload)') &&
   reader.includes('PHRASE_CONSENT_UI_READY = true'))
 
 // B＋C：顶栏一行＋「更多」菜单；单章不显示整本播放（2026-12-12）

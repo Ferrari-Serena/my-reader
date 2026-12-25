@@ -83,9 +83,9 @@ t('senses 必填 id/rank/zh、rank 唯一、pattern/examples 类型正确', bad.
 
 // ═══ 2. 出厂旗标与 enabled 默认关 ═══
 console.log('\n[闸 A/B 出厂默认]')
-t('闸 B 放行旗标默认 false', PHRASE_ASSET_GATE_B_PASSED === false)
-t('既有 senses 放行旗标默认 false（drafted 169 隐藏）', PHRASE_EXISTING_SENSES_APPROVED === false)
-t('WordNet 署名声明旗标默认 false', PHRASE_WORDNET_ATTRIBUTION_READY === false)
+t('闸 B 放行旗标默认 false（折叠区 examples/pattern 仍关）', PHRASE_ASSET_GATE_B_PASSED === false)
+t('既有 senses 放行旗标 true（LG 复核通过 2026-12-25）', PHRASE_EXISTING_SENSES_APPROVED === true)
+t('WordNet 署名声明旗标 true（legalDocs §七 已落）', PHRASE_WORDNET_ATTRIBUTION_READY === true)
 t('熟词僻义验证旗标默认 false', PHRASE_RARE_SENSE_VERIFIED === false)
 t('398 条可分离 pattern 出厂 enabled=false', vp.every(([, e]) => separablePatternFor(e).enabled === false))
 t('buildMatchIndex 出厂 separableIndex 为空', buildMatchIndex(phrases).separableIndex.size === 0)
@@ -97,23 +97,25 @@ const SENSES = [
   { id: 'x#2', rank: 2, zh: '抬头看', src: 'drafted', pattern: 'look up', examples: [] },
 ]
 const OPEN = { wordnetAttributionReady: true, existingSensesApproved: true }
-const WN_ONLY = { wordnetAttributionReady: true }
-t('未放行：任何义项都不显示（shownSenses=[]）', shownSenses(SENSES).length === 0)
+const CLOSED = { wordnetAttributionReady: false, existingSensesApproved: false }
+const WN_ONLY = { wordnetAttributionReady: true, existingSensesApproved: false }
+t('未放行：任何义项都不显示（shownSenses=[]）', shownSenses(SENSES, CLOSED).length === 0)
 t('仅 wn 署名声明：只显示 wn，drafted 仍隐藏',
   shownSenses(SENSES, WN_ONLY).length === 1 && shownSenses(SENSES, WN_ONLY)[0].rank === 1)
 t('source 规则：wn 看署名旗标、drafted 看既有放行旗标',
-  senseSourceAllowed(SENSES[0], { wordnetAttributionReady: true }) === true &&
-  senseSourceAllowed(SENSES[0], { existingSensesApproved: true }) === false &&
-  senseSourceAllowed(SENSES[1], { existingSensesApproved: true }) === true &&
-  senseSourceAllowed(SENSES[1], { wordnetAttributionReady: true }) === false)
+  senseSourceAllowed(SENSES[0], { wordnetAttributionReady: true, existingSensesApproved: false }) === true &&
+  senseSourceAllowed(SENSES[0], { wordnetAttributionReady: false, existingSensesApproved: true }) === false &&
+  senseSourceAllowed(SENSES[1], { wordnetAttributionReady: false, existingSensesApproved: true }) === true &&
+  senseSourceAllowed(SENSES[1], { wordnetAttributionReady: true, existingSensesApproved: false }) === false)
 t('annotated 显示本句义', gateCurrentSense({ state: 'annotated', rank: 1, hits: [] }, SENSES, WN_ONLY)?.rank === 1)
 t('unique 显示本句义', gateCurrentSense({ state: 'unique', rank: 1, hits: [] }, SENSES, WN_ONLY)?.rank === 1)
 for (const state of ['fallback', 'multi', 'zero']) {
   t(`${state} 不显示本句义`, gateCurrentSense({ state, rank: 1, hits: [] }, SENSES, OPEN) === null)
 }
-t('cloud 无校准字段不显示本句义（校准前一律不算）',
-  gateCurrentSense({ state: 'cloud', rank: 1, cloudStatus: 'cloud' }, SENSES, OPEN) === null)
-t('cloud 仅显式校准后显示', gateCurrentSense({ state: 'cloud', rank: 1 }, SENSES, { ...OPEN, cloudCalibrated: true })?.rank === 1)
+t('cloud 校准关时不显示本句义',
+  gateCurrentSense({ state: 'cloud', rank: 1, cloudStatus: 'cloud' }, SENSES, { ...OPEN, cloudCalibrated: false }) === null)
+t('cloud 校准开启后显示本句义（P1 开闸 2026-12-25）',
+  gateCurrentSense({ state: 'cloud', rank: 1, cloudStatus: 'cloud' }, SENSES, OPEN)?.rank === 1)
 t('显示门也服从闸 B（drafted rank 门不过）',
   gateCurrentSense({ state: 'unique', rank: 2, hits: [] }, SENSES, WN_ONLY) === null)
 
@@ -127,7 +129,10 @@ t('回落句逐字', PHRASE_FALLBACK_LINE === '本句义暂未确定，以下为
     noSenses.currentSense === null && noSenses.fold.available === false)
 }
 {
-  const hidden = buildPopupModel({ phrase: 'look up', defs: ['查阅'], senses: SENSES, resolution: { state: 'unique', rank: 1, hits: [] } })
+  const hidden = buildPopupModel({
+    phrase: 'look up', defs: ['查阅'], senses: SENSES,
+    resolution: { state: 'unique', rank: 1, hits: [] },
+  }, CLOSED)
   t('有 senses 但闸 B 全挡 → 回落 词组义＋defs（不显示本句义/词典义列表）',
     hidden.mode === 'defs' && hidden.currentSense === null && hidden.fallbackLine === '' && hidden.senses.length === 0)
   const wnOpen = buildPopupModel({
@@ -150,7 +155,12 @@ t('回落句逐字', PHRASE_FALLBACK_LINE === '本句义暂未确定，以下为
     phrase: 'look up', defs: ['查阅'], senses: SENSES,
     resolution: { state: 'cloud', rank: 1, cloudStatus: 'cloud', cloudSource: 'model' },
   }, OPEN)
-  t('cloud 未校准→回落句（不显示本句义）', cloudM.currentSense === null && cloudM.fallbackLine === PHRASE_FALLBACK_LINE)
+  t('cloud（校准开）→ 显示本句义', cloudM.currentSense?.rank === 1)
+  const cloudOff = buildPopupModel({
+    phrase: 'look up', defs: ['查阅'], senses: SENSES,
+    resolution: { state: 'cloud', rank: 1, cloudStatus: 'cloud', cloudSource: 'model' },
+  }, { ...OPEN, cloudCalibrated: false })
+  t('cloud 未校准→回落句（不显示本句义）', cloudOff.currentSense === null && cloudOff.fallbackLine === PHRASE_FALLBACK_LINE)
 }
 
 // ═══ 5. 折叠区（闸 B） ═══

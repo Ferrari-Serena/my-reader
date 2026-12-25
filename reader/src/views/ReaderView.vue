@@ -296,19 +296,6 @@
       @speak="onSpeakAction"
       @online="onOnlineAction"
     />
-
-    <!-- 词组云端判断首次预览（P1 已开：L5/O-7＋律师 A1–A5 最小整改＋LG 复核通过 2026-12-25） -->
-    <div v-if="phraseCloudPrompt" class="pc-mask" role="dialog" aria-modal="true" aria-labelledby="pc-title">
-      <div class="pc-box">
-        <p id="pc-title" class="pc-title">发送本句帮助判断本句义？</p>
-        <p class="pc-text">本地暂时无法确定这个词组在这句话里的意思。发送后，会把当前句子和这个词组经 Cloudflare Worker 转发至平台自有推理节点（内容会离开这台设备）。不会发送你的生词本、笔记和邮箱。请勿提交含他人隐私信息的句子。</p>
-        <div class="pc-actions">
-          <button type="button" class="pc-btn" @click="declinePhraseCloud">只看词典义</button>
-          <button type="button" class="pc-btn primary" @click="confirmPhraseCloud">发送并判断</button>
-        </div>
-        <button type="button" class="pc-link" @click="neverPhraseCloud">以后不再发送</button>
-      </div>
-    </div>
   </div>
 </template>
 
@@ -1166,25 +1153,9 @@ const paraWordTags = computed(() => {
 // 当前弹窗词所在的词组（点击词组内词时，弹窗顶部显示词组信息行）
 const selectedPhrase = ref(null)
 let phraseCloudSeq = 0
-const phraseCloudPrompt = ref(null)
-// P1 同意 UI：2026-12-25 LG 复核通过后开启（设置页显示「句义判断」开关＋首次预览＋清缓存）。
+// P1 同意 UI：2026-12-25 LG 复核通过后开启（设置页显示「句义判断」开关＋清缓存）。
+// 交互：点词组直接在弹窗展示词典义并后台判断本句义（不再有首次预览弹窗）；设置里可关（never）。
 const PHRASE_CONSENT_UI_READY = true
-
-function confirmPhraseCloud() {
-  const payload = phraseCloudPrompt.value
-  phraseCloudPrompt.value = null
-  setReaderSetting('phraseConsent', 'on')
-  if (payload) void runPhraseCloud(payload)
-}
-
-function declinePhraseCloud() {
-  phraseCloudPrompt.value = null
-}
-
-function neverPhraseCloud() {
-  phraseCloudPrompt.value = null
-  setReaderSetting('phraseConsent', 'never')
-}
 
 function onClearPhraseCache() {
   clearCloudCache()
@@ -1377,7 +1348,6 @@ function onWordClick(event) {
  * paraId／tokenIdx 用于词组命中判定（浮条没有真实 DOM token 时传 -1）。
  */
 async function openWordLookup(word, paraId, tokenIdx) {
-  phraseCloudPrompt.value = null
   const span = (paraPhraseSpans.value[paraId] || [])
     .find(s => spanContainsToken(s, tokenIdx))
   if (span) {
@@ -1398,7 +1368,8 @@ async function openWordLookup(word, paraId, tokenIdx) {
         match: span.match,
       }
       // B4（RT 前置审）：P0 本地链路不自动外发；P1 于 2026-12-25（L5/O-7＋律师 A1–A5 最小整改＋LG 复核通过）开启。
-      // 同意状态（readerSettings.phraseConsent）：off=首次出预览；on=已同意直接判断；never=不再发送。
+      // 交互（2026-12-25 简化）：点词组就直接在弹窗显示词典义并后台判断本句义，不再弹首次预览框；
+      // 设置里「句义判断」关闭（phraseConsent='never'）时不再发送。
       const PHRASE_CLOUD_AUTO_ENABLED = true
       const phraseConsent = readerSettings.value?.phraseConsent || 'off'
       if (PHRASE_CLOUD_AUTO_ENABLED && phraseConsent !== 'never' && cloudNeeded(entry.senses, localResolution)) {
@@ -1410,8 +1381,7 @@ async function openWordLookup(word, paraId, tokenIdx) {
           sentence,
           senses: entry.senses,
         }
-        if (phraseConsent === 'on') void runPhraseCloud(payload)
-        else phraseCloudPrompt.value = payload
+        void runPhraseCloud(payload)
       }
     } else if (entry?.defs?.length) {
       selectedPhrase.value = { phrase: span.base, defs: entry.defs }

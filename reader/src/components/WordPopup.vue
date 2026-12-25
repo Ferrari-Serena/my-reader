@@ -24,7 +24,8 @@
               <p v-if="cloudSourceText" class="sense-source">{{ cloudSourceText }}</p>
               <p v-if="rareLabel" class="sense-rare">{{ rareLabel }}</p>
             </section>
-            <!-- 显示门不过：顶部一行回落句，不出现「本句义」标签，也不留任何等待态占位 -->
+            <!-- 显示门不过：正在判断本句义时显示轻提示，否则回落句 -->
+            <p v-else-if="cloudLoading" class="sense-unresolved sense-loading">正在确定本句义…</p>
             <p v-else class="sense-unresolved sense-fallback">{{ fallbackLine }}</p>
 
             <section class="sense-block">
@@ -41,6 +42,7 @@
                 </li>
               </ol>
             </section>
+            <p v-if="cloudUsed" class="sense-note">本句将用于模型释义</p>
 
             <!-- 搭配与例句：默认折叠；闸 B 放行且已有非空 pattern/examples 才渲染 -->
             <section v-if="fold.available" class="sense-block phrase-fold">
@@ -202,6 +204,8 @@ const hasSimpleDefs = computed(() =>
 const resolution = computed(() =>
   props.phraseInfo?.resolution || { state: 'zero', rank: null, hits: [] }
 )
+const cloudLoading = computed(() => resolution.value.cloudStatus === 'loading')
+const cloudUsed = computed(() => ['loading', 'cloud', 'uncertain'].includes(resolution.value.cloudStatus))
 
 const visibleSenses = computed(() => model.value.senses)
 const currentSense = computed(() => model.value.currentSense)
@@ -389,6 +393,12 @@ export default { inheritAttrs: false }
 .sense-source {
   margin: 4px 0 0;
   font-size: 12px;
+  color: var(--muted);
+}
+
+.sense-note {
+  margin: 6px 0 0;
+  font-size: 11px;
   color: var(--muted);
 }
 
