@@ -80,3 +80,17 @@ SOFTWARE.
   POS-prefixed sense strings; no example sentences or audio.
 - Irregular-verb table filtered to forms whose base exists in the shard set,
   emitted as `public/dict-zh/irregular.json`.
+
+## ECDICT extension (2026-12-25)
+
+- Source: ECDICT 1.0.28 (MIT) sqlite as shipped in npm package
+  `cdict_query@1.0.2` (`db/cdictfull.db`, 3,402,564 rows, 591,355,904 B,
+  sha256 `dc2035e43a69c0b943b1ab07913848e24b5c4b0a529934c630f4c2ffbeaceb4f`).
+- Added **23,553** words not present in the LexiBridge pack:
+  rows with `frq > 0 OR bnc > 0 OR tag` non-empty, word matching
+  `/^[a-z][a-z'-]*$/` (length ≥ 2), non-empty `translation`.
+- The original 34,730 records are kept byte-for-byte; new records are
+  `{p, t}` where `p` is `phonetic` (Cyrillic `ә` → IPA `ə`) and `t` is
+  `translation` split by line (commas → `；`). Total: **58,283** words.
+- Rebuilt `manifest.json` (shards/totals + `source.extend`); rebuild with
+  `node tools/build-zh-dict-extend.mjs --db <cdictfull.db>`.

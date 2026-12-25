@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "generatedBy": "tools/build-zh-dict.mjs",
-  "builtAt": "2026-10-29T12:27:29+08:00",
+  "generatedBy": "tools/build-zh-dict-extend.mjs (base: tools/build-zh-dict.mjs)",
+  "builtAt": "2026-12-25T18:50:00+08:00",
   "record": {
     "p": "phonetic (IPA, may be empty)",
     "t": "definitions, POS-prefixed strings"
@@ -18,6 +18,17 @@
       "repo": "https://github.com/skywind3000/ECDICT",
       "commit": "bc015ed2e24a7abef49fc6dbbb7fe32c1dadaf8b",
       "license": "MIT"
+    },
+    "extend": {
+      "package": "cdict_query@1.0.2 (npm)",
+      "path": "db/cdictfull.db",
+      "bytes": 591355904,
+      "sha256": "dc2035e43a69c0b943b1ab07913848e24b5c4b0a529934c630f4c2ffbeaceb4f",
+      "ecdict": "1.0.28 (MIT)",
+      "rows": 3402564,
+      "filter": "frq > 0 OR bnc > 0 OR tag non-empty; word /^[a-z][a-z'\\-]*$/; translation non-empty",
+      "added": 23553,
+      "wordsAfter": 58283
     }
   },
   "irregular": {
@@ -30,191 +41,191 @@
     {
       "letter": "a",
       "file": "a.json",
-      "words": 2195,
-      "bytes": 159831,
-      "sha1": "f60d4656c6eb096e3cbbbd8b36cb2ba64975eb0b"
+      "words": 3510,
+      "bytes": 262136,
+      "sha1": "89e6416cef3d3bc4532615fa8610e30c0c13057f"
     },
     {
       "letter": "b",
       "file": "b.json",
-      "words": 2017,
-      "bytes": 141629,
-      "sha1": "28615a1c28e814854e386211990e41906a7a9a50"
+      "words": 3571,
+      "bytes": 257939,
+      "sha1": "1d6f9ecb45fb4a15f0d0cc46219a6bb8ed26812e"
     },
     {
       "letter": "c",
       "file": "c.json",
-      "words": 3235,
-      "bytes": 244256,
-      "sha1": "c36b7d3c2846316ea137fb33435a24ff81298f9a"
+      "words": 5403,
+      "bytes": 415966,
+      "sha1": "b4c25158a768e83fbdd44645cc1a16fc54de7619"
     },
     {
       "letter": "d",
       "file": "d.json",
-      "words": 2018,
-      "bytes": 146581,
-      "sha1": "4f65b0354efab12ee75a655672af82746b849525"
+      "words": 3397,
+      "bytes": 256536,
+      "sha1": "901239597379bab2de62f6ea5c95997685d4bf9f"
     },
     {
       "letter": "e",
       "file": "e.json",
-      "words": 1445,
-      "bytes": 107976,
-      "sha1": "0c899894f138af9248ef8f1addae0f54f46ad329"
+      "words": 2348,
+      "bytes": 182021,
+      "sha1": "51519d2e2663d5fae251d74a23ccf8dd1d965621"
     },
     {
       "letter": "f",
       "file": "f.json",
-      "words": 1418,
-      "bytes": 113152,
-      "sha1": "e38672d50e6071d71bd7c3532b0a880b499f9674"
+      "words": 2355,
+      "bytes": 185889,
+      "sha1": "f470c9f8f6706c141678163e1261b3117a9d243f"
     },
     {
       "letter": "g",
       "file": "g.json",
-      "words": 1189,
-      "bytes": 88728,
-      "sha1": "b019fcefbacaee2af778045ab662e3da5b1a6113"
+      "words": 2011,
+      "bytes": 152633,
+      "sha1": "0a8778111c5a65ff4402e956004a9b0f12c30bb9"
     },
     {
       "letter": "h",
       "file": "h.json",
-      "words": 1442,
-      "bytes": 107579,
-      "sha1": "e8843b77845217562470ecbba7458ffd499936e8"
+      "words": 2395,
+      "bytes": 179653,
+      "sha1": "13e3eb0923b2188a9079362821719b970bd896c1"
     },
     {
       "letter": "i",
       "file": "i.json",
-      "words": 1515,
-      "bytes": 120758,
-      "sha1": "2df65c3cc4cf8b038a6a4ead0768bee766899159"
+      "words": 2351,
+      "bytes": 190351,
+      "sha1": "9f6939d669a36547ff5a6296819bca99b4a783aa"
     },
     {
       "letter": "j",
       "file": "j.json",
-      "words": 391,
-      "bytes": 29338,
-      "sha1": "4cf25fa83a946a3a8653b7fb485269bb4dfc8004"
+      "words": 637,
+      "bytes": 47864,
+      "sha1": "a616005920bd9767b3a56d26d51aa410936b8b76"
     },
     {
       "letter": "k",
       "file": "k.json",
-      "words": 349,
-      "bytes": 24019,
-      "sha1": "f2cc8bad06b8749f491e3a359de14a9876acdf02"
+      "words": 700,
+      "bytes": 49318,
+      "sha1": "cfaeb2596e998e400de7f977858a4b127b41e08d"
     },
     {
       "letter": "l",
       "file": "l.json",
-      "words": 1205,
-      "bytes": 90318,
-      "sha1": "827f5f0eabba44a3c97d0bfe5cc084368e7b4548"
+      "words": 2009,
+      "bytes": 150901,
+      "sha1": "6b58af91aa40708b4dbfef8f87026bd052b166b3"
     },
     {
       "letter": "m",
       "file": "m.json",
-      "words": 2083,
-      "bytes": 155637,
-      "sha1": "1e7a67370d99708d52a19be85f33df0082f5ca08"
+      "words": 3565,
+      "bytes": 269629,
+      "sha1": "f15a1cd781d8f978c968527657870a4aff8acd81"
     },
     {
       "letter": "n",
       "file": "n.json",
-      "words": 792,
-      "bytes": 58759,
-      "sha1": "f9a6cdd74693043bcdbe0f4d17d962344ec83b3e"
+      "words": 1325,
+      "bytes": 99735,
+      "sha1": "2f69ddacf38f0d47e0482b2a372c4f0db19b667b"
     },
     {
       "letter": "o",
       "file": "o.json",
-      "words": 850,
-      "bytes": 68374,
-      "sha1": "8a3f1eb5e39c736bea22c6b81068a8d05f38188b"
+      "words": 1380,
+      "bytes": 111727,
+      "sha1": "60967d02ff7aa42c4dffb7881e4c8580c0e80fa0"
     },
     {
       "letter": "p",
       "file": "p.json",
-      "words": 2606,
-      "bytes": 220951,
-      "sha1": "c9b3850a7f42973540a70901c1b61c004ac3e1a5"
+      "words": 4386,
+      "bytes": 366131,
+      "sha1": "ce7a1c4531904cb89b1558f67003eb3eb05ae01c"
     },
     {
       "letter": "q",
       "file": "q.json",
-      "words": 145,
-      "bytes": 11630,
-      "sha1": "90c7298226c66f2355eea04ae80fe28f0a74fadd"
+      "words": 253,
+      "bytes": 19593,
+      "sha1": "1c28df68d174c4cfa9a245af5657fb0866b66699"
     },
     {
       "letter": "r",
       "file": "r.json",
-      "words": 1843,
-      "bytes": 149197,
-      "sha1": "71f77b0b8f7989d8e5a20195482b3a679997337e"
+      "words": 3049,
+      "bytes": 247624,
+      "sha1": "03eccb96a2926def99cbc7378f727df918ea3d05"
     },
     {
       "letter": "s",
       "file": "s.json",
-      "words": 3640,
-      "bytes": 303932,
-      "sha1": "c7ef2fac86be3f5150c846e4fa5dec91b537ed6b"
+      "words": 6201,
+      "bytes": 505692,
+      "sha1": "591990a3ba17f989d4b3af6541224771712e1b2e"
     },
     {
       "letter": "t",
       "file": "t.json",
-      "words": 1631,
-      "bytes": 130538,
-      "sha1": "f05a92eeb80b273dccf0f8cea81f48a64febaad6"
+      "words": 2833,
+      "bytes": 223844,
+      "sha1": "f911bfe91d9cf6fa75415ebdfb9000e4d705d791"
     },
     {
       "letter": "u",
       "file": "u.json",
-      "words": 995,
-      "bytes": 84601,
-      "sha1": "145c92eaff0cfcd3eb1c59d59ae2a931558545bd"
+      "words": 1764,
+      "bytes": 151881,
+      "sha1": "a4564616f49aaf17523094a424cbadd222f72bea"
     },
     {
       "letter": "v",
       "file": "v.json",
-      "words": 549,
-      "bytes": 42741,
-      "sha1": "2e608860b6c485a3c0bc00d31fa17c7e6dd9c53f"
+      "words": 891,
+      "bytes": 70190,
+      "sha1": "d8fc95e200185833042f03f11043107c4d49efb6"
     },
     {
       "letter": "w",
       "file": "w.json",
-      "words": 958,
-      "bytes": 75100,
-      "sha1": "b22087c4128277232f299683c7da13607407af59"
+      "words": 1565,
+      "bytes": 121634,
+      "sha1": "abce847685e54154fb4bbc3895e79906590499be"
     },
     {
       "letter": "x",
       "file": "x.json",
-      "words": 20,
-      "bytes": 1258,
-      "sha1": "03fa0b18b19ae3caadc08bb64833cc39f13f63b6"
+      "words": 40,
+      "bytes": 2586,
+      "sha1": "e2d9761b143897931dc3dbb040e0bbd3f1057bec"
     },
     {
       "letter": "y",
       "file": "y.json",
-      "words": 129,
-      "bytes": 9346,
-      "sha1": "b1b9af46ea8cec0182e7078afe5b419e2651341c"
+      "words": 196,
+      "bytes": 13952,
+      "sha1": "3d12199854b7247d61533bcea275ceb8be8d7ee9"
     },
     {
       "letter": "z",
       "file": "z.json",
-      "words": 70,
-      "bytes": 5282,
-      "sha1": "4cfa495d4b55d324d47466ea61f8d3f0539f14a0"
+      "words": 148,
+      "bytes": 11200,
+      "sha1": "2b32e37613bdcfaf12878ad5619242eaa8553739"
     }
   ],
   "totals": {
-    "words": 34730,
+    "words": 58283,
     "shards": 26,
-    "shardBytes": 2691511,
+    "shardBytes": 4546625,
     "irregularBytes": 30038,
-    "bytes": 2721549
+    "bytes": 4576663
   }
 }
