@@ -199,6 +199,7 @@
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useVocabulary } from '../composables/useVocabulary'
 import { useTTS } from '../composables/useTTS.js'
+import { dueBucketOf } from '../utils/studyStats.js'
 
 const tts = useTTS()
 const vocab = useVocabulary()
@@ -265,17 +266,12 @@ const filtering = computed(() => filter.value !== 'all' || extraFilterCount.valu
 const filtered = computed(() => {
   let list = Object.values(vocab.words.value)
   const now = Date.now()
-  const horizon = now + 7 * 864e5
   if (filter.value === 'due') {
     // 已到期：due <= now
-    list = list.filter(e => e.srs && e.srs.due && Date.parse(e.srs.due) <= now)
+    list = list.filter(e => dueBucketOf(e, now) === 'due')
   } else if (filter.value === 'due7') {
     // 7 天内：now < due <= now+7d（与「已到期」互斥）
-    list = list.filter(e => {
-      if (!e.srs || !e.srs.due) return false
-      const t = Date.parse(e.srs.due)
-      return t > now && t <= horizon
-    })
+    list = list.filter(e => dueBucketOf(e, now) === 'due7')
   } else if (filter.value === 'learning') {
     list = list.filter(e => e.srs && e.srs.state === 1)
   } else if (filter.value === 'review') {
