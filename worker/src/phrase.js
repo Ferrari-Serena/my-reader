@@ -54,8 +54,14 @@ export const MAX_SENTENCE = 1200
 export const MAX_SENSES = 12
 export const MAX_SENSE_ID = 200
 export const MAX_SENSE_ZH = 160
-export const LLM_TIMEOUT_MS = 10_000
+export const LLM_TIMEOUT_MS = 6_800
 export const CLIENT_VERSION = 2
+
+/** Hub 模型调用超时：env 覆盖仅在合法区间内取整使用，否则回退默认值。 */
+export function phraseHubTimeoutMs(env) {
+  const n = Number(env && env.PHRASE_HUB_TIMEOUT_MS)
+  return Number.isFinite(n) && n >= 6500 && n <= 7000 ? Math.round(n) : LLM_TIMEOUT_MS
+}
 
 /**
  * 公开书白名单。权威源是 reader/public/books/book-index.json；
