@@ -1361,6 +1361,7 @@ async function openWordLookup(word, paraId, tokenIdx) {
         phrase: span.base,
         defs: span.defs,
         literal: entry.literal || '',
+        forms: entry.forms || [],
         senses: entry.senses,
         resolution: localResolution,
         parts: span.parts,

@@ -75,6 +75,107 @@ export function gateCurrentSense(resolution, senses, opts = {}) {
   return senseSourceAllowed(sense, o) ? sense : null
 }
 
+function escapeRegExp(s) {
+  return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+/** 词组 + 词形（forms）去重，长词形优先匹配。 */
+function phraseFormsOf(phrase, forms) {
+  const raw = [phrase, ...(Array.isArray(forms) ? forms : [])]
+    .filter(s => typeof s === 'string' && s.trim())
+    .map(s => s.trim())
+  const seen = new Set()
+  const out = []
+  for (const s of raw) {
+    const key = s.toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push(s)
+  }
+  return out.sort((a, b) => b.length - a.length)
+}
+
+function contiguousPattern(src) {
+  return escapeRegExp(src).replace(/\s+/g, '\\s+')
+}
+
+/**
+ * 可分离词组（verb + particle）兜底：主形/词形给了动词的各形态，允许中间隔 1–3 个词
+ * （如 see him off／took him out／Hand it over），动词与小品词分别命中。
+ */
+function separablePattern(phrase, forms) {
+  const base = String(phrase || '').trim().split(/\s+/).filter(Boolean)
+  if (base.length !== 2) return null
+  const particle = base[1].toLowerCase()
+  const verbs = new Set([base[0].toLowerCase()])
+  for (const f of forms) {
+    const toks = String(f || '').trim().split(/\s+/).filter(Boolean)
+    if (toks.length === 2 && toks[1].toLowerCase() === particle) verbs.add(toks[0].toLowerCase())
+  }
+  const verbAlt = [...verbs].map(escapeRegExp).join('|')
+  return new RegExp(
+    '\\b(' + verbAlt + ')\\b((?:\\s+[A-Za-z\u2019\'-]+){1,3}\\s+)(' + escapeRegExp(particle) + ')\\b',
+    'gi'
+  )
+}
+
+/**
+ * 例句内词组高亮（全局设计，不针对某一条）：按短语主形＋词形做大小写不敏感匹配，
+ * 两词可分离词组再补「动词…小品词」分离形；返回非重叠片段 [{ text, hit }]。
+ */
+export function highlightPhrase(text, phrase, forms) {
+  const src = typeof text === 'string' ? text : ''
+  if (!src || typeof phrase !== 'string' || !phrase.trim()) return [{ text: src, hit: false }]
+  const list = phraseFormsOf(phrase, forms)
+  const contig = []
+  for (const form of list) {
+    const re = new RegExp('\\b' + contiguousPattern(form) + '\\b', 'gi')
+    let m
+    while ((m = re.exec(src)) !== null) {
+      contig.push({ start: m.index, end: m.index + m[0].length })
+      if (m.index === re.lastIndex) re.lastIndex++
+    }
+  }
+  // 可分离形只在「不与连续匹配重叠」的位置补；与连续命中重叠的分离形整组丢弃（防把后面的同形词误标）。
+  const extra = []
+  const sep = separablePattern(phrase, forms)
+  if (sep) {
+    let m
+    while ((m = sep.exec(src)) !== null) {
+      const start = m.index
+      const verbEnd = start + m[1].length
+      const gapEnd = verbEnd + m[2].length
+      const particleEnd = gapEnd + m[3].length
+      const v = { start, end: verbEnd }
+      const p = { start: gapEnd, end: particleEnd }
+      const hitsContig = contig.some(c => c.start < v.end && v.start < c.end) ||
+        contig.some(c => c.start < p.end && p.start < c.end)
+      if (!hitsContig) extra.push(v, p)
+      if (m.index === sep.lastIndex) sep.lastIndex++
+    }
+  }
+  const hits = [...contig, ...extra]
+  // 按起点排序并去掉重叠：先到先得，长匹配优先（同起点取更长）
+  hits.sort((a, b) => a.start - b.start || (b.end - b.start) - (a.end - a.start))
+  const spans = []
+  let cursor = 0
+  for (const h of hits) {
+    if (h.start < cursor || h.end <= h.start) continue
+    spans.push(h)
+    cursor = h.end
+  }
+  if (!spans.length) return [{ text: src, hit: false }]
+  const segments = []
+  let pos = 0
+  for (const sp of spans) {
+    if (sp.start > pos) segments.push({ text: src.slice(pos, sp.start), hit: false })
+    segments.push({ text: src.slice(sp.start, sp.end), hit: true })
+    pos = sp.end
+  }
+  if (pos < src.length) segments.push({ text: src.slice(pos), hit: false })
+  return segments
+}
+
 /**
  * 搭配与例句折叠区：仅当闸 B 放行、且当前义项/词条已有非空 pattern 或 examples 时可渲染。
  * 缺任一 → available:false（整块不渲染，无空占位）。
@@ -91,7 +192,13 @@ export function foldModel(currentSense, senses, opts = {}) {
     if (!pattern && typeof s.pattern === 'string' && s.pattern.trim()) pattern = s.pattern.trim()
     for (const ex of (Array.isArray(s.examples) ? s.examples : [])) {
       const text = ex && typeof ex.text === 'string' ? ex.text.trim() : ''
-      if (text) examples.push({ text, attribution: gutenbergAttribution(ex && ex.src) })
+      if (text) {
+        examples.push({
+          text,
+          attribution: gutenbergAttribution(ex && ex.src),
+          segments: highlightPhrase(text, o.phrase, o.forms),
+        })
+      }
     }
   }
   if (!pattern && !examples.length) return empty
@@ -114,10 +221,15 @@ export function rareSenseLabel(sense, opts = {}) {
 /**
  * 弹窗模型（WordPopup 唯一数据源）。
  * @returns {{mode:'senses'|'defs'|'none', senses:object[], currentSense:object|null,
- *   fallbackLine:string, fold:{available:boolean,pattern:string,examples:{text:string,attribution:string}[]}, rareLabel:string}}
+ *   fallbackLine:string, fold:{available:boolean,pattern:string,examples:{text:string,attribution:string,segments:{text:string,hit:boolean}[]}[]}, rareLabel:string}}
  */
 export function buildPopupModel(phraseInfo, opts = {}) {
-  const o = flagsOf(opts)
+  const rawOpts = opts || {}
+  const o = flagsOf({
+    ...rawOpts,
+    phrase: rawOpts.phrase ?? (typeof phraseInfo?.phrase === 'string' ? phraseInfo.phrase : ''),
+    forms: rawOpts.forms ?? (Array.isArray(phraseInfo?.forms) ? phraseInfo.forms : []),
+  })
   const allSenses = Array.isArray(phraseInfo?.senses) ? phraseInfo.senses : []
   const defs = Array.isArray(phraseInfo?.defs) ? phraseInfo.defs : []
   const senseMode = (senses) => {

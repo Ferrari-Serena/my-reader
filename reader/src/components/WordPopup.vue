@@ -64,7 +64,10 @@
                   <p class="fold-sub">{{ foldExamplesLabel }}</p>
                   <ul class="fold-examples">
                     <li v-for="(ex, i) in fold.examples" :key="i" class="sense-literal">
-                      {{ ex.text }}
+                      <template v-for="(seg, j) in ex.segments" :key="j">
+                        <span v-if="seg.hit" class="ex-phrase">{{ seg.text }}</span>
+                        <span v-else>{{ seg.text }}</span>
+                      </template>
                       <span v-if="ex.attribution" class="fold-attr">{{ ex.attribution }}</span>
                     </li>
                   </ul>
@@ -496,6 +499,14 @@ export default { inheritAttrs: false }
   margin-top: 2px;
   font-size: 12px;
   color: var(--muted);
+}
+
+/* 例句内词组高亮：与正文词组高亮同一套底色／下划线（全局设计，不针对某条） */
+.ex-phrase {
+  background: var(--phrase-bg, rgba(52, 199, 89, 0.10));
+  border-bottom: 2px solid var(--success-color);
+  border-radius: 2px;
+  padding: 0 2px;
 }
 
 .spinner-sm {

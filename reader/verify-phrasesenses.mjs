@@ -12,6 +12,7 @@ import {
   gateCurrentSense,
   shownSenses,
   foldModel,
+  highlightPhrase,
   rareSenseLabel,
   senseSourceAllowed,
   PHRASE_ASSET_GATE_B_PASSED,
@@ -195,6 +196,39 @@ t('逐字：标题/标签/展开收起',
     t('无 src 例句 attribution 为空串（不伪造署名）',
       foldModel(noSrc[0], noSrc, { assetGateBPassed: true }).examples[0].attribution === '')
   }
+  {
+    const p1 = highlightPhrase('He put on his fur coat and hat.', 'put on', ['puts on', 'putting on'])
+    t('例句内词组高亮：主形命中（put on）＋片段拼回原文',
+      p1.filter(s => s.hit).map(s => s.text).join('|') === 'put on' &&
+      p1.map(s => s.text).join('') === 'He put on his fur coat and hat.')
+    const p2 = highlightPhrase('They’re putting on a summer play.', 'put on', ['puts on', 'putting on'])
+    t('例句内词组高亮：词形命中（putting on）',
+      p2.filter(s => s.hit).map(s => s.text).join('|') === 'putting on')
+    const sep = highlightPhrase('“Hand it over here,” said the Dodo.', 'hand over', ['handed over', 'handing over', 'hands over'])
+    t('可分离词组高亮：动词与小品词分别命中',
+      sep.filter(s => s.hit).map(s => s.text).join('|') === 'Hand|over')
+    const noStray = highlightPhrase('windows looking on the court on the first floor', 'look on', ['looked on', 'looking on', 'looks on'])
+    t('分离兜底不与连续命中重叠（无错标）',
+      noStray.filter(s => s.hit).map(s => s.text).join('|') === 'looking on')
+    let exAll = 0, exMiss = 0, exBadJoin = 0
+    for (const [base, e] of entries) {
+      if (!Array.isArray(e.senses) || !e.senses.length) continue
+      for (const s of e.senses) for (const ex of (s.examples || [])) {
+        exAll++
+        const segs = highlightPhrase(ex.text, base, e.forms || [])
+        if (!segs.some(x => x.hit)) exMiss++
+        if (segs.map(x => x.text).join('') !== ex.text) exBadJoin++
+      }
+    }
+    t('全量 614 条例句词组高亮覆盖（0 漏、片段拼回原文）',
+      exAll === 614 && exMiss === 0 && exBadJoin === 0, `共 ${exAll}；漏 ${exMiss}；坏 ${exBadJoin}`)
+    const pm = buildPopupModel({
+      phrase: 'look up', forms: ['looked up', 'looking up'], defs: ['查阅'],
+      senses: [{ rank: 1, zh: '查阅', src: 'wn', pattern: '', examples: [{ text: 'Look it up.' }] }],
+    }, { wordnetAttributionReady: true, assetGateBPassed: true })
+    t('buildPopupModel 把 phrase/forms 传入折叠区高亮（look it up → Look|up）',
+      pm.fold.examples[0].segments.filter(s => s.hit).map(s => s.text).join('|') === 'Look|up')
+  }
   const empty = [{ rank: 1, zh: '空', src: 'wn', pattern: '', examples: [] }]
   t('闸 B 放行但无 pattern/examples：整块不渲染', foldModel(empty[0], empty, { assetGateBPassed: true }).available === false)
   const noSense = [{ rank: 1, zh: '无', src: 'wn', pattern: '', examples: [{ text: 'Ex one.' }] }]
@@ -235,8 +269,10 @@ console.log('\n[UI 源码]')
     popup.includes('buildPopupModel(props.phraseInfo)') && !/\['unique', 'annotated', 'cloud'\]/.test(popup))
   t('WordPopup 使用回落句／折叠区／僻义标签绑定',
     popup.includes('{{ fallbackLine }}') && popup.includes('v-if="fold.available"') && popup.includes('{{ rareLabel }}'))
-  t('WordPopup 折叠区例句渲染 text＋attribution（署名）',
-    popup.includes('{{ ex.text }}') && popup.includes('{{ ex.attribution }}') && popup.includes('class="fold-attr"'))
+  t('WordPopup 折叠区例句渲染署名＋词组高亮 segments',
+    popup.includes('{{ ex.attribution }}') && popup.includes('class="fold-attr"') &&
+    popup.includes('seg.hit') && popup.includes('ex-phrase') && popup.includes('{{ seg.text }}') &&
+    popup.includes('--phrase-bg'))
   t('ReaderView 不透传 parts 入云端载荷（parts 仅本地）',
     !/resolveCloudSense\(\{[^}]*parts/.test(rv) && !/payload[^\n]*parts/.test(rv))
 }
