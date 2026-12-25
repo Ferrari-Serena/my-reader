@@ -321,7 +321,7 @@ export async function callPhraseLlm(env, payload, opts = {}) {
 
   let res
   const ctrl = new AbortController()
-  const timer = setTimeout(() => ctrl.abort(), LLM_TIMEOUT_MS)
+  const timer = setTimeout(() => ctrl.abort(), phraseHubTimeoutMs(env))
   try {
     res = await fetchImpl(cfg.base, {
       method: 'POST',

@@ -34,7 +34,8 @@ async function init() {
   state.error = ''
   initPromise = (async () => {
     try {
-      const res = await fetch(`${import.meta.env.BASE_URL}data/phrases.json`)
+      const base = (import.meta.env && import.meta.env.BASE_URL) || '/'
+      const res = await fetch(`${base}data/phrases.json`)
       if (!res.ok) throw new Error(`phrases.json ${res.status}`)
       const data = await res.json()
       const built = buildMatchIndex(data)

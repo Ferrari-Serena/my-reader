@@ -24,6 +24,8 @@ import {
   SYSTEM_PROMPT,
   USER_PROMPT_TEMPLATE,
   phraseLlmConfig,
+  LLM_TIMEOUT_MS,
+  phraseHubTimeoutMs,
   phraseConfigPayload,
   parseModelDecision,
   rankFromModelText,
@@ -169,6 +171,19 @@ console.log('\n[phraseLlmConfig — 三要素齐备才算可用]')
   t('缺 key 不可用', phraseLlmConfig({ PHRASE_LLM_BASE_URL: 'https://x', PHRASE_LLM_MODEL: 'm' }).ready === false)
   t('缺 model 不可用', phraseLlmConfig({ PHRASE_LLM_BASE_URL: 'https://x', PHRASE_LLM_API_KEY: 'k' }).ready === false)
   t('base 末尾斜杠被裁掉', phraseLlmConfig({ PHRASE_LLM_BASE_URL: 'https://x/', PHRASE_LLM_API_KEY: 'k', PHRASE_LLM_MODEL: 'm' }).base === 'https://x')
+}
+
+console.log('\n[phraseHubTimeoutMs — env 6500–7000ms，否则回退 6800]')
+{
+  t('默认超时常量 6800ms', LLM_TIMEOUT_MS === 6_800)
+  t('env 缺省回退 6800', phraseHubTimeoutMs({}) === 6800 && phraseHubTimeoutMs(null) === 6800)
+  t('env 下界 6500 接受', phraseHubTimeoutMs({ PHRASE_HUB_TIMEOUT_MS: '6500' }) === 6500)
+  t('env 上界 7000 接受', phraseHubTimeoutMs({ PHRASE_HUB_TIMEOUT_MS: '7000' }) === 7000)
+  t('env 越界 6499/7001 回退 6800',
+    phraseHubTimeoutMs({ PHRASE_HUB_TIMEOUT_MS: '6499' }) === 6800 &&
+    phraseHubTimeoutMs({ PHRASE_HUB_TIMEOUT_MS: '7001' }) === 6800)
+  t('env 非法字符串回退 6800', phraseHubTimeoutMs({ PHRASE_HUB_TIMEOUT_MS: 'abc' }) === 6800)
+  t('env 区间内小数取整', phraseHubTimeoutMs({ PHRASE_HUB_TIMEOUT_MS: '6800.4' }) === 6800)
 }
 
 console.log('\n[phraseConfigPayload / handlePhraseConfig — 前端缓存代际]')
@@ -459,6 +474,16 @@ console.log('\n[handlePhraseResolve — 路由闸]')
       dbAbstain.bumps.filter(n => n === 'abstain').length === 1
       && dbAbstain.bumps.filter(n => n === 'model_calls').length === 1
       && !dbAbstain.bumps.includes('cache_hits'))
+
+    const dbUpstream = fakeDb()
+    globalThis.fetch = async () => {
+      modelCalls++
+      return { ok: false, status: 500, json: async () => ({}) }
+    }
+    const upstreamRes = await handlePhraseResolve(req(ROUTE_PATH, 'POST', MODERN_BODY), { ...authEnv, DB: dbUpstream })
+    const upstreamBody = await upstreamRes.json()
+    t('模型上游失败 → 503 upstream failed（不再是 502）',
+      upstreamRes.status === 503 && upstreamBody.status === 'unavailable' && upstreamBody.error === 'upstream failed')
   } finally {
     globalThis.fetch = origFetch
   }
