@@ -36,6 +36,9 @@ export const LINE_HEIGHTS = LINE_HEIGHT_OPTIONS.map(o => o.value)
 export const PAGE_WIDTHS = PAGE_WIDTH_OPTIONS.map(o => o.value)
 export const FONT_FAMILIES = FONT_FAMILY_OPTIONS.map(o => o.value)
 
+/** P1 词组句义判断同意状态：off=默认关（未同意）／on=已同意／never=以后不再发送（持久关） */
+export const PHRASE_CONSENTS = ['off', 'on', 'never']
+
 /** 字体档 -> font-family 值；sans 显式指回全局无衬线栈（与「未设置」同款） */
 export const FONT_FAMILY_CSS = {
   sans: 'var(--font-sans)',
@@ -47,6 +50,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   lineHeight: null,
   pageWidth: null,
   fontFamily: null,
+  phraseConsent: 'off',
 })
 
 /** 键 -> 值域（withSetting 用） */
@@ -55,6 +59,7 @@ const DOMAIN = {
   lineHeight: LINE_HEIGHTS,
   pageWidth: PAGE_WIDTHS,
   fontFamily: FONT_FAMILIES,
+  phraseConsent: PHRASE_CONSENTS,
 }
 
 const oneOf = (list, v) => (list.indexOf(v) >= 0 ? v : null)
@@ -67,12 +72,13 @@ export function normalizeSettings(raw) {
     lineHeight: oneOf(LINE_HEIGHTS, o.lineHeight),
     pageWidth: oneOf(PAGE_WIDTHS, o.pageWidth),
     fontFamily: oneOf(FONT_FAMILIES, o.fontFamily),
+    phraseConsent: oneOf(PHRASE_CONSENTS, o.phraseConsent) || 'off',
   }
 }
 
 export function isDefaultSettings(s) {
   const n = normalizeSettings(s)
-  return n.fontSize === null && n.lineHeight === null && n.pageWidth === null && n.fontFamily === null
+  return n.fontSize === null && n.lineHeight === null && n.pageWidth === null && n.fontFamily === null && n.phraseConsent === 'off'
 }
 
 /** 改一项 -> 新对象（不改入参）；未知键原样返回，值不合法则该项归位 null（＝回到默认） */
@@ -80,6 +86,7 @@ export function withSetting(settings, key, value) {
   const next = normalizeSettings(settings)
   if (!Object.prototype.hasOwnProperty.call(DOMAIN, key)) return next
   next[key] = oneOf(DOMAIN[key], value)
+  if (key === 'phraseConsent' && next[key] == null) next[key] = 'off'
   return next
 }
 

@@ -63,12 +63,13 @@ const expected = [
   'verify-core.mjs', 'verify-senses.mjs', 'verify-vueimports.mjs', 'verify-sync.mjs',
   'verify-review.mjs', 'verify-booksync.mjs', 'verify-import.mjs', 'verify-ocrclient.mjs', 'verify-books.mjs',
   'verify-importui.mjs', 'smoke-test.mjs', 'verify-authui.mjs', 'verify-accountui.mjs',
-  'verify-exportui.mjs', 'verify-reviewui.mjs', 'verify-quizui.mjs', 'verify-legalview.mjs',
+  'verify-exportui.mjs', 'verify-reviewui.mjs', 'verify-flashcards.mjs', 'verify-quizui.mjs', 'verify-legalview.mjs',
   'verify-audio.mjs', 'verify-genui.mjs', 'verify-generate.mjs', 'verify-hotswitch.mjs',
   'verify-feedbackui.mjs', 'verify-sw.mjs', 'verify-offline.mjs', 'verify-phrasecloud.mjs',
+  'verify-phraseinit.mjs',
   'verify-phrasesep.mjs', 'verify-phrasesenses.mjs', 'verify-stats.mjs', 'verify-zhdict.mjs',
 ]
-t('npm test 是 29 个 node 脚本的顺序链', chainFiles.length === expected.length && expected.every(f => chainFiles.includes(f)))
+t('npm test 是 31 个 node 脚本的顺序链', chainFiles.length === expected.length && expected.every(f => chainFiles.includes(f)))
 t('npm run build = vite build', pkg.scripts?.build === 'vite build')
 t('六态测试在 npm test 链末（verify-zhdict.mjs）', chainFiles[chainFiles.length - 1] === 'verify-zhdict.mjs')
 
@@ -123,6 +124,16 @@ item('目录', tocEntry && tocBody ? 'PRESENT' : 'MISSING',
 
 item('Aa', has(reader, /aa-btn/) && has(reader, /openSettings/) && settings.includes('defineProps') ? 'PRESENT' : 'MISSING',
   '顶栏「⋯」更多菜单 Aa → ReadingSettings 抽屉')
+
+t('P1 同意 UI 骨架（ReadingSettings）：句义判断开关＋同意预览文案＋清缓存',
+  settings.includes('句义判断') && settings.includes('发送本句帮助判断本句义？') &&
+  settings.includes('本地暂时无法确定这个词组在这句话里的意思。发送后，会把当前句子和这个词组送到本地 AI 服务（内容会离开这台设备）。不会发送你的生词本、笔记和邮箱。') &&
+  settings.includes('发送并判断') && settings.includes('只看词典义') && settings.includes('以后不再发送') &&
+  settings.includes('清除已保存的句义判断记录') && settings.includes('phraseConsentEnabled'))
+t('P1 首次预览（ReaderView）：只看词典义／以后不再发送／同意写 setting；默认 UI flag 关',
+  reader.includes('发送本句帮助判断本句义？') && reader.includes('declinePhraseCloud') &&
+  reader.includes('neverPhraseCloud') && reader.includes("setReaderSetting('phraseConsent'") &&
+  reader.includes('PHRASE_CONSENT_UI_READY = false'))
 
 // B＋C：顶栏一行＋「更多」菜单；单章不显示整本播放（2026-12-12）
 t('顶栏更多：单章不显示整本播放（audioQueueSize > 1 才出）',

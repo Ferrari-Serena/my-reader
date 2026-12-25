@@ -298,6 +298,21 @@ export function pruneCloudCache(storage) {
   } catch { /* 容量清理失败不阻断主流程 */ }
 }
 
+/** P1 设置内「清除已保存的句义判断记录」：清掉本机全部 mr.phrase.cloud.v2.* 缓存，返回清除条数。 */
+export function clearCloudCache(storage = globalThis.localStorage) {
+  resetCloudVersionsCache()
+  if (!storage || typeof storage.key !== 'function' || typeof storage.removeItem !== 'function') return 0
+  const keys = []
+  try {
+    for (let i = 0; i < storage.length; i++) {
+      const key = storage.key(i)
+      if (key && key.startsWith(CLOUD_CACHE_PREFIX)) keys.push(key)
+    }
+    for (const key of keys) storage.removeItem(key)
+  } catch { return 0 }
+  return keys.length
+}
+
 /**
  * 云端响应 → { rank, source }；非法/未定回 null。
  *

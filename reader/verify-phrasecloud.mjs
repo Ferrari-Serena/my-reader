@@ -12,6 +12,7 @@ import {
   readCloudCache,
   writeCloudCache,
   pruneCloudCache,
+  clearCloudCache,
   cloudAnswerFromResponse,
   cloudRankFromResponse,
   resolveCloudSense,
@@ -122,6 +123,20 @@ console.log('\n[pruneCloudCache — 容量只留最近 MAX 条]')
     writeCloudCache(storage, p, (i % 2) + 1)
   }
   t('写入 205 条后被裁到 200', Object.keys(storage._dump()).length === 200)
+}
+
+console.log('\n[clearCloudCache — 清除已保存的句义判断记录]')
+{
+  const storage = fakeStorage()
+  const p = buildCloudPayload(INPUT)
+  writeCloudCache(storage, p, 2)
+  storage.setItem('mr.phrase.cloud.legacy-old', JSON.stringify({ rank: 1, at: 1 }))
+  storage.setItem('other-key', 'keep')
+  const n = clearCloudCache(storage)
+  t('清除 mr.phrase.cloud.v2.* 缓存并返回条数', n === 1 && !Object.keys(storage._dump()).some(k => k.startsWith(CLOUD_CACHE_PREFIX)))
+  t('不误删其它键（旧前缀/其它键保留）',
+    Object.keys(storage._dump()).includes('mr.phrase.cloud.legacy-old') && Object.keys(storage._dump()).includes('other-key'))
+  t('无 storage 时返回 0 不抛', clearCloudCache(null) === 0)
 }
 
 console.log('\n[cloudAnswerFromResponse — 三代 Worker 兼容]')
