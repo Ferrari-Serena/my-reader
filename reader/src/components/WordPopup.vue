@@ -96,6 +96,11 @@
                 </div>
               </div>
             </section>
+
+            <details class="sense-debug">
+              <summary class="fold-toggle">查看判定详情</summary>
+              <p class="fold-sub">{{ debugDetail }}</p>
+            </details>
           </div>
 
           <!-- 无 senses 但有 defs 的词组：直接显示词组义，不再落单词义 -->
@@ -237,6 +242,13 @@ const resolution = computed(() =>
 )
 const cloudLoading = computed(() => resolution.value.cloudStatus === 'loading')
 const cloudUsed = computed(() => cloudNoteVisible(resolution.value))
+const debugDetail = computed(() => {
+  const r = resolution.value || {}
+  const parts = [`本地：${r.state || 'zero'}`]
+  if (r.cloudStatus) parts.push(`云端：${r.cloudStatus}${r.cloudReason ? `(${r.cloudReason})` : ''}`)
+  if (r.cloudSource) parts.push(`来源：${r.cloudSource}`)
+  return parts.join(' ｜ ')
+})
 const hintVisible = computed(() => missingSenseHint(resolution.value))
 const hintText = PHRASE_MISSING_SENSE_HINT
 const correctOpen = ref(false)
