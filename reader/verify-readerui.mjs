@@ -127,7 +127,7 @@ item('Aa', has(reader, /aa-btn/) && has(reader, /openSettings/) && settings.incl
 
 t('P1 同意 UI 骨架（ReadingSettings）：句义判断开关＋同意预览文案＋清缓存',
   settings.includes('句义判断') && settings.includes('发送本句帮助判断本句义？') &&
-  settings.includes('本地暂时无法确定这个词组在这句话里的意思。发送后，会把当前句子和这个词组送到本地 AI 服务（内容会离开这台设备）。不会发送你的生词本、笔记和邮箱。') &&
+  settings.includes('本地暂时无法确定这个词组在这句话里的意思。发送后，会把当前句子和这个词组经 Cloudflare Worker 转发至平台自有推理节点（内容会离开这台设备）。不会发送你的生词本、笔记和邮箱。请勿提交含他人隐私信息的句子。') &&
   settings.includes('发送并判断') && settings.includes('只看词典义') && settings.includes('以后不再发送') &&
   settings.includes('清除已保存的句义判断记录') && settings.includes('phraseConsentEnabled'))
 t('P1 首次预览（ReaderView）：只看词典义／以后不再发送／同意写 setting；默认 UI flag 关',

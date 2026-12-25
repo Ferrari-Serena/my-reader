@@ -84,7 +84,7 @@
     <div v-if="consentOpen" class="consent-overlay" role="dialog" aria-modal="true" aria-labelledby="phrase-consent-title" @click.stop.self="consentOpen = false">
       <div class="consent-box">
         <p id="phrase-consent-title" class="consent-title">发送本句帮助判断本句义？</p>
-        <p class="consent-text">本地暂时无法确定这个词组在这句话里的意思。发送后，会把当前句子和这个词组送到本地 AI 服务（内容会离开这台设备）。不会发送你的生词本、笔记和邮箱。</p>
+        <p class="consent-text">本地暂时无法确定这个词组在这句话里的意思。发送后，会把当前句子和这个词组经 Cloudflare Worker 转发至平台自有推理节点（内容会离开这台设备）。不会发送你的生词本、笔记和邮箱。请勿提交含他人隐私信息的句子。</p>
         <div class="consent-actions">
           <button type="button" class="consent-btn" @click="consentOpen = false">只看词典义</button>
           <button type="button" class="consent-btn primary" @click="agreePhraseConsent">发送并判断</button>

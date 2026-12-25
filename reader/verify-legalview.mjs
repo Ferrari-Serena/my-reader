@@ -91,6 +91,13 @@ console.log('[legalDocs — 正文口径]')
   t('隐私：同步必需/反馈 12 个月/无埋点', privacy.includes('为提供跨端同步服务所必需') && privacy.includes('保留 12 个月') && privacy.includes('不进行任何埋点上报'))
   t('隐私：导出本地/生词哈希归类', privacy.includes('导出在本地浏览器完成') && privacy.includes('用户学习数据'))
   t('隐私：PIPL 47 条 15 个工作日', privacy.includes('第 47 条') && privacy.includes('15 个工作日'))
+  t('点词链路披露：Worker 转发＋大陆节点＋缓存不超过 7 天',
+    terms.includes('Cloudflare Worker') && terms.includes('中国大陆') &&
+    privacy.includes('Cloudflare Worker') && privacy.includes('中国大陆') &&
+    privacy.includes('不超过 7 天') && terms.includes('请勿提交含他人隐私信息的句子'))
+  t('开源组件与许可：ECDICT MIT／WordNet／Gutenberg 署名',
+    privacy.includes('ECDICT') && privacy.includes('MIT License') &&
+    privacy.includes('WordNet 3.0') && privacy.includes('Project Gutenberg'))
 }
 
 console.log(`\n═══ 结果: ${pass} 通过, ${fail} 失败 ═══`)

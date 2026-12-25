@@ -95,16 +95,26 @@ export function parseRetractRequest(body) {
   }
 }
 
+/** 不透明用户前缀：sha256('phrase-scope:' + userId) 前 24 位，与 phrase.js 的 phraseCacheKey 同源。 */
+async function userScopeTag(userId) {
+  const data = new TextEncoder().encode('phrase-scope:' + String(userId))
+  const buf = await crypto.subtle.digest('SHA-256', data)
+  const bytes = new Uint8Array(buf)
+  let out = ''
+  for (let i = 0; i < 12; i++) out += bytes[i].toString(16).padStart(2, '0')
+  return out
+}
+
 /**
- * 缓存键：public:<hash> / user:<id>:<hash>；非法输入返回 null。
+ * 缓存键：public:<hash> / u:<sha256(userId) 前 24 位>:<hash>；非法输入返回 null。
  */
-export function retractCacheKey(scope, answerHash) {
+export async function retractCacheKey(scope, answerHash) {
   if (typeof scope !== 'string') return null
   if (typeof answerHash !== 'string' || !HASH_RE.test(answerHash)) return null
   if (scope === 'public') return 'public:' + answerHash
   const m = /^user:([A-Za-z0-9_-]{1,64})$/.exec(scope)
   if (!m) return null
-  return 'user:' + m[1] + ':' + answerHash
+  return 'u:' + await userScopeTag(m[1]) + ':' + answerHash
 }
 
 /**

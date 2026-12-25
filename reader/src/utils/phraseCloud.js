@@ -10,9 +10,9 @@ export const CLOUD_PATH = '/api/phrase/resolve'
 export const CLOUD_CONFIG_PATH = '/api/phrase/config'
 export const CLOUD_TIMEOUT_MS = 8000
 export const CLOUD_CONFIG_TIMEOUT_MS = 1500
-export const CLOUD_CACHE_PREFIX = 'mr.phrase.cloud.v2.'
+export const CLOUD_CACHE_PREFIX = 'mr.phrase.cloud.v3.'
 export const CLOUD_CACHE_MAX = 200
-export const CLOUD_CACHE_SCHEMA_VERSION = 'v2'
+export const CLOUD_CACHE_SCHEMA_VERSION = 'v3'
 export const CLOUD_CACHE_MODEL_VERSION = 'qwen4:35b-a3b-ctx16k'
 export const CLOUD_CACHE_PROMPT_VERSION = 'p2-abstain'
 export const CLOUD_CACHE_LEXICON_VERSION = 'l1'
@@ -81,17 +81,13 @@ export function buildCloudPayload(input) {
   const senses = cleanSenses(input.senses)
   if (senses.length < 2) return null
   const bookId = boundedString(input.bookId, MAX_ID)
-  const chapterId = boundedString(input.chapterId, MAX_ID)
-  const paragraphId = boundedString(input.paragraphId, MAX_ID)
   const phrase = boundedString(input.phrase, MAX_PHRASE)
   const sentence = boundedString(input.sentence, MAX_SENTENCE)
-  if (!bookId || !chapterId || !paragraphId || !phrase || !sentence) return null
+  if (!bookId || !phrase || !sentence) return null
   if (!Number.isInteger(input.start) || !Number.isInteger(input.end)) return null
   if (input.start < 0 || input.end < input.start) return null
   return {
     bookId,
-    chapterId,
-    paragraphId,
     start: input.start,
     end: input.end,
     phrase,
@@ -223,8 +219,6 @@ export function cloudCacheKey(payload, versions = DEFAULT_CLOUD_VERSIONS) {
     v.prompt,
     v.lexicon,
     payload.bookId,
-    payload.chapterId,
-    payload.paragraphId,
     payload.start,
     payload.end,
     payload.phrase,
@@ -298,7 +292,7 @@ export function pruneCloudCache(storage) {
   } catch { /* 容量清理失败不阻断主流程 */ }
 }
 
-/** P1 设置内「清除已保存的句义判断记录」：清掉本机全部 mr.phrase.cloud.v2.* 缓存，返回清除条数。 */
+/** P1 设置内「清除已保存的句义判断记录」：清掉本机全部当前版本缓存（mr.phrase.cloud.v3.*），返回清除条数。 */
 export function clearCloudCache(storage = globalThis.localStorage) {
   resetCloudVersionsCache()
   if (!storage || typeof storage.key !== 'function' || typeof storage.removeItem !== 'function') return 0

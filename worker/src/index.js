@@ -62,7 +62,7 @@ async function handlePhraseRetract(request, env, cors, operator) {
   const req = parsed.value
   if (req.dryRun === true) return json(cors, { status: 'invalid', error: 'dryRun not implemented' }, 400)
 
-  const cacheKey = retractCacheKey(req.scope, req.answerHash)
+  const cacheKey = await retractCacheKey(req.scope, req.answerHash)
   if (!cacheKey) return json(cors, { status: 'invalid', error: 'invalid scope or answerHash' }, 400)
   const cacheKeyHash = await sha256Hex(cacheKey)
   const scopeKind = req.scope === 'public' ? 'public' : 'user'

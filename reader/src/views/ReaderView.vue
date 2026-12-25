@@ -301,7 +301,7 @@
     <div v-if="phraseCloudPrompt" class="pc-mask" role="dialog" aria-modal="true" aria-labelledby="pc-title">
       <div class="pc-box">
         <p id="pc-title" class="pc-title">发送本句帮助判断本句义？</p>
-        <p class="pc-text">本地暂时无法确定这个词组在这句话里的意思。发送后，会把当前句子和这个词组送到本地 AI 服务（内容会离开这台设备）。不会发送你的生词本、笔记和邮箱。</p>
+        <p class="pc-text">本地暂时无法确定这个词组在这句话里的意思。发送后，会把当前句子和这个词组经 Cloudflare Worker 转发至平台自有推理节点（内容会离开这台设备）。不会发送你的生词本、笔记和邮箱。请勿提交含他人隐私信息的句子。</p>
         <div class="pc-actions">
           <button type="button" class="pc-btn" @click="declinePhraseCloud">只看词典义</button>
           <button type="button" class="pc-btn primary" @click="confirmPhraseCloud">发送并判断</button>
@@ -1404,8 +1404,6 @@ async function openWordLookup(word, paraId, tokenIdx) {
       if (PHRASE_CLOUD_AUTO_ENABLED && phraseConsent !== 'never' && cloudNeeded(entry.senses, localResolution)) {
         const payload = {
           bookId: bookId.value,
-          chapterId: currentChapter.value?.id || '',
-          paragraphId: paraId,
           start: span.start,
           end: span.end,
           phrase: span.base,

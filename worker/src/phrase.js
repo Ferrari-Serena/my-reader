@@ -3,10 +3,11 @@
  *
  * POST /api/phrase/resolve
  * body: {
- *   bookId, chapterId, paragraphId, start, end, phrase, sentence,
+ *   bookId, start, end, phrase, sentence,
  *   senses: [{ id?, rank, zh }],  // id 可缺（旧客户端），缺省用 r<rank> 兜底
  *   clientVersion?: 2             // 新前端显式声明；旧 bundle 不带
  * }
+ *   旧客户端仍可能送 chapterId/paragraphId：服务端白名单净化时直接丢弃，不入载荷与缓存键。
  *
  * 判定的最后一跳：前端已经把静态标注 / L1 cue 解决不了的多义词组发上来，
  * 这里调一次 OpenAI-compatible 聊天模型，让模型从候选义项里选一个 rank。
@@ -22,9 +23,9 @@
  *   503 { status:'unavailable' }       未配置模型密钥/地址/模型名
  *
  * 隐私边界：
- * - 请求里的 `sentence` 只在模型调用内存里出现，**不落 D1**。
- * - D1 缓存键是 SHA-256 摘要（对公开书加 `public:` 前缀；BYO 书加 `user:<userId>:` 前缀），
- *   因此 BYO 书的命中**绝不跨用户共享**，公开内置书才共享。
+ * - 请求里的 `sentence` 只在模型调用内存里出现，**不落 D1**；结果缓存只存 rank。
+ * - D1 缓存键是 SHA-256 摘要（公开书带 `public:` 前缀；BYO 书带 `u:<sha256(userId) 前 24 位>:` 不透明前缀），
+ *   因此 BYO 书的命中**绝不跨用户共享**，公开内置书才共享；缓存保留期 7 天。
  */
 
 import { corsFor } from './cors.js'
@@ -72,10 +73,10 @@ export function phraseHubTimeoutMs(env) {
 // 白名单随之清空；权威源仍是 book-index.json，verify-phrase.mjs 逐字比对。
 export const DEFAULT_PUBLIC_BOOK_IDS = Object.freeze([])
 
-export const CACHE_SCHEMA_VERSION = 'v2'
+export const CACHE_SCHEMA_VERSION = 'v3'
 export const PROMPT_VERSION = 'p2-abstain'
 export const LEXICON_VERSION = 'l1'
-export const PHRASE_CACHE_TTL_MS = 90 * 24 * 60 * 60 * 1000
+export const PHRASE_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000
 export const PHRASE_CACHE_TTL_CRON = '43 4 * * *'
 
 function json(cors, data, status = 200, extra = {}) {
@@ -124,13 +125,11 @@ export function parsePhrasePayload(raw) {
 
   const payload = {
     bookId: bounded(raw.bookId, MAX_ID),
-    chapterId: bounded(raw.chapterId, MAX_ID),
-    paragraphId: bounded(raw.paragraphId, MAX_ID),
     phrase: bounded(raw.phrase, MAX_PHRASE),
     sentence: bounded(raw.sentence, MAX_SENTENCE),
     senses,
   }
-  if (!payload.bookId || !payload.chapterId || !payload.paragraphId || !payload.phrase || !payload.sentence) {
+  if (!payload.bookId || !payload.phrase || !payload.sentence) {
     return { error: 'missing required field' }
   }
   if (!Number.isInteger(raw.start) || !Number.isInteger(raw.end)) return { error: 'invalid span' }
@@ -143,12 +142,10 @@ export function parsePhrasePayload(raw) {
   return { payload, clientVersion }
 }
 
-/** 稳定串化：字段顺序固定，与前端 cloudCacheKey 保持同一套可复算性。 */
+/** 稳定串化：字段顺序固定，与前端 cloudCacheKey 保持同一套可复算性（不含书内章节/段落 ID）。 */
 export function canonicalPhrasePayload(payload) {
   return JSON.stringify([
     payload.bookId,
-    payload.chapterId,
-    payload.paragraphId,
     payload.start,
     payload.end,
     payload.phrase,
@@ -187,7 +184,7 @@ async function sha256Hex(text) {
 }
 
 /**
- * 缓存键：摘要里不含可读句子；BYO 注入 userId 隔开租户，公开书共享。
+ * 缓存键：摘要里不含可读句子；BYO 用不透明用户前缀（sha256(userId) 前 24 位）隔开租户，公开书共享。
  * 版本元组进入键后，换模型 / 改 prompt / 改词表 / 升 schema 都会自然失效旧缓存。
  */
 export async function phraseCacheKey(payload, opts = {}) {
@@ -199,7 +196,9 @@ export async function phraseCacheKey(payload, opts = {}) {
     prompt = PROMPT_VERSION,
     lexicon = LEXICON_VERSION,
   } = opts
-  const scope = userId ? `user:${userId}:` : 'public:'
+  const scope = userId
+    ? `u:${(await sha256Hex('phrase-scope:' + userId)).slice(0, 24)}:`
+    : 'public:'
   return scope + await sha256Hex(JSON.stringify([
     schema, model, prompt, lexicon,
     canonicalPhrasePayload(payload),
@@ -478,7 +477,7 @@ export async function handlePhraseResolve(request, env) {
 }
 
 /**
- * 每日清理过期缓存（90 天）。按 created_at 索引；每批 500 行，最多 20 批。
+ * 每日清理过期缓存（7 天）。按 created_at 索引；每批 500 行，最多 20 批。
  * now 由调用方传入，便于负测冻结时间。
  */
 export async function runPhraseCacheTtl(env, now = Date.now()) {

@@ -47,7 +47,7 @@ export const TERMS_SECTIONS = Object.freeze([
   {
     title: '五、点词释义与 OCR',
     paras: [
-      '使用上下文取词释义功能时，被点句子会传输至平台自有推理节点，仅用于取词释义，不用于其他目的；平台不留存该句子（请求完成后即丢弃，不保留原文）。点词时页面会提示「本句将用于模型释义」。',
+      '使用上下文取词释义功能时，被点句子会经 Cloudflare Worker 转发至部署于中国大陆的平台自有推理节点，仅用于取词释义，不用于其他目的；平台不留存句子原文（请求完成后即丢弃，不保留原文），服务端仅保留不含原文的结果缓存（不超过 7 天）。点词时页面会提示「本句将用于模型释义」，请勿提交含他人隐私信息的句子。',
       '扫描页图像仅用于 OCR 识别，平台转发后不留存。',
       '当前版本不进行任何埋点上报；未来若新增将另行告知并征得同意。',
     ],
@@ -95,7 +95,7 @@ export const PRIVACY_SECTIONS = Object.freeze([
       '反馈信息：反馈正文、诊断信息及可选联系方式——用户主动提交，仅用于问题定位，保留 12 个月。',
       '统计信息：当前版本不进行任何埋点上报；未来若新增将另行告知并征得同意。',
       '导出文件：导出在本地浏览器完成，不经过平台服务器；导出 JSON 本机生成不上传。',
-      '点词释义：被点句子传输至平台自有推理节点用于取词释义，不用于其他目的，不留存（请求完成后即丢弃，不保留原文）；点词时提示「本句将用于模型释义」。',
+      '点词释义：被点句子经 Cloudflare Worker 转发至部署于中国大陆的平台自有推理节点用于取词释义，不用于其他目的；平台不留存句子原文（请求完成后即丢弃，不保留原文）；服务端仅保留不含原文的结果缓存（不超过 7 天）。点词时提示「本句将用于模型释义」，请勿提交含他人隐私信息的句子。',
       'OCR 扫描页图像：仅用于识别，转发后不留存。',
       '音频与解析文本：仅限账号内在服务存续期间在线访问；系统为满足播放性能会做短期缓存；用户主动清空后缓存不可恢复，可在配额内重新生成。',
       '生词哈希：按「用户学习数据」归类管理，纳入导出范围，可随时删除。',
@@ -107,7 +107,7 @@ export const PRIVACY_SECTIONS = Object.freeze([
       '账号信息：账号存续期间；注销后依《个人信息保护法》第 47 条在 15 个工作日内删除或匿名化。',
       '学习数据：账号存续期间，支持导出与删除。',
       '反馈信息：保留 12 个月。',
-      '点词句子：不留存（0 小时）。',
+      '点词句子原文：不留存（0 小时）；不含原文的结果缓存：不超过 7 天，到期自动删除。',
       'OCR 扫描页图像：不留存。',
       '音频与解析文本：短期缓存，用户主动清空后不可恢复。',
     ],
@@ -135,6 +135,15 @@ export const PRIVACY_SECTIONS = Object.freeze([
     paras: [
       '本说明更新时，平台会以页面公告、站内通知或邮件等方式告知；重大变更将在生效前 7 日通知。',
       '联系方式：通过「发送反馈」或本页「侵权投诉」表单提交。',
+    ],
+  },
+  {
+    title: '七、开源组件与许可',
+    paras: [
+      '中文词典数据使用 ECDICT（https://github.com/skywind3000/ECDICT，MIT License，Copyright (c) 2025 Linwei）与 ChanMo/LexiBridge（https://github.com/ChanMo/LexiBridge，MIT License，Copyright (c) 2022 ChanMo）；本产品对数据做了修改：选取 34,730 个词条、键名转为小写、按首字母分为 26 个分片、释义仅保留音标与词性前缀中文释义。MIT License 全文：Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.',
+      '词组词网与义项数据参考 Princeton WordNet 3.0（WordNet License）；本产品对词义做了中文翻译、筛选与裁剪等修改，非 WordNet 原始发行内容。WordNet Release 3.0 许可全文：This software and database is being provided to you, the LICENSEE, by Princeton University under the following license. By obtaining, using and/or copying this software and database, you agree that you have read, understood, and will comply with these terms and conditions. Permission to use, copy, modify and distribute this software and database and its documentation for any purpose and without fee or royalty is hereby granted, provided that you agree to comply with the following copyright notice and statements, including the disclaimer, and that the same appear on ALL copies of the software, database and documentation, including modifications that you make for internal use or for distribution. WordNet 3.0 Copyright 2006 by Princeton University. All rights reserved. THIS SOFTWARE AND DATABASE IS PROVIDED "AS IS" AND PRINCETON UNIVERSITY MAKES NO REPRESENTATIONS OR WARRANTIES, EXPRESS OR IMPLIED. BY WAY OF EXAMPLE, BUT NOT LIMITATION, PRINCETON UNIVERSITY MAKES NO REPRESENTATIONS OR WARRANTIES OF MERCHANT-ABILITY OR FITNESS FOR ANY PARTICULAR PURPOSE OR THAT THE USE OF THE LICENSED SOFTWARE, DATABASE OR DOCUMENTATION WILL NOT INFRINGE ANY THIRD PARTY PATENTS, COPYRIGHTS, TRADEMARKS OR OTHER RIGHTS. The name of Princeton University or Princeton may not be used in advertising or publicity pertaining to distribution of the software and/or database. Title to copyright in this software, database and any associated documentation shall at all times remain with Princeton University and LICENSEE agrees to preserve same.',
+      '字体 Source Serif 4 使用 SIL Open Font License 1.1（Copyright 2014 The Source Serif 4 Project Authors）；图标 Lucide 使用 ISC License（Copyright (c) 2026 Lucide Icons and Contributors，部分 Feather 派生图标 MIT License，Copyright (c) 2013-present Cole Bemis）。',
+      '例句来源：Project Gutenberg（www.gutenberg.org）；Project Gutenberg 仅为来源标注，不参与、不认可本产品。各例句按所属原著标注书名与作者。',
     ],
   },
 ])
