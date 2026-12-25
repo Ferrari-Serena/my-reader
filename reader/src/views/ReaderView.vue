@@ -351,9 +351,6 @@ import { NOTE_COLORS, DEFAULT_NOTE_COLOR, resolveAnchor, snapToWords, noteMarksF
 const route = useRoute()
 const router = useRouter()
 
-// M-W 词典代理 Worker（同源相对路径 /api/*，国内不污染）
-const DICT_WORKER = ''
-
 const bookId = computed(() => route.params.bookId)
 const chapterId = computed(() => route.params.chapterId)
 
@@ -1348,7 +1345,7 @@ function onImageLoad() {
 }
 
 // 端到端预算（一次点词的总预算，不是每个 fetch）：manifest／direct／irregular／stems
-// 与 /api/dict 共用一个 AbortController；到点落「网络/超时」，不再等后续 fetch。
+// 共用一个 AbortController；到点落「网络/超时」，不再等后续 fetch。
 const DICT_DEADLINE_MS = 8000
 
 function onWordClick(event) {
@@ -1462,7 +1459,7 @@ async function openWordLookup(word, paraId, tokenIdx) {
   }, DICT_DEADLINE_MS)
 
   try {
-    // 本地中文词典（ECDICT 30k）：先于英文缓存与在线，命中即不再请求 /api/dict
+    // 本地中文词典（ECDICT 30k）：先于英文缓存与在线；命中即用本地释义
     const zh = await lookupZh(word, { offline: isOffline.value, signal: deadline.signal })
     // zh_lookup 在 await 返回后立即发（先于 selectedWord 守卫）
     zhLookup({
@@ -1494,40 +1491,13 @@ async function openWordLookup(word, paraId, tokenIdx) {
       return
     }
 
-    // 中文未收且无英文缓存 → Worker 在线查词兜底（M-W 代理 + D1 边缘缓存）
+    // 律师 B5（2026-12-25）：M-W 在线代理已停用（不在产品内嵌入 Merriam-Webster 数据）。
+    // 本地中文词典未收时直接落未收态；要查英文释义由用户点「在线查词」跳转官网（外部链接）。
     dictEntry.value = out.dictEntry
-    lookupState.value = out.lookupState // 'loading'
-    const res = await fetch(`${DICT_WORKER}/api/dict/${encodeURIComponent(word)}`, { signal: deadline.signal })
-    if (selectedWord.value !== word) return // 用户已点了别的词
-
-    let online = null
-    let failed = !(res.ok || res.status === 404)
-    if (!failed) {
-      try { online = await res.json() } catch { failed = true }
-    }
-    if (failed) {
-      const outcome = resolveOnlineOutcome({ reason: out.zhReason, failed: true })
-      lookupState.value = outcome.lookupState
-      zhReason.value = outcome.zhReason
-      return
-    }
-
-    // 合并：在线释义 + 本地条目的考试标记/出现章节；notFound 也缓存避免重复请求
-    const merged = { ...(entry || {}), ...online }
-    // 写回别名的目标 key：下次点它的其它形态也能直接命中，不重复联网
-    dictionary.value[dictKey || word] = merged
-    dictEntry.value = merged
-    const outcome = resolveOnlineOutcome({
-      reason: out.zhReason,
-      online: { definitions: merged.definitions, notFound: merged.notFound },
-    })
-    lookupState.value = outcome.lookupState
-    zhReason.value = outcome.zhReason
-    if (outcome.lookupState === 'english') {
-      dictSource.value = 'mw'
-      // 空快照自愈：离线时收藏的词，联网查到释义后自动补全生词本快照
-      vocab.refreshSnapshot(word, merged)
-    }
+    const missOut = resolveOnlineOutcome({ reason: out.zhReason })
+    lookupState.value = missOut.lookupState
+    zhReason.value = missOut.zhReason
+    return
   } catch (e) {
     if (selectedWord.value !== word) return
     const outcome = resolveOnlineOutcome({ reason: zhReason.value, failed: true })

@@ -262,9 +262,10 @@ t('B9：lookupZh 前不再有英文缓存早退',
 t('B9：lookupZh 先于英文缓存／在线回落',
   at(rv, 'await lookupZh(word,') < at(rv, 'resolveZhOutcome({ zh, entry'))
 t('端到端 deadline 8000 ms、一个 AbortController', /DICT_DEADLINE_MS = 8000/.test(rv) && /const deadline = new AbortController\(\)/.test(rv))
-t('deadline 覆盖 lookupZh 与 /api/dict（同一 signal）',
+t('deadline 覆盖 lookupZh（同一 signal）；/api/dict 代理已停用（不再 fetch）',
   /lookupZh\(word, \{ offline: isOffline\.value, signal: deadline\.signal \}\)/.test(rv) &&
-  /fetch\(`\$\{DICT_WORKER\}\/api\/dict\/\$\{encodeURIComponent\(word\)\}`, \{ signal: deadline\.signal \}\)/.test(rv))
+  !/\/api\/dict\//.test(rv) && !/DICT_WORKER/.test(rv) &&
+  /const missOut = resolveOnlineOutcome\(\{ reason: out\.zhReason \}\)/.test(rv))
 t('到点 abort ⇒ error／miss_net（deadlineOutcome）',
   at(rv, 'deadline.abort()') > 0 && rv.includes('deadlineOutcome()'))
 t('zh_lookup 在 await 返回后立即发（先于 selectedWord 守卫）',
