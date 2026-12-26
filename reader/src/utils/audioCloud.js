@@ -11,6 +11,11 @@
  * `utils/audioIndex.js`（`chapterHasAudio` / `noAudioReason` / `tocMissingAudio`）。
  * URL **一律不含 code**（D16）：租户由会话反推 —— 未登录 401、账号没认领主码 403。
  */
+import { timingsOf } from './timings.js'
+// 阅读器 v2 P2：timings 的 schema/生成（v1/v2）单一口径搬到 utils/timings.js；这里原样再导出，
+// 读侧（audioCloud）与写侧（audioUpload→章节上传）拿到的仍是同一个函数对象。
+export { timingsOf }
+
 export const AUDIO_ROUTE = '/api/book/'
 /** 索引很小（一份章 id 清单），但终究是网络请求；给个短超时 */
 export const INDEX_TIMEOUT_MS = 10000
@@ -32,13 +37,7 @@ export function chapterTimingsUrl(bookId, chapterId) {
   return chapterAudioPath(bookId, chapterId + '.timings.json')
 }
 
-/** `audioPost.stitchChapter` 的结果 → 与内置书同形的 timings（照搬 `tts.py`：秒数两位小数已在 stitch 里） */
-export function timingsOf(stitched) {
-  const paragraphs = {}
-  for (const [id, sec] of Object.entries((stitched && stitched.offsets) || {})) paragraphs[id] = sec
-  const duration = stitched && Number.isFinite(stitched.duration) ? stitched.duration : 0
-  return { duration, paragraphs }
-}
+// timingsOf 见上（utils/timings.js 单一实现；v2 由 stitchSentenceChapter 的 sentences 触发）
 
 /**
  * 把一章并进就绪索引（**纯函数**）。索引结构见 `utils/audioIndex.js`：

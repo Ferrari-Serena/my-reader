@@ -161,7 +161,7 @@
             v-for="para in currentChapter.paragraphs"
             :key="para.id"
             :id="'para-' + para.id"
-            :class="['paragraph', { 'playing-para': para.id === playingParaId, 'flash-para': para.id === flashParaId, 'note-lost': !!paraLostNotes(para.id) }]"
+            :class="['paragraph', { 'playing-para': !hasSentenceTimings && para.id === playingParaId, 'flash-para': para.id === flashParaId, 'note-lost': !!paraLostNotes(para.id) }]"
             :title="paraLostTitle(para.id)"
           >
             <button
@@ -170,15 +170,19 @@
               title="从这里播放"
               @click.stop="playFromPara(para.id)"
             >&#x25b6;</button>
-            <span
-              v-for="(word, wi) in para.text.split(/(\s+)/)" :key="para.id + '-' + wi"
-              :class="['word', noteMarkClass(para.id, wi), Object.fromEntries(
-                [...(paraWordTags[para.id]?.get(wi) || [])].map(t => [t, true])
-              )]"
-              :data-word="word.replace(/^[^a-zA-Z]+|[^a-zA-Z]+$/g, '').toLowerCase()"
-              :data-para="para.id"
-              :data-idx="wi"
-            >{{ word }}</span>
+            <template v-for="seg in paraSegments(para)" :key="para.id + ':' + seg.key">
+              <span class="sentence" :class="{ 'playing-sentence': isPlayingSentence(para.id, seg) }">
+                <span
+                  v-for="tok in seg.tokens" :key="para.id + '-' + tok.wi"
+                  :class="['word', noteMarkClass(para.id, tok.wi), Object.fromEntries(
+                    [...(paraWordTags[para.id]?.get(tok.wi) || [])].map(t => [t, true])
+                  )]"
+                  :data-word="tok.word.replace(/^[^a-zA-Z]+|[^a-zA-Z]+$/g, '').toLowerCase()"
+                  :data-para="para.id"
+                  :data-idx="tok.wi"
+                >{{ tok.word }}</span>
+              </span>
+            </template>
           </p>
         </template>
       </article>
@@ -323,6 +327,8 @@ import { setHashWord, zhEnter, zhLookup, zhShown, zhAction } from '../utils/zhEv
 import { isOffline } from '../utils/offline.js'
 import { chapterHasAudio, noAudioReason, tocMissingAudio, effectiveRole } from '../utils/audioIndex.js'
 import { shouldReadTitle } from '../utils/chapterTitle.js'
+import { normalizeTimings, sentenceAt, sentenceKeyOf } from '../utils/timings.js'
+import { buildSentenceSegments } from '../utils/sentences.js'
 import { chapterAudioPath, chapterTimingsUrl, fetchCloudIndex, indexUsable } from '../utils/audioCloud.js'
 import { GEN_POLL_MS, fetchGenStatus, isChapterPending, chapterGenState, CH_STATE } from '../utils/genApi.js'
 import { loadAudioIndex, saveAudioIndex } from '../sync/audioIndexCache.js'
@@ -828,7 +834,7 @@ function onAudioNextTrack() {
 
 const audioPlayerRef = ref(null)
 const pendingAutoPlay = ref(false) // 断章续播：切完章后要自动开播
-const audioTimings = ref(null) // { duration, paragraphs: { 段落id: 起始秒 } }
+const audioTimings = ref(null) // 规范化 timings：{ version, duration, paragraphs:{…}, sentences:[…] }（v1 → version 1, sentences:[]）
 const audioTime = ref(-1)      // AudioPlayer 回报的当前播放秒数；-1 = 未在播
 const timingsCache = {}
 
@@ -843,7 +849,8 @@ async function loadTimings(chId) {
       // timings 会被“清空后重新生成”覆盖；URL 不变 + 服务端曾给 immutable →
       // 必须绕过 HTTP 缓存，否则手机一直用旧时间表（高亮/滚动全部错位）。
       const res = await fetch(url, { cache: 'no-store' })
-      timingsCache[key] = res.ok ? await res.json() : null
+      // 阅读器 v2 P2：timings 读侧统一走 utils/timings.js normalizeTimings（v1/v2 同形入口）
+      timingsCache[key] = res.ok ? normalizeTimings(await res.json()) : null
     } catch {
       timingsCache[key] = null
     }
@@ -1047,6 +1054,40 @@ const playingParaId = computed(() => {
   }
   return cur
 })
+
+// ---- 句级高亮（阅读器 v2 P2 · §8.5.4；timings v2 提供 sentences 时启用，v1 兜底段落级）----
+const hasSentenceTimings = computed(() =>
+  Array.isArray(audioTimings.value?.sentences) && audioTimings.value.sentences.length > 0)
+const sentenceRangesByPara = computed(() => {
+  const map = {}
+  for (const s of audioTimings.value?.sentences || []) {
+    if (!s || !s.paraId) continue
+    ;(map[s.paraId] || (map[s.paraId] = [])).push(s)
+  }
+  return map
+})
+// 段落 token → 句子段（DOM：<p><button.para-play>▶</button><span.sentence><span.word>…</span></span></p>）
+// v1 无 sentence timings 时也按本地句子切分段（结构与 v2 一致，但没有高亮）。
+const paraSegmentsMap = computed(() => {
+  const out = {}
+  for (const para of currentChapter.value?.paragraphs || []) {
+    out[para.id] = buildSentenceSegments(para.text, sentenceRangesByPara.value[para.id] || [])
+  }
+  return out
+})
+const currentSentence = computed(() => {
+  if (audioTime.value < 0 || !hasSentenceTimings.value) return null
+  return sentenceAt(audioTimings.value?.sentences, audioTime.value)
+})
+const currentSentenceKey = computed(() => sentenceKeyOf(currentSentence.value))
+
+function paraSegments(para) {
+  return paraSegmentsMap.value[para.id] || []
+}
+
+function isPlayingSentence(paraId, seg) {
+  return currentSentenceKey.value !== '' && currentSentenceKey.value === `${paraId}:${seg.charStart}:${seg.charEnd}`
+}
 
 // 高亮段落变化时滚动跟随——用户滚动或按键后暂停跟随，
 // 点段落 ▶ 或重新起播后恢复。
@@ -2160,6 +2201,17 @@ onBeforeUnmount(() => {
   box-shadow: 0 0 0 6px var(--highlight-bg);
   border-radius: 4px;
   transition: background 0.3s, box-shadow 0.3s;
+}
+
+/* 句级高亮（timings v2 · P2）：只标当前句；v1 无句级时回落到 .paragraph.playing-para */
+.sentence {
+  transition: background 0.15s, box-shadow 0.15s;
+  border-radius: 3px;
+}
+
+.sentence.playing-sentence {
+  background: var(--highlight-bg);
+  box-shadow: 0 0 0 3px var(--highlight-bg);
 }
 
 .para-play {

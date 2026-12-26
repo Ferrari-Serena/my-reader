@@ -14,6 +14,7 @@
  * 本文件是**纯函数**（不碰 DOM / 网络 / WebGPU），可直接在 node 里断言（见 verify-generate.mjs）。
  */
 import { shouldReadTitle } from '../utils/chapterTitle.js'
+import { splitSentenceSpans } from '../utils/sentences.js'
 
 // 阅读器 v2 P0（§8.5.1）：标题朗读判定的唯一实现在 utils/chapterTitle.js（主包不许静态引
 // 本目录，ReaderView 从那边拿同一个函数）；这里原样导出给生成侧／探针共用。
@@ -21,6 +22,8 @@ export { shouldReadTitle }
 
 export const SAMPLE_RATE = 24000
 export const PARAGRAPH_SILENCE_SEC = 0.35
+/** 方案 A（P2 · §8.4.5）：段落内句间短静音；段间仍走 PARAGRAPH_SILENCE_SEC */
+export const SENTENCE_SILENCE_SEC = 0.15
 /**
  * 单个 TTS 调用的字符预算。
  * ⚠️ Kokoro 单次上限 **510 token**，而 `kokoro-js` 的 `generate()` 是 `truncation: true`
@@ -140,6 +143,102 @@ export function planChapter(chapter, { readTitle = shouldReadTitle(chapter), max
     items.push({ id: p?.id ?? null, text, chunks: splitForTts(text, maxChars) })
   }
   return items.filter(it => it.chunks.length)
+}
+
+/**
+ * 方案 A（P2 · §8.5.4）生成计划：标题保持原样（可读则切块），正文**按真句子**为合成单元。
+ *   · 句子切分 = utils/sentences.js splitSentenceSpans（原文偏移；缩写/小数不切句）
+ *   · 单句 > maxChars 才在该句内用 splitForTts 切块（块之间不插静音）
+ *   · 返回 [{ id:null, kind:'title', chunks } | { id, kind:'paragraph', sentences:[{charStart,charEnd,text,chunks}] }]
+ *     charStart/charEnd 是 para.text 原串偏移（吸附词边界），直接进 timings v2。
+ */
+export function planSentenceChapter(chapter, { readTitle = shouldReadTitle(chapter), maxChars = TTS_CHUNK_CHARS } = {}) {
+  const plan = []
+  const title = String(chapter?.title ?? '').trim()
+  if (readTitle && title) {
+    const chunks = splitForTts(title, maxChars)
+    if (chunks.length) plan.push({ id: null, kind: 'title', text: title, chunks })
+  }
+  for (const p of chapter?.paragraphs || []) {
+    const text = String(p?.text ?? '')
+    if (!text.trim()) continue
+    const sentences = []
+    for (const sp of splitSentenceSpans(text)) {
+      const chunks = splitForTts(sp.text, maxChars)
+      if (!chunks.length) continue
+      sentences.push({ charStart: sp.charStart, charEnd: sp.charEnd, text: sp.text, chunks })
+    }
+    if (sentences.length) plan.push({ id: p?.id ?? null, kind: 'paragraph', sentences })
+  }
+  return plan
+}
+
+/** planSentenceChapter 一共会产生多少次 generate 调用（进度条分母） */
+export function countSentencePlanCalls(plan) {
+  let n = 0
+  for (const g of Array.isArray(plan) ? plan : []) {
+    if (!g) continue
+    if (Array.isArray(g.chunks)) n += g.chunks.length
+    for (const s of g.sentences || []) n += (s && Array.isArray(s.chunks)) ? s.chunks.length : 0
+  }
+  return n
+}
+
+/**
+ * 方案 A 章级拼接（P2 · §8.4.5）：
+ *   · 组间（标题→段、段→段）插 gapSec（0.35 s）；段内句间插 sentenceGapSec（0.15 s）
+ *   · `offsets`（paragraphs）＝段首样本累计 ÷ sr，两位小数（与旧 timings 一致）
+ *   · `sentences` = [{ paraId, charStart, charEnd, start, end }]：start/end 为**精确**样本累计 ÷ sr
+ *     （不 round，满足 §8.7 `start === 累计样本数 / 24000` 的确定性断言）
+ *   · 标题（无 sentences、id=null）不写 sentences / offsets
+ * @param {{id:string|null, audio?:Float32Array, sentences?:Array<{charStart:number,charEnd:number,audio:Float32Array}>}[]} groups
+ */
+export function stitchSentenceChapter(groups, {
+  sampleRate = SAMPLE_RATE, gapSec = PARAGRAPH_SILENCE_SEC, sentenceGapSec = SENTENCE_SILENCE_SEC,
+} = {}) {
+  const sr = sampleRate
+  const gap = Math.max(0, Math.round(gapSec * sr))
+  const sgap = Math.max(0, Math.round(sentenceGapSec * sr))
+  const pieces = []
+  const offsets = {}
+  const sentences = []
+  let n = 0
+  let emitted = false
+  for (const g of Array.isArray(groups) ? groups : []) {
+    if (!g) continue
+    const isParagraph = Array.isArray(g.sentences)
+    if (!isParagraph) {
+      const audio = g.audio
+      if (!audio || !audio.length) continue
+      if (emitted && gap) { pieces.push(new Float32Array(gap)); n += gap }
+      pieces.push(audio)
+      n += audio.length
+      emitted = true
+      continue
+    }
+    const list = g.sentences.filter(s => s && s.audio && s.audio.length)
+    if (!list.length) continue
+    if (emitted && gap) { pieces.push(new Float32Array(gap)); n += gap }
+    const paraId = g.id
+    if (paraId !== null && paraId !== undefined) offsets[String(paraId)] = round2(n / sr)
+    let sentEmitted = false
+    for (const s of list) {
+      if (sentEmitted && sgap) { pieces.push(new Float32Array(sgap)); n += sgap }
+      const startSamples = n
+      pieces.push(s.audio)
+      n += s.audio.length
+      const endSamples = n
+      if (paraId !== null && paraId !== undefined) {
+        sentences.push({
+          paraId: String(paraId), charStart: s.charStart, charEnd: s.charEnd,
+          start: startSamples / sr, end: endSamples / sr,
+        })
+      }
+      sentEmitted = true
+      emitted = true
+    }
+  }
+  return { samples: concatF32(pieces), offsets, sentences, duration: round2(n / sr) }
 }
 
 /** 24 kHz 单声道 16-bit PCM WAV（浏览器下载试听用；上传前还要转 mp3，见块 C2） */

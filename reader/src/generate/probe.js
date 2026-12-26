@@ -26,6 +26,7 @@ import {
 } from './engine.js'
 import { PROBE_FIXTURE, PROBE_SENTENCE_FIXTURE } from './probeFixture.js'
 import { splitSentenceSpans } from '../utils/sentences.js'
+import { timingsOf } from '../utils/timings.js'
 
 const FALLBACK_BOOKS = [
   { id: 'probe-fixture', title: 'Probe fixture (local)' },
@@ -241,8 +242,8 @@ async function generate() {
     wavUrl = URL.createObjectURL(new Blob([wav], { type: 'audio/wav' }))
     $('audio').src = wavUrl
 
-    // timings（与内置书同形）
-    const timings = { duration: stitched.duration, paragraphs: stitched.offsets }
+    // timings（v2：stitchSentenceChapter 的 sentences 由 timingsOf 带出；v1 形状由它兜底）
+    const timings = timingsOf(stitched)
     if (timingsUrl) URL.revokeObjectURL(timingsUrl)
     const tj = new Blob([JSON.stringify(timings)], { type: 'application/json' })
     timingsUrl = URL.createObjectURL(tj)
@@ -270,7 +271,7 @@ async function generate() {
     setText('metrics',
       `音频 ${stitched.duration.toFixed(1)}s (${(stitched.duration / 60).toFixed(1)} min) · WAV ${mb(wav.byteLength)} · mp3 ${mp3Bytes ? mb(mp3Bytes) : '—'}\n` +
       `合成 ${(stitched.synthMs / 1000).toFixed(1)}s · 实时倍率 ${rtf}× （>1 = 比实时快）\n` +
-      `段落 timings ${Object.keys(stitched.offsets).length} 条 · heap ${startHeap} → ${heapMB()} MB\n` +
+      `段落 timings ${Object.keys(stitched.offsets).length} 条 · 句 timings ${(stitched.sentences || []).length} 条 · heap ${startHeap} → ${heapMB()} MB\n` +
       `device=${$('deviceSel').value} dtype=${$('dtypeSel').value} voice=${voice}`)
     log(`[gen] 完成：音频 ${stitched.duration}s · 合成 ${(stitched.synthMs / 1000).toFixed(1)}s · ${rtf}×`)
   } catch (e) {

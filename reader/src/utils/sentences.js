@@ -68,6 +68,9 @@ export function splitSentenceSpans(text) {
     if (end <= cursor) continue
     // 只对单个 '.' 做缩写/小数/点分判断；'!' '?' '。' '！' '？' / 省略号一律算句末
     if (punct === '.' && isNonBoundaryPeriod(src, m.index)) continue
+    // 句界必须落在空白/token 边界（P2 §8.4.2：charStart/End 吸附词边界，不切碎 .word span）：
+    // 标点后紧跟 ASCII 字母/数字（如 Co.’s / URL / Hello.World）→ 仍在同一 token 里，不切。
+    if (end < src.length && /[A-Za-z0-9]/.test(src[end])) continue
     const s = trimEndSpaces(src, cursor, end)
     if (s > cursor) spans.push({ text: src.slice(cursor, s), charStart: cursor, charEnd: s })
     cursor = skipSpaces(src, end)
@@ -88,4 +91,53 @@ export function splitSentences(text) {
 /** 统计用：一段文本的句数（与 splitSentenceSpans 同源） */
 export function countSentences(text) {
   return splitSentenceSpans(text).length
+}
+
+/**
+ * 段落正文 → 渲染段（P2 句级高亮，§8.5.4）：按 `para.text.split(/(\\s+)/)` 的 token 分配进句子，
+ * 每个 token 保留原 `wi`（与 note / 点词 / `tokenIndexAt` 同一索引口径）。
+ *   · ranges：该段 timings v2 的句区间 [{ charStart, charEnd }]；空 → 用 splitSentenceSpans(text) 本地切
+ *   · 返回 [{ key, charStart, charEnd, tokens:[{ word, wi, charStart, charEnd }] }]
+ *   · tokens 顺序与 wi 与旧模板完全一致（DOM 文本不变量：段落 textContent === para.text）
+ *   · 区间边界若切进 token（不该发生：句界在标点/词边界），该 token 归其起始所在的那一段
+ */
+export function buildSentenceSegments(text, ranges) {
+  const src = String(text ?? '')
+  const parts = src.split(/(\s+)/)
+  const tokens = []
+  let pos = 0
+  for (let wi = 0; wi < parts.length; wi++) {
+    const word = parts[wi]
+    tokens.push({ word, wi, charStart: pos, charEnd: pos + word.length })
+    pos += word.length
+  }
+  if (!tokens.length) return []
+  let list = (Array.isArray(ranges) ? ranges : [])
+    .filter(r => r && Number.isFinite(Number(r.charStart)) && Number.isFinite(Number(r.charEnd)) && Number(r.charEnd) > Number(r.charStart))
+    .map(r => ({ charStart: Number(r.charStart), charEnd: Number(r.charEnd) }))
+    .sort((a, b) => a.charStart - b.charStart)
+  if (!list.length) list = splitSentenceSpans(src).map(s => ({ charStart: s.charStart, charEnd: s.charEnd }))
+  if (!list.length) return [{ key: 'all', charStart: 0, charEnd: src.length, tokens }]
+  const segments = []
+  let cur = null
+  let curIdx = -2
+  for (const tok of tokens) {
+    let idx = -1
+    for (let i = 0; i < list.length; i++) {
+      if (tok.charStart < list[i].charEnd && tok.charEnd > list[i].charStart) { idx = i; break }
+    }
+    if (!cur || idx !== curIdx) {
+      const range = idx >= 0 ? list[idx] : null
+      cur = {
+        key: range ? `${range.charStart}:${range.charEnd}` : `gap-${tok.wi}`,
+        charStart: range ? range.charStart : tok.charStart,
+        charEnd: range ? range.charEnd : tok.charEnd,
+        tokens: [],
+      }
+      segments.push(cur)
+      curIdx = idx
+    }
+    cur.tokens.push(tok)
+  }
+  return segments
 }

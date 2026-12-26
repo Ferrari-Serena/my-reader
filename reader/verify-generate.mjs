@@ -8,9 +8,9 @@
  */
 
 import {
-  SAMPLE_RATE, PARAGRAPH_SILENCE_SEC, TTS_CHUNK_CHARS,
+  SAMPLE_RATE, PARAGRAPH_SILENCE_SEC, TTS_CHUNK_CHARS, SENTENCE_SILENCE_SEC,
   splitForTts, concatF32, stitchChapter, planChapter, encodeWav, realtimeFactor, round2,
-  shouldReadTitle,
+  shouldReadTitle, planSentenceChapter, countSentencePlanCalls, stitchSentenceChapter,
 } from './src/generate/audioPost.js'
 import {
   MP3_KBPS, LAME_VENDOR_PATH, FRAME_SAMPLES, encodeMp3, toInt16, loadLame, isMp3Header,
@@ -24,7 +24,10 @@ import {
   stillPending, estimateRemainingMs, formatEta,
 } from './src/generate/audioGenGate.js'
 import { generateChapterAudio } from './src/generate/chapterGen.js'
-import { splitSentenceSpans, splitSentences } from './src/utils/sentences.js'
+import { splitSentenceSpans, splitSentences, buildSentenceSegments } from './src/utils/sentences.js'
+import {
+  normalizeTimings, hasSentenceTimings, sentenceIndexAt, sentenceAt, sentenceKeyOf,
+} from './src/utils/timings.js'
 import { PROBE_SENTENCE_FIXTURE, PROBE_SENTENCE_LONG_PARAGRAPH } from './src/generate/probeFixture.js'
 import { chapterHasAudio } from './src/utils/audioIndex.js'
 import { readdirSync, readFileSync, existsSync, rmSync } from 'node:fs'
@@ -232,6 +235,163 @@ console.log('\n[sentences — splitSentenceSpans（P2-0 统计＋探针）]')
     probeSrc2.includes("q.get('mode') === 'sentence-probe'"))
   const probeHtml = readFileSync(join(__dirname, 'kokoro-probe.html'), 'utf8')
   t('探针页有句级探针按钮与读数区', probeHtml.includes('id="sentenceProbeBtn"') && probeHtml.includes('id="sentenceMetrics"'))
+}
+
+// ═══ 阅读器 v2 P2：方案 A 逐句生成计划 ＋ 拼接 ＋ timings v2（§8.4.2／§8.5.4）═══
+console.log('\n[audioPost — P2 方案 A：planSentenceChapter / stitchSentenceChapter / timings v2]')
+{
+  const eqJson = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+  const ch = {
+    title: 'Chapter 1',
+    paragraphs: [
+      { id: 'p-1', text: 'Mr. Utterson met Dr. Jekyll. They talked! Then left?' },
+      { id: 'p-2', text: '  Second paragraph only.  ' },
+      { id: 'p-3', text: '   ' },
+    ],
+  }
+  const plan = planSentenceChapter(ch)
+  t('P2 计划：标题组在前（kind=title, id=null）', plan[0]?.kind === 'title' && plan[0]?.id === null && plan[0]?.chunks.length === 1)
+  const p1 = plan.find(g => g.id === 'p-1')
+  t('P2 计划：按真句子切（Mr./Dr. 不断句）→ p-1 三句', p1 && p1.sentences.length === 3)
+  t('P2 计划：空段不进计划', !plan.some(g => g.id === 'p-3'))
+  t('P2 计划：charStart/charEnd 是原文偏移（slice === 句文本）',
+    p1.sentences.every(s => ch.paragraphs[0].text.slice(s.charStart, s.charEnd) === s.text))
+  t('P2 计划：句区间单调不重叠', (() => {
+    let prev = 0
+    for (const s of p1.sentences) { if (s.charStart < prev || s.charEnd <= s.charStart) return false; prev = s.charEnd }
+    return true
+  })())
+  t('P2 计划：句子区间吸附词边界（不切碎 token）', (() => {
+    const text = ch.paragraphs[0].text
+    const parts = text.split(/(\s+)/)
+    const bounds = new Set(); let pos = 0
+    for (const w of parts) { bounds.add(pos); pos += w.length; bounds.add(pos) }
+    return p1.sentences.every(s => bounds.has(s.charStart) && bounds.has(s.charEnd))
+  })())
+  t('P2 计划：覆盖全部非空白正文', (() => {
+    const text = ch.paragraphs[0].text
+    let covered = ''
+    let prev = 0
+    for (const s of p1.sentences) { covered += text.slice(prev, s.charStart) + s.text; prev = s.charEnd }
+    covered += text.slice(prev)
+    return covered.replace(/\s+/g, '') === text.replace(/\s+/g, '')
+  })())
+  t('P2 计划：countSentencePlanCalls = 各句 chunks 总和＋标题', (() => {
+    let want = 0
+    for (const g of plan) { if (g.chunks) want += g.chunks.length; for (const s of g.sentences || []) want += s.chunks.length }
+    return countSentencePlanCalls(plan) === want && want === 1 + 3 + 1
+  })())
+  // 单句 >400 字 → 句内 splitForTts 切块（不把句子拆成两条 timings）
+  {
+    const longSentence = ('word '.repeat(100)).trim() + '.'
+    const p2 = planSentenceChapter({ title: 'T', paragraphs: [{ id: 'pl', text: longSentence }] }, { readTitle: false })
+    t('单句 >400 字 → 句内多块但 timings 仍是一条句区间',
+      p2.length === 1 && p2[0].sentences.length === 1 && p2[0].sentences[0].chunks.length >= 2)
+  }
+  // stitchSentenceChapter：确定性样本数 → start === 累计样本数 / sr
+  {
+    const A = (n) => new Float32Array(n).fill(0.5)
+    const stitched = stitchSentenceChapter([
+      { id: null, kind: 'title', audio: A(100) }, // 0..100
+      { id: 'p-1', sentences: [
+        { charStart: 0, charEnd: 4, audio: A(200) }, // p1: gap350 → 450..650
+        { charStart: 5, charEnd: 9, audio: A(50) },  // +sentenceGap150 → 800..850
+      ] },
+      { id: 'p-2', sentences: [
+        { charStart: 0, charEnd: 5, audio: A(100) }, // +gap350 → 1200..1300
+      ] },
+    ], { sampleRate: 1000, gapSec: 0.35, sentenceGapSec: 0.15 })
+    const total = 100 + 350 + 200 + 150 + 50 + 350 + 100
+    t('stitchSentenceChapter：总长按 标题+gap+句+句gap+… 累加', stitched.samples.length === total && total === 1300)
+    t('SENTENCE_SILENCE_SEC = 0.15（P2 定稿句间静音）', SENTENCE_SILENCE_SEC === 0.15 && stitched.duration === 1.3)
+    t('段落 offsets：p-1 段首（过段间静音后）= 0.45；p-2 = 1.2',
+      stitched.offsets['p-1'] === 0.45 && stitched.offsets['p-2'] === 1.2)
+    t('标题不写 sentences、不写 offsets', stitched.sentences.every(s => s.paraId === 'p-1' || s.paraId === 'p-2') && !('null' in stitched.offsets))
+    t('句 start === 累计样本数 / 24000 公式（sampleRate=1000：450/1000、800/1000、1200/1000）',
+      stitched.sentences[0].start === 450 / 1000 && stitched.sentences[0].end === 650 / 1000 &&
+      stitched.sentences[1].start === 800 / 1000 && stitched.sentences[1].end === 850 / 1000 &&
+      stitched.sentences[2].start === 1200 / 1000 && stitched.sentences[2].end === 1300 / 1000)
+    t('句区间单调、不重叠（按 start 升序）', (() => {
+      for (let i = 1; i < stitched.sentences.length; i++) {
+        if (stitched.sentences[i].start < stitched.sentences[i - 1].end) return false
+      }
+      return true
+    })())
+    t('句间静音/段间静音处样本确为 0（边界校验）',
+      stitched.samples[200] === 0 && stitched.samples[300] === 0 && // 标题后段间静音
+      stitched.samples[700] === 0 && // 句间静音 650..800
+      stitched.samples[1000] === 0 && stitched.samples[1150] === 0) // 段间静音 850..1200
+    t('句起点样本处是句音频（非静音）',
+      stitched.samples[450] !== 0 && stitched.samples[800] !== 0 && stitched.samples[1200] !== 0)
+    // timingsOf → v2 JSON 形状
+    const timings = timingsOf(stitched)
+    t('timingsOf：有 sentences → v2 { version:2, duration, paragraphs, sentences }',
+      timings.version === 2 && timings.duration === 1.3 && eqJson(timings.paragraphs, { 'p-1': 0.45, 'p-2': 1.2 }) &&
+      timings.sentences.length === 3 && eqJson(timings.sentences[0], { paraId: 'p-1', charStart: 0, charEnd: 4, start: 0.45, end: 0.65 }))
+    t('timingsOf：v1（无 sentences）形状不变（旧测试/旧客户端）',
+      eqJson(timingsOf({ duration: 1, offsets: { a: 0 } }), { duration: 1, paragraphs: { a: 0 } }))
+    t('timingsOf 不带 samples', !('samples' in timings) && !('offsets' in timings))
+    // normalizeTimings：v2 round-trip / v1 补空 sentences / 坏输入 null
+    const norm = normalizeTimings(timings)
+    t('normalizeTimings v2：round-trip 保 version/sentences', norm.version === 2 && norm.sentences.length === 3 &&
+      eqJson(norm.sentences[0], timings.sentences[0]))
+    const v1 = normalizeTimings({ duration: 2, paragraphs: { p: 0 } })
+    t('normalizeTimings v1：version=1、sentences=[]', v1.version === 1 && v1.sentences.length === 0 && v1.paragraphs.p === 0)
+    t('normalizeTimings：坏输入 → null；坏句条被丢', normalizeTimings(null) === null && normalizeTimings([1]) === null &&
+      normalizeTimings({ version: 2, sentences: [{ paraId: 'p', charStart: 5, charEnd: 5, start: 0, end: 1 }, { paraId: '', charStart: 0, charEnd: 1, start: 0, end: 1 }, { paraId: 'p', charStart: 0, charEnd: 3, start: 0, end: 1 }] }).sentences.length === 1)
+    t('hasSentenceTimings：v2 true / v1 false', hasSentenceTimings(norm) === true && hasSentenceTimings(v1) === false)
+    // 查句（二分）与线性一致；静音间隙保持上一句
+    const sents = norm.sentences
+    t('sentenceAt：time<首句 → null；首句起点 → 第 0 句', sentenceAt(norm, 0.44) === null && sentenceAt(norm, 0.45) === sents[0])
+    t('sentenceAt：句区间内/静音间隙 → 上一句；下一句起点 → 下一句',
+      sentenceAt(norm, 0.5) === sents[0] && sentenceAt(norm, 0.7) === sents[0] && sentenceAt(norm, 0.8) === sents[1])
+    t('sentenceAt：末句之后 → 最后一句；负数/NaN → null',
+      sentenceAt(norm, 10) === sents[2] && sentenceAt(norm, -1) === null && sentenceAt(norm, NaN) === null)
+    t('sentenceIndexAt 二分与线性扫描一致（P2 映射）', (() => {
+      const times = [0, 0.44, 0.45, 0.46, 0.65, 0.7, 0.8, 0.85, 1.19, 1.2, 1.3, 2]
+      for (const tt of times) {
+        let want = -1
+        for (let i = 0; i < sents.length; i++) if (sents[i].start <= tt) want = i
+        if (sentenceIndexAt(sents, tt) !== want) return false
+      }
+      return sentenceIndexAt([], 1) === -1 && sentenceIndexAt(norm, 0) === -1
+    })())
+    t('sentenceKeyOf 稳定键', sentenceKeyOf(sents[0]) === 'p-1:0:4' && sentenceKeyOf(null) === '')
+  }
+  // 渲染段：token/wi 与旧模板 split 完全同序；DOM 文本不变量（textContent === para.text）
+  {
+    const src = 'Mr. Utterson met Dr. Jekyll. They talked!  Then left?'
+    const spans = splitSentenceSpans(src)
+    const segs = buildSentenceSegments(src, spans)
+    const flatTokens = segs.flatMap(s => s.tokens)
+    const oldTokens = src.split(/(\s+)/).map((word, wi) => ({ word, wi }))
+    t('buildSentenceSegments：token 顺序/word/wi 与旧 split 完全一致',
+      eqJson(flatTokens.map(tok => [tok.word, tok.wi]), oldTokens.map(tok => [tok.word, tok.wi])))
+    t('buildSentenceSegments：拼接 textContent === para.text（DOM 文本不变量）',
+      segs.map(s => s.tokens.map(tok => tok.word).join('')).join('') === src)
+    t('buildSentenceSegments：按句分段（≥3 段）且每 token 只出现一次',
+      segs.length >= 3 && new Set(flatTokens.map(tok => tok.wi)).size === flatTokens.length)
+    t('buildSentenceSegments：句段 charStart/charEnd 与 timings 句区间对齐',
+      segs.filter(s => !s.key.startsWith('gap-')).map(s => `${s.charStart}:${s.charEnd}`).join(',') ===
+      spans.map(s => `${s.charStart}:${s.charEnd}`).join(','))
+    t('buildSentenceSegments：v1 兜底（无 timings 区间）→ 本地切句仍成段',
+      buildSentenceSegments('One. Two.', []).filter(s => !s.key.startsWith('gap-')).length === 2)
+    t('buildSentenceSegments：每段 tokens 非空、wi 单调', (() => {
+      let last = -1
+      for (const s of segs) { if (!s.tokens.length) return false; for (const tok of s.tokens) { if (tok.wi <= last) return false; last = tok.wi } }
+      return true
+    })())
+  }
+  // 引擎来源级：P2 用逐句 plan/stitch（不 import engine，避免加载 kokoro-js）
+  const engineSrc = readFileSync(join(__dirname, 'src/generate/engine.js'), 'utf8')
+  t('engine 走方案 A（planSentenceChapter／stitchSentenceChapter／countSentencePlanCalls）',
+    engineSrc.includes('planSentenceChapter(') && engineSrc.includes('stitchSentenceChapter(') &&
+    engineSrc.includes('countSentencePlanCalls(') && !engineSrc.includes('planChapter('))
+  t('engine 返回 sentences（timings v2 来源）', /sentences:\s*stitched\.sentences/.test(engineSrc))
+  const chapGenSrc = readFileSync(join(__dirname, 'src/generate/chapterGen.js'), 'utf8')
+  t('chapterGen 的 timings 走 timingsOf（v2 自动带出）', chapGenSrc.includes('timingsOf(stitched)'))
+  const probeSrc3 = readFileSync(join(__dirname, 'src/generate/probe.js'), 'utf8')
+  t('probe 下载的 timings 也走 timingsOf（v2）', probeSrc3.includes('const timings = timingsOf(stitched)'))
 }
 
 // ═══ encodeWav ═══

@@ -17,6 +17,7 @@ import {
   mergeAudioIndex as writeMerge, timingsOf as writeTimings,
 } from './src/generate/audioUpload.js'
 import { createAudioQueue } from './src/composables/useAudioQueue.js'
+import { normalizeTimings, hasSentenceTimings, sentenceAt, sentenceIndexAt } from './src/utils/timings.js'
 import {
   AUTO_SAVE_INTERVAL_MS, RESUME_TAIL_GUARD_SEC, ENDED_POSITION_SEC,
   isElementPlaying, nextStateOnTimeUpdate, shouldAutoSave,
@@ -299,5 +300,56 @@ console.log('\n[audioCloud — D25 清空音频后的读侧口径：正文仍可
     /state\.value !== 'loading'\) return[\s\S]{0,120}clearPendingSeek\(\)/.test(apSrc) &&
     /\.catch\(\(err\) => \{[\s\S]{0,200}clearPendingSeek\(\)/.test(apSrc))
 }
+// ═══ 阅读器 v2 P2（§8.4.2／§8.5.4）：timings v2 读侧 ＋ 句级高亮接线 ═══
+{
+  console.log('\n[P2 — timings v2 读侧：规范化 / 二分查句 / 句级高亮接线]')
+  const v2 = {
+    version: 2, duration: 10,
+    paragraphs: { 'p-1': 0.45, 'p-2': 6.5 },
+    sentences: [
+      { paraId: 'p-1', charStart: 0, charEnd: 10, start: 0.45, end: 2 },
+      { paraId: 'p-1', charStart: 11, charEnd: 20, start: 2.15, end: 4.5 },
+      { paraId: 'p-2', charStart: 0, charEnd: 8, start: 6.5, end: 9 },
+    ],
+  }
+  const norm = normalizeTimings(v2)
+  t('normalizeTimings：v2 → version 2 + sentences/paragraphs 保留', norm.version === 2 && norm.sentences.length === 3 &&
+    norm.paragraphs['p-1'] === 0.45 && norm.duration === 10)
+  t('normalizeTimings：句条缺字段/倒置被丢、按 start 升序',
+    normalizeTimings({ version: 2, sentences: [{ paraId: 'p', charStart: 0, charEnd: 1, start: 9, end: 10 }, { paraId: 'p', charStart: 0, charEnd: 4, start: 1, end: 2 }, { paraId: 'p', charStart: 2, charEnd: 1, start: 0, end: 1 }] }).sentences[0].start === 1)
+  const v1 = normalizeTimings({ duration: 3, paragraphs: { p: 0 } })
+  t('normalizeTimings：v1 → version 1 / hasSentenceTimings false（段落级兜底）',
+    v1.version === 1 && v1.sentences.length === 0 && hasSentenceTimings(v1) === false && hasSentenceTimings(norm) === true)
+  t('sentenceAt：首句前 null；句间静音保持上一句；下一句起点切换',
+    sentenceAt(norm, 0.44) === null && sentenceAt(norm, 2.05).charStart === 0 &&
+    sentenceAt(norm, 2.15).charStart === 11 && sentenceAt(norm, 10) === norm.sentences[2])
+  t('sentenceIndexAt：二分与线性一致（P2 时间→句映射）', (() => {
+    const times = [-1, 0, 0.44, 0.45, 1, 2, 2.1, 2.15, 4.5, 6.49, 6.5, 9.99, 20]
+    for (const tt of times) {
+      let want = -1
+      norm.sentences.forEach((s, i) => { if (s.start <= tt) want = i })
+      const want2 = tt < 0 ? -1 : want
+      if (sentenceIndexAt(norm.sentences, tt) !== want2) return false
+    }
+    return true
+  })())
+  const rv = readFileSync(new URL('./src/views/ReaderView.vue', import.meta.url), 'utf8')
+  t('ReaderView 引 timings 单一来源 + 段落 token 句子分段器',
+    rv.includes("from '../utils/timings.js'") && rv.includes("from '../utils/sentences.js'") &&
+    rv.includes('normalizeTimings(await res.json())'))
+  t('loadTimings 走 normalizeTimings（v1/v2 同形入口）', rv.includes('timingsCache[key] = res.ok ? normalizeTimings(await res.json()) : null'))
+  t('句级高亮：currentSentence 二分查找（sentenceAt）', /const currentSentence = computed\([\s\S]{0,220}sentenceAt\(audioTimings\.value\?\.sentences/.test(rv))
+  t('DOM：段落内 <span class="sentence"><span class="word">… 保留 tok.wi / data-idx',
+    /<template v-for="seg in paraSegments\(para\)"[\s\S]{0,500}class="sentence"[\s\S]{0,600}v-for="tok in seg\.tokens"[\s\S]{0,600}:data-idx="tok\.wi"/.test(rv))
+  t('playing-sentence 高亮只在 timings v2 有句级时启用；v1 兜底段落级 playing-para',
+    rv.includes("'playing-sentence': isPlayingSentence(para.id, seg)") &&
+    rv.includes("'playing-para': !hasSentenceTimings && para.id === playingParaId") &&
+    rv.includes('function isPlayingSentence('))
+  t('句级高亮 CSS 有 .sentence.playing-sentence', /\.sentence\.playing-sentence\s*\{/.test(rv))
+  t('emit(time) 驱动的 playingParaId 仍保留（v1/滚动跟随）',
+    rv.includes('const playingParaId = computed') && rv.includes('audioTime.value = t') &&
+    /watch\(playingParaId,/.test(rv))
+}
+
 console.log(`\n═══ 结果: ${pass} 通过, ${fail} 失败 ═══`)
 process.exit(fail ? 1 : 0)

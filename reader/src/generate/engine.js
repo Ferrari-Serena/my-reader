@@ -15,7 +15,7 @@
 import { KokoroTTS, env } from 'kokoro-js'
 import {
   SAMPLE_RATE, TTS_CHUNK_CHARS,
-  planChapter, concatF32, stitchChapter,
+  planSentenceChapter, countSentencePlanCalls, concatF32, stitchSentenceChapter,
 } from './audioPost.js'
 
 export const MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX'
@@ -239,18 +239,19 @@ export async function generateChapter({
 } = {}) {
   if (!inst) throw new Error('模型未加载')
   if (!chapter) throw new Error('没有章节')
-  // readTitle 不传 → 交给 planChapter 的默认（shouldReadTitle(chapter) 单一口径，§8.5.1 P0）
-  const items = planChapter(chapter, readTitle === undefined ? {} : { readTitle })
-  const totalChunks = items.reduce((n, it) => n + it.chunks.length, 0)
-  if (onPlan) onPlan({ paragraphs: items.length, chunks: totalChunks })
+  // 阅读器 v2 P2（§8.4.5 定稿方案 A）：按真句子合成，句间插 SENTENCE_SILENCE_SEC；
+  // 每句写 timings v2 sentence 区间。readTitle 缺省仍走 shouldReadTitle(chapter) 单一口径。
+  const plan = planSentenceChapter(chapter, readTitle === undefined ? {} : { readTitle })
+  const totalChunks = countSentencePlanCalls(plan)
+  const totalSentences = plan.reduce((n, g) => n + (Array.isArray(g.sentences) ? g.sentences.length : 0), 0)
+  if (onPlan) onPlan({ paragraphs: plan.filter(g => g.kind === 'paragraph').length, chunks: totalChunks, sentences: totalSentences })
   const t0 = now()
   let done = 0
   let cancelled = false
-  const groups = []
-  for (const it of items) {
-    if (shouldCancel && shouldCancel()) { cancelled = true; break }
+  const outGroups = []
+  const synthChunks = async (chunks, paragraphId) => {
     const parts = []
-    for (const chunk of it.chunks) {
+    for (const chunk of chunks) {
       if (shouldCancel && shouldCancel()) { cancelled = true; break }
       const tc = now()
       const raw = await inst.generate(chunk, { voice })
@@ -260,18 +261,35 @@ export async function generateChapter({
       const sr = (raw && raw.sampling_rate) || sampleRate
       if (onChunk) {
         onChunk({
-          index: done, total: totalChunks, paragraphId: (it.id === null ? null : it.id),
+          index: done, total: totalChunks, paragraphId: (paragraphId === null ? null : paragraphId),
           chars: chunk.length, ms: now() - tc, audioLen: audio.length,
           seconds: audio.length / sr, elapsedMs: now() - t0,
         })
       }
     }
-    if (parts.length) groups.push({ id: it.id, audio: concatF32(parts) })
+    return concatF32(parts)
+  }
+  for (const group of plan) {
+    if (shouldCancel && shouldCancel()) { cancelled = true; break }
+    if (group.kind === 'title') {
+      const audio = await synthChunks(group.chunks, null)
+      if (audio && audio.length) outGroups.push({ id: null, kind: 'title', audio })
+      continue
+    }
+    const outSentences = []
+    for (const s of group.sentences) {
+      if (shouldCancel && shouldCancel()) { cancelled = true; break }
+      const audio = await synthChunks(s.chunks, group.id)
+      if (audio && audio.length) {
+        outSentences.push({ charStart: s.charStart, charEnd: s.charEnd, audio })
+      }
+    }
+    if (outSentences.length) outGroups.push({ id: group.id, kind: 'paragraph', sentences: outSentences })
   }
   const synthMs = now() - t0
-  const stitched = stitchChapter(groups, { sampleRate })
+  const stitched = stitchSentenceChapter(outGroups, { sampleRate })
   return {
-    samples: stitched.samples, offsets: stitched.offsets, duration: stitched.duration,
-    groups, chunks: done, totalChunks, synthMs, cancelled,
+    samples: stitched.samples, offsets: stitched.offsets, sentences: stitched.sentences,
+    duration: stitched.duration, groups: outGroups, chunks: done, totalChunks, synthMs, cancelled,
   }
 }
