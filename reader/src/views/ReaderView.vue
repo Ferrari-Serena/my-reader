@@ -966,17 +966,32 @@ watch(bottomDockRef, (el) => {
 })
 onBeforeUnmount(() => { if (dockRO) dockRO.disconnect() })
 
+const following = ref(true)
+const FOLLOW_STOP_EVENTS = ['wheel', 'touchmove', 'keydown']
+let programmaticScrollAt = 0
+function stopFollowing() { following.value = false }
+// 滚动（含滚动条拖动/键盘翻页/触控滑动）→ 暂停跟随；程序 scrollIntoView 触发的 scroll 用时间窗忽略
+function onFollowScroll() {
+  if (Date.now() - programmaticScrollAt < 1200) return
+  following.value = false
+}
+
 function paraStart(paraId) {
   const t = audioTimings.value?.paragraphs
-  return t && paraId in t ? t[paraId] : null
+  const s = t && paraId in t ? t[paraId] : null
+  return typeof s === 'number' && Number.isFinite(s) ? s : null
 }
 
 function playFromPara(paraId) {
   const s = paraStart(paraId)
-  if (s !== null) audioPlayerRef.value?.playFrom(s)
+  if (s !== null) {
+    following.value = true
+    audioPlayerRef.value?.playFrom(s)
+  }
 }
 
 function onAudioTime(t) {
+  if (t >= 0 && audioTime.value < 0) following.value = true
   audioTime.value = t
 }
 
@@ -984,8 +999,8 @@ const sortedStarts = computed(() => {
   const t = audioTimings.value?.paragraphs
   if (!t) return []
   return Object.entries(t)
-    .map(([id, s]) => ({ id, s: Number(s) }))
-    .filter(e => Number.isFinite(e.s))
+    .filter(([, s]) => typeof s === 'number' && Number.isFinite(s))
+    .map(([id, s]) => ({ id, s }))
     .sort((a, b) => a.s - b.s)
 })
 
@@ -999,19 +1014,14 @@ const playingParaId = computed(() => {
   return cur
 })
 
-// 高亮段落变化时滚动跟随——但只在用户"还在跟读"时（上一个高亮段落在视口内）。
-// 用户手动滚到别处阅读时不打断；播放中点段落 ▶ 属于主动定位，也视为跟读。
-watch(playingParaId, (id, oldId) => {
-  if (!id) return
-  if (oldId) {
-    const oldEl = document.getElementById('para-' + oldId)
-    if (oldEl) {
-      const r = oldEl.getBoundingClientRect()
-      const inView = r.bottom > 0 && r.top < window.innerHeight
-      if (!inView) return // 用户已滚去别处，不拉回
-    }
-  }
-  document.getElementById('para-' + id)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+// 高亮段落变化时滚动跟随——用户滚动或按键后暂停跟随，
+// 点段落 ▶ 或重新起播后恢复。
+watch(playingParaId, (id) => {
+  if (!id || !following.value) return
+  const el = document.getElementById('para-' + id)
+  if (!el) return
+  programmaticScrollAt = Date.now()
+  el.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
 })
 
 // ---- 阅读进度持久化 ----
@@ -1796,6 +1806,11 @@ onMounted(() => {
   for (const ev of TOUCH_EVENTS) {
     window.addEventListener(ev, markTouched, { passive: true, once: true })
   }
+  // 用户主动滚动或按键 → 暂停自动跟随；scroll 兜住滚动条拖动等没有 wheel/touchmove 的情况
+  for (const ev of FOLLOW_STOP_EVENTS) {
+    window.addEventListener(ev, stopFollowing, { passive: true })
+  }
+  window.addEventListener('scroll', onFollowScroll, { passive: true })
 })
 
 onBeforeUnmount(() => {
@@ -1807,6 +1822,8 @@ onBeforeUnmount(() => {
   window.removeEventListener('scroll', hideNoteBar, true)
   document.removeEventListener('click', onDocClickHideBar)
   for (const ev of TOUCH_EVENTS) window.removeEventListener(ev, markTouched)
+  for (const ev of FOLLOW_STOP_EVENTS) window.removeEventListener(ev, stopFollowing)
+  window.removeEventListener('scroll', onFollowScroll)
 })
 </script>
 
@@ -2087,6 +2104,9 @@ onBeforeUnmount(() => {
   color: var(--text-primary);
   text-align: justify;
   hyphens: auto;
+  /* 自动滚动定位时避开吸顶顶栏与底部停靠区 */
+  scroll-margin-top: 56px;
+  scroll-margin-bottom: var(--dock-pad);
 }
 
 .paragraph.playing-para {
