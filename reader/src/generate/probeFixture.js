@@ -35,3 +35,26 @@ export const PROBE_FIXTURE = {
     },
   ],
 }
+
+/**
+ * P2-0（方案台账 §8.4.5）逐句耗时探针夹具。
+ * 在 PROBE_FIXTURE 三段之外加一段 >400 字符、7 句的长段：现行 chunk 合成对该段只会产生 2 次调用
+ * （splitForTts 贪心合并多句到 ≤400），而方案 A 逐句合成要 7 次 —— 调用量差与逐句固定开销
+ * 都在这一段上暴露出来。
+ */
+export const PROBE_SENTENCE_LONG_PARAGRAPH =
+  'Before sunrise the market square was almost empty, and the shutters along the north wall were still closed. A thin mist drifted over the cobbles, carrying the smell of wet bread and cold iron. Somewhere behind the bakery a door creaked open, then closed again. The first cart arrived slowly, its wheels clicking over the loose stones. A woman in a blue coat set down two baskets and watched the sky. By the time the bell rang, half the street had filled with voices. Nobody seemed to notice the stranger who stood quietly at the corner and counted every face that passed.'
+
+export const PROBE_SENTENCE_FIXTURE = {
+  title: `Sentence timing probe (${PROBE_FIXTURE_SENTINEL})`,
+  chapters: [
+    {
+      id: 'ch-01',
+      title: 'Sentence timing · Chapter 1',
+      paragraphs: [
+        ...PROBE_FIXTURE.chapters[0].paragraphs,
+        { id: 'p-004', text: PROBE_SENTENCE_LONG_PARAGRAPH },
+      ],
+    },
+  ],
+}

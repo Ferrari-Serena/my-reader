@@ -67,6 +67,13 @@
 </section>
 
 <section class="card">
+  <h2>③b P2-0 句级耗时探针（方案 A 逐句合成 vs 现 chunk 切块）</h2>
+  <p class="sub" style="margin:0 0 6px">同一章跑两遍：先按现行 planChapter 的 chunks，再按真句子逐句合成；比较调用次数／合成耗时／音频时长。</p>
+  <button id="sentenceProbeBtn" disabled>跑句级耗时探针</button>
+  <div id="sentenceMetrics" class="mono"></div>
+</section>
+
+<section class="card">
   <h2>④ 试听与读数</h2>
   <audio id="audio" controls></audio>
   <div id="metrics" class="mono"></div>

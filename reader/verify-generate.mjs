@@ -24,6 +24,8 @@ import {
   stillPending, estimateRemainingMs, formatEta,
 } from './src/generate/audioGenGate.js'
 import { generateChapterAudio } from './src/generate/chapterGen.js'
+import { splitSentenceSpans, splitSentences } from './src/utils/sentences.js'
+import { PROBE_SENTENCE_FIXTURE, PROBE_SENTENCE_LONG_PARAGRAPH } from './src/generate/probeFixture.js'
 import { chapterHasAudio } from './src/utils/audioIndex.js'
 import { readdirSync, readFileSync, existsSync, rmSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
@@ -167,6 +169,69 @@ console.log('\n[audioPost — shouldReadTitle：标题朗读唯一口径（P0）
     /const chapterSpeech = computed[\s\S]{0,1200}shouldReadTitle\(currentChapter\.value\)/.test(viewSrc))
   const engSrc = readFileSync(join(__dirname, 'src/generate/engine.js'), 'utf8')
   t('engine.generateChapter 不再写死 readTitle=true（缺省交回 planChapter）', !/readTitle = true/.test(engSrc))
+}
+
+// ═══ 阅读器 v2 P2-0：句子切分（方案 A 逐句合成用的真句子；§8.4.5）═══
+console.log('\n[sentences — splitSentenceSpans（P2-0 统计＋探针）]')
+{
+  const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+  t('无标点 → 整段一句', eq(splitSentences('No punctuation here'), ['No punctuation here']))
+  t('空串/纯空白 → []', eq(splitSentences(''), []) && eq(splitSentences('   '), []))
+  t('缩写不断句（Mr./Dr.）',
+    eq(splitSentences('Mr. Utterson met Dr. Jekyll at noon. Then he left.'), ['Mr. Utterson met Dr. Jekyll at noon.', 'Then he left.']))
+  t('姓名首字母不断句（J. R. R.）',
+    eq(splitSentences('J. R. R. Tolkien wrote it. U.S.A. is big.'), ['J. R. R. Tolkien wrote it.', 'U.S.A. is big.']))
+  t('小数不断句（3.14）',
+    eq(splitSentences('Pi is 3.14 roughly. That is fine.'), ['Pi is 3.14 roughly.', 'That is fine.']))
+  t('点分缩写不断句（e.g./i.e.）',
+    eq(splitSentences('Use a tool, e.g. this one; i.e. it works. Done.'), ['Use a tool, e.g. this one; i.e. it works.', 'Done.']))
+  t('句末引号/括号跟着上一句（“Hello.”）',
+    eq(splitSentences('He said, “Hello.” Then left! Did he?'), ['He said, “Hello.”', 'Then left!', 'Did he?']))
+  t('中文标点句末切分', eq(splitSentences('中文句子。第二句！第三句？'), ['中文句子。', '第二句！', '第三句？']))
+  t('省略号算句末', eq(splitSentences('Wait... What? Yes.'), ['Wait...', 'What?', 'Yes.']))
+  t('首尾空白不入口（charStart/charEnd 已去空白）', (() => {
+    const src = '  leading and trailing.   '
+    const [s] = splitSentenceSpans(src)
+    return s.charStart === 2 && s.charEnd === 23 && s.text === 'leading and trailing.'
+  })())
+  // 不变量：text === 原文 slice；charStart 单调递增、不重叠；span 间空隙全是空白（覆盖全部非空白）
+  {
+    const samples = [
+      'Mr. Utterson the lawyer was a man. He was cold.',
+      'He said, “Hello.” Then left! Did he?',
+      '中文句子。第二句！第三句？',
+      '  a  b.   c?   ',
+      'Pi is 3.14 roughly. That is fine.',
+      'One long sentence without any end punctuation at all',
+    ]
+    let ok = true
+    for (const src of samples) {
+      const spans = splitSentenceSpans(src)
+      let prevEnd = 0
+      for (const s of spans) {
+        if (s.text !== src.slice(s.charStart, s.charEnd)) ok = false
+        if (s.charStart < prevEnd || s.charEnd <= s.charStart) ok = false
+        for (const ch of src.slice(prevEnd, s.charStart)) if (!/\s/.test(ch)) ok = false
+        prevEnd = s.charEnd
+      }
+      for (const ch of src.slice(prevEnd)) if (!/\s/.test(ch)) ok = false
+    }
+    t('不变量：text===slice、单调不重叠、覆盖全部非空白字符', ok)
+  }
+  // P2-0 探针夹具：长段 >400 字符且 ≥6 句（chunk 合成只 2 次 vs 逐句 ~7 次）
+  t('P2-0 夹具：长段 >400 字符且 ≥6 句', PROBE_SENTENCE_LONG_PARAGRAPH.length > 400 &&
+    splitSentences(PROBE_SENTENCE_LONG_PARAGRAPH).length >= 6)
+  t('P2-0 夹具：段落并入 PROBE_SENTENCE_FIXTURE（原 3 段＋长段）',
+    PROBE_SENTENCE_FIXTURE.chapters[0].paragraphs.length === 4 &&
+    PROBE_SENTENCE_FIXTURE.chapters[0].paragraphs[3].text === PROBE_SENTENCE_LONG_PARAGRAPH)
+  const probeSrc2 = readFileSync(join(__dirname, 'src/generate/probe.js'), 'utf8')
+  t('probe.js 接句级耗时探针（runProbeCalls / sentenceProbe / dataset.probeSentenceResult）',
+    probeSrc2.includes('function sentenceProbePlan()') && probeSrc2.includes('async function sentenceProbe()') &&
+    probeSrc2.includes('dataset.probeSentenceResult') && probeSrc2.includes('function runProbeCalls('))
+  t('probe.js 支持 headless 模式 mode=sentence-probe',
+    probeSrc2.includes("q.get('mode') === 'sentence-probe'"))
+  const probeHtml = readFileSync(join(__dirname, 'kokoro-probe.html'), 'utf8')
+  t('探针页有句级探针按钮与读数区', probeHtml.includes('id="sentenceProbeBtn"') && probeHtml.includes('id="sentenceMetrics"'))
 }
 
 // ═══ encodeWav ═══

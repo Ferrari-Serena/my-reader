@@ -15,7 +15,7 @@
  * 除了 WAV／timings，还出一份 mp3 并显示体积（「一章到底多大」）。上传 UI 归块 D 的面板。
  */
 import {
-  SAMPLE_RATE, planChapter, encodeWav, realtimeFactor, shouldReadTitle,
+  SAMPLE_RATE, planChapter, encodeWav, realtimeFactor, shouldReadTitle, splitForTts,
 } from './audioPost.js'
 import { MP3_KBPS, encodeMp3, loadLame } from './audioEncode.js'
 import {
@@ -24,10 +24,12 @@ import {
   hasWebGPU, describeGpu, deviceOptions, dtypeOptions,
   loadModel as loadKokoro, currentTts, generateChapter, mb,
 } from './engine.js'
-import { PROBE_FIXTURE } from './probeFixture.js'
+import { PROBE_FIXTURE, PROBE_SENTENCE_FIXTURE } from './probeFixture.js'
+import { splitSentenceSpans } from '../utils/sentences.js'
 
 const FALLBACK_BOOKS = [
   { id: 'probe-fixture', title: 'Probe fixture (local)' },
+  { id: 'probe-sentence', title: 'Probe sentence timing (P2-0)' },
 ]
 
 const $ = (id) => document.getElementById(id)
@@ -149,6 +151,7 @@ async function loadByoBooks() {
 
 async function fetchBuiltinBookData(bookId) {
   if (bookId === 'probe-fixture') return PROBE_FIXTURE
+  if (bookId === 'probe-sentence') return PROBE_SENTENCE_FIXTURE
   const r = await fetch(`/books/${bookId}/chapters.json`)
   if (!r.ok) throw new Error(`chapters.json ${r.status}`)
   const j = await r.json()
@@ -208,7 +211,12 @@ async function loadChapter() {
 }
 
 // ── ④ 生成 ──────────────────────────────────────────────────────────────────
-function refreshGenBtn() { $('genBtn').disabled = busy || !currentTts() || !chapter }
+function refreshGenBtn() {
+  const off = busy || !currentTts() || !chapter
+  $('genBtn').disabled = off
+  const sp = $('sentenceProbeBtn')
+  if (sp) sp.disabled = off
+}
 
 async function generate() {
   if (busy || !currentTts() || !chapter) return
@@ -275,6 +283,105 @@ async function generate() {
   }
 }
 
+// ── ⑤ P2-0 逐句耗时探针（方案台账 §8.4.5）：现 chunk 合成 vs 方案 A 逐句合成 ──────────
+// 同一章跑两遍：第一遍按现行 planChapter 的 chunks（块 ≠ 句）；第二遍按真句子
+// （utils/sentences.js splitSentenceSpans）逐句合成。量：调用次数、合成总耗时、音频总时长、
+// 每调用均摊与额外调用均摊；结果写 #sentenceMetrics 与 <html data-probe-sentence-result>。
+function sentenceProbePlan() {
+  const readTitle = shouldReadTitle(chapter)
+  const items = planChapter(chapter, { readTitle })
+  const chunkCalls = items.flatMap(it => it.chunks)
+  const sentenceCalls = []
+  if (readTitle) {
+    for (const c of splitForTts(String(chapter.title || '').trim())) {
+      if (c) sentenceCalls.push({ kind: 'title', id: null, text: c })
+    }
+  }
+  for (const p of chapter.paragraphs || []) {
+    const text = String(p?.text ?? '').replace(/\s+/g, ' ').trim()
+    if (!text) continue
+    for (const sp of splitSentenceSpans(text)) {
+      for (const c of splitForTts(sp.text)) {
+        if (c) sentenceCalls.push({ kind: 'sentence', id: p.id, text: c })
+      }
+    }
+  }
+  return { readTitle, chunkCalls, sentenceCalls }
+}
+
+async function runProbeCalls(inst, calls, voice, kind) {
+  let synthMs = 0
+  let audioSec = 0
+  let audioSamples = 0
+  let count = 0
+  for (let i = 0; i < calls.length; i++) {
+    if (cancelled) break
+    const text = typeof calls[i] === 'string' ? calls[i] : calls[i].text
+    const t0 = performance.now()
+    const raw = await inst.generate(text, { voice })
+    const dt = performance.now() - t0
+    const audio = raw && raw.audio ? raw.audio : new Float32Array(0)
+    const sr = (raw && raw.sampling_rate) || SAMPLE_RATE
+    synthMs += dt
+    audioSamples += audio.length
+    audioSec += audio.length / sr
+    count++
+    log(`  [句级探针/${kind}] ${i + 1}/${calls.length} ${text.length}c → ${dt.toFixed(0)}ms / ${(audio.length / sr).toFixed(2)}s`)
+  }
+  return { calls: count, synthMs, audioSec, audioSamples }
+}
+
+async function sentenceProbe() {
+  if (busy || !currentTts() || !chapter) return null
+  busy = true; cancelled = false
+  $('sentenceProbeBtn').disabled = true
+  $('genBtn').disabled = true
+  $('cancelBtn').disabled = false
+  const voice = $('voiceSel').value || DEFAULT_VOICE
+  try {
+    const inst = currentTts()
+    const plan = sentenceProbePlan()
+    log(`[句级探针] chunk 调用 ${plan.chunkCalls.length} 次 → 逐句 ${plan.sentenceCalls.length} 次（${plan.readTitle ? '含标题' : '不读标题'}）`)
+    setText('sentenceMetrics', `跑现 chunk 切块（${plan.chunkCalls.length} 次）…`)
+    const chunk = await runProbeCalls(inst, plan.chunkCalls, voice, 'chunk')
+    if (cancelled) throw new Error('已取消')
+    setText('sentenceMetrics', `跑逐句（${plan.sentenceCalls.length} 次）… chunk 已用 ${(chunk.synthMs / 1000).toFixed(1)}s`)
+    const sentence = await runProbeCalls(inst, plan.sentenceCalls, voice, 'sentence')
+    if (cancelled && sentence.calls === 0) throw new Error('已取消')
+    const extraCalls = sentence.calls - chunk.calls
+    const result = {
+      kind: 'sentence-probe',
+      chapterId: chapter.id || 'paste',
+      readTitle: plan.readTitle,
+      chunk: { ...chunk, msPerCall: chunk.calls ? chunk.synthMs / chunk.calls : 0 },
+      sentence: { ...sentence, msPerCall: sentence.calls ? sentence.synthMs / sentence.calls : 0 },
+      callsRatio: chunk.calls ? sentence.calls / chunk.calls : 0,
+      synthMsRatio: chunk.synthMs > 0 ? sentence.synthMs / chunk.synthMs : 0,
+      audioSecRatio: chunk.audioSec > 0 ? sentence.audioSec / chunk.audioSec : 0,
+      fixedOverheadMsPerExtraCall: extraCalls > 0 ? (sentence.synthMs - chunk.synthMs) / extraCalls : 0,
+      device: $('deviceSel').value, dtype: $('dtypeSel').value, voice,
+    }
+    document.documentElement.dataset.probeSentenceResult = JSON.stringify(result)
+    const text =
+      `chunk: ${chunk.calls} 次调用 · 合成 ${(chunk.synthMs / 1000).toFixed(1)}s · 音频 ${chunk.audioSec.toFixed(1)}s\n` +
+      `sentence: ${sentence.calls} 次调用 · 合成 ${(sentence.synthMs / 1000).toFixed(1)}s · 音频 ${sentence.audioSec.toFixed(1)}s\n` +
+      `调用 ×${result.callsRatio.toFixed(2)} · 合成耗时 ×${result.synthMsRatio.toFixed(2)} · 音频时长 ×${result.audioSecRatio.toFixed(2)} · 额外调用均摊 ${result.fixedOverheadMsPerExtraCall.toFixed(0)}ms\n` +
+      `device=${result.device} dtype=${result.dtype} voice=${voice}`
+    setText('sentenceMetrics', text)
+    log('[句级探针] ' + text.replace(/\n/g, ' · '))
+    return result
+  } catch (e) {
+    setText('sentenceMetrics', '❌ 句级探针失败：' + (e && e.message))
+    log('[句级探针] 失败 ' + (e && e.stack || e))
+    return null
+  } finally {
+    busy = false
+    $('cancelBtn').disabled = true
+    $('loadModelBtn').disabled = false
+    refreshGenBtn()
+  }
+}
+
 function heapMB() {
   const m = performance.memory
   return m ? (m.usedJSHeapSize / 1048576).toFixed(0) : 'n/a'
@@ -286,6 +393,7 @@ function bind() {
   $('loadModelBtn').addEventListener('click', loadModel)
   $('loadChapterBtn').addEventListener('click', loadChapter)
   $('genBtn').addEventListener('click', generate)
+  $('sentenceProbeBtn').addEventListener('click', sentenceProbe)
   $('cancelBtn').addEventListener('click', () => { cancelled = true; log('[gen] 取消请求已发出') })
   $('sourceSel').addEventListener('change', () => {
     const s = $('sourceSel').value
@@ -314,6 +422,16 @@ async function autoRun() {
     await loadModel()
     const inst = currentTts()
     if (!inst) throw new Error('模型未就绪（见 #modelStatus）')
+    if (q.get('mode') === 'sentence-probe') {
+      $('sourceSel').value = 'builtin'
+      $('bookSel').value = q.get('book') || 'probe-sentence'
+      await loadChapter()
+      if (!chapter) throw new Error('探针章节加载失败')
+      const result = await sentenceProbe()
+      if (!result) throw new Error('句级探针没有产出')
+      document.documentElement.dataset.probeAuto = 'done'
+      return
+    }
     const text = q.get('text') || 'Hello from the my-reader audio probe.'
     const t0 = performance.now()
     const raw = await inst.generate(text, { voice: $('voiceSel').value || DEFAULT_VOICE })
