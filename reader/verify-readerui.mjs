@@ -79,7 +79,8 @@ t('clear 走音频路由（不是删书路由）', clearBookAudioPath('bk_demo')
   genApi.includes("clearBookAudioPath(bookId)"))
 t('书架：gen 入口由 genApi 三态判定', bookList.includes('genEntryState(') && bookList.includes('function genOf(') && bookCard.includes("v-if=\"gen\""))
 t('书架：clear 入口由 genApi 判定并二次确认', bookList.includes('clearEntryState(') && bookList.includes('clearAudioConfirm(') && bookList.includes('clearBookAudioRemote('))
-t('书架：进度读真实 chapterIds（progressOfBook）', bookList.includes('progressOfBook(book, loadPosition)') && progressUtil.includes('chapterIds'))
+t('书架：进度读真实 chapterIds（progressOfBook，带 chapterRoles/音频索引判正文分母）',
+  bookList.includes('progressOfBook(book, loadPosition') && progressUtil.includes('chapterIds') && progressUtil.includes('effectiveRole'))
 t('阅读器：真实书体内置/BYO 两路（无示例数据）', reader.includes('loadBuiltinBook()') && reader.includes('loadByoBook()') &&
   reader.includes("await loadByoBook()") && reader.includes("await loadBuiltinBook()"))
 t('阅读器：章内生成面板已撤（D21-b），只留状态轮询', reader.includes('fetchGenStatus(') &&
@@ -117,7 +118,7 @@ item('章标题', titleLabel && titleTotal ? 'PRESENT' : 'PARTIAL',
     ? `阅读页顶栏显示章名（topbar-title）${titleTotal ? '＋「共 N 章」' : '，「共 N 章」缺'}`
     : '未找到章标题')
 
-const tocEntry = has(reader, />目录</) && has(reader, /<TocSheet/) && has(reader, /@jump="jumpToChapter"/)
+const tocEntry = has(reader, />目录</) && has(reader, /<TocSheet/) && has(reader, /@jump="jumpToTocChapter"/)
 const tocBody = has(toc, /toc-dropdown/) && has(toc, /v-for="\(ch, i\) in tocItems"/) && has(toc, /noAudioLabel/) && has(toc, /toc-check/)
 item('目录', tocEntry && tocBody ? 'PRESENT' : 'MISSING',
   'ReaderView 顶栏「目录」唯一入口 → TocSheet.vue 遮罩（章列表＋无音频标记＋当前章 ●＋进度头部）')
@@ -144,13 +145,37 @@ t('顶栏更多：外点关闭（backdrop → closeMore）',
   has(reader, /topbar-menu-backdrop/) && has(reader, /@click="closeMore"/))
 
 // 进度并入目录遮罩头部（§3.3）：不再单画进度行
-const readerProgress = has(toc, /全书已读 \{\{ bookProgress \}\}% · 第 \{\{ currentIndex \+ 1 \}\} \/ \{\{ total \}\} 章/) &&
+const readerProgress = has(toc, /全书已读 \{\{ bookProgress \}\}%/) &&
+  has(toc, /第 \{\{ currentIndex \+ 1 \}\} \/ \{\{ total \}\} 章/) &&
   has(reader, /:book-progress="bookProgress"/) && !has(reader, /progress-row/)
 const progressUsedInReader = has(reader, /progressOfBook/)
 item('进度', readerProgress ? 'PRESENT' : (progressUsedInReader ? 'PARTIAL' : 'MISSING'),
   readerProgress
     ? '进度并入 TocSheet 头部（全书已读 % · 第 i / M 章），阅读页不再单画进度行'
     : `TocSheet 头部进度未接上；ReaderView ${progressUsedInReader ? '已引用 progressOfBook' : '未引用'}`)
+
+// 阅读器 v2 P0（方案台账 §8.5.1 / §8.4.1）：前置后置不进目录、不播放、不给生成轮询
+t('目录只列正文章节（effectiveRole 过滤 + 目录下标映射回全章表）',
+  reader.includes('effectiveRole(ch, audioIndex.value) === \'body\'') &&
+  reader.includes(':toc-items="tocItems"') && reader.includes(':current-index="tocCurrentIndex"') &&
+  reader.includes('function jumpToTocChapter'))
+t('chapterSpeech 标题由 shouldReadTitle 统一判定（与 planChapter/probe 同源）',
+  reader.includes("from '../utils/chapterTitle.js'") && reader.includes('shouldReadTitle(currentChapter.value)'))
+t('前置/后置：播放器 hasAudio 与 noAudioReason 均带 chapter（effectiveRole 唯一口径）',
+  reader.includes('noAudioReason(audioIndex.value, currentChapter.value?.id, currentChapter.value)') &&
+  reader.includes('chapterHasAudio(audioIndex.value, currentChapter.value?.id, currentChapter.value)'))
+t('前置/后置：音频队列、生成轮询、点播都按 chapter 角色拦',
+  reader.includes('chapterHasAudio(audioIndex.value, item.chapterId, item.chapter)') &&
+  reader.includes("effectiveRole(currentChapter.value, audioIndex.value) !== 'body'") &&
+  reader.includes('if (!currentChapterHasAudio.value) return'))
+t('播放器：前后置章不给播放、也不给浏览器朗读兜底',
+  player.includes('ttsFallbackBlocked') && player.includes('isNonBodyReason(props.noAudioReason)') &&
+  player.includes('&& !ttsFallbackBlocked') && player.includes(':disabled="ttsFallbackBlocked"'))
+t('生成入口只列正文章节（GenerateAudioView 用 effectiveRole 过滤）', (() => {
+  const genView = read('src/views/GenerateAudioView.vue')
+  return genView.includes("import { effectiveRole } from '../utils/audioIndex.js'") &&
+    genView.includes("effectiveRole(ch, roleIndex.value) === 'body'")
+})())
 
 t('章节切换：只剩正文末一处（← 上一章／下一章 →）', has(reader, /class="chapter-switch"/) &&
   has(reader, /← 上一章/) && has(reader, />下一章 →</) && !has(reader, /ChapterNav/))

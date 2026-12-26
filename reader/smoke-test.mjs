@@ -63,7 +63,7 @@ await v.remove('go')
 t('remove reactivity', !v.has('go') && !v.savedSet.value.has('go'))
 
 // 8. 缺音频降级口径（audio-index.json → 章表徽标 / 播放器提示）
-const { chapterHasAudio, noAudioReason, tocMissingAudio, noAudioLabel, noAudioTooltip, autoContinueTarget } =
+const { chapterHasAudio, noAudioReason, tocMissingAudio, noAudioLabel, noAudioTooltip, autoContinueTarget, effectiveRole, isNonBodyReason } =
   await import('./src/utils/audioIndex.js')
 const mixed = { withAudio: ['ch-03'], missing: { 'ch-01': 'front_matter', 'ch-04': 'unrecorded' } }
 t('清单里没有的章 → 有音频', chapterHasAudio(mixed, 'ch-03'))
@@ -86,6 +86,52 @@ t('清单缺失不妄断：照样接下一章', autoContinueTarget(null, chs, 0)
 t('章表为空 / 不是数组 -> -1', autoContinueTarget(mixed, [], 0) === -1 && autoContinueTarget(mixed, null, 0) === -1)
 t('下标不合法（负 / 非整数 / 越界）-> -1', autoContinueTarget(mixed, chs, -1) === -1 && autoContinueTarget(mixed, chs, 1.5) === -1 && autoContinueTarget(mixed, chs, 99) === -1)
 t('下一章没有 id -> -1（不把空章当章）', autoContinueTarget(mixed, [{ id: 'ch-01' }, { id: '' }], 0) === -1)
+
+// 8c. 阅读器 v2 P0：effectiveRole 唯一口径（§8.4.1）——前置/后置全调用点统一
+{
+  const frontByIndex = { id: 'ch-01' }
+  const frontByRole = { id: 'ch-08', role: 'front' }
+  const backByRole = { id: 'ch-09', role: 'back' }
+  const bodyChapter = { id: 'ch-03', role: 'body' }
+  const legacyChapter = { id: 'ch-05' } // 旧书无 role/source
+  t('effectiveRole：missing.front_matter → front', effectiveRole(frontByIndex, mixed) === 'front')
+  t('effectiveRole：chapter.role=front/back → 原样', effectiveRole(frontByRole, null) === 'front' && effectiveRole(backByRole, null) === 'back')
+  t('effectiveRole：旧书无 role → body（不自动迁移）', effectiveRole(legacyChapter, null) === 'body' && effectiveRole(null, null) === 'body')
+  t('effectiveRole：正文有音频 → body', effectiveRole(bodyChapter, mixed) === 'body')
+  t('chapterHasAudio 传 chapter：前置页无音频（清单缺失也不放行）',
+    chapterHasAudio(mixed, 'ch-01', frontByIndex) === false && chapterHasAudio(null, 'ch-08', frontByRole) === false)
+  t('chapterHasAudio 传 chapter：后置页无音频', chapterHasAudio(mixed, 'ch-09', backByRole) === false)
+  t('noAudioReason 传 chapter：front → front_matter / back → back_matter',
+    noAudioReason(mixed, 'ch-01', frontByIndex) === 'front_matter' &&
+    noAudioReason(null, 'ch-08', frontByRole) === 'front_matter' &&
+    noAudioReason(mixed, 'ch-09', backByRole) === 'back_matter')
+  t('前后置原因一律算「非正文」（播放按钮/浏览器 TTS 兜底都拦）',
+    isNonBodyReason('front_matter') && isNonBodyReason('back_matter') && !isNonBodyReason('unrecorded') && !isNonBodyReason(''))
+  t('标签覆盖后置内容', noAudioLabel('back_matter') === '后置内容' && noAudioTooltip('back_matter').length > 0)
+  t('autoContinueTarget：下一章是前置/后置 → -1（停住，不静默越过）',
+    autoContinueTarget(mixed, [{ id: 'ch-01' }, { id: 'ch-08', role: 'front' }], 0) === -1 &&
+    autoContinueTarget(mixed, [{ id: 'ch-01' }, { id: 'ch-09', role: 'back' }], 0) === -1)
+  t('autoContinueTarget：下一章是正文且不是 missing → 照常续播',
+    autoContinueTarget(mixed, [{ id: 'ch-01' }, { id: 'ch-03', role: 'body' }], 0) === 1)
+}
+
+// 8d. 阅读器 v2 P0：书架/全书进度分母只算正文（§8.4.1）
+{
+  const { progressOfBook } = await import('./src/utils/readingProgress.js')
+  const loadPos = (pos) => () => pos
+  const shelf = { id: 'bk_0123456789abcdef', chapterIds: ['ch-01', 'ch-02', 'ch-03'], chapterRoles: ['front', 'body', 'body'] }
+  t('进度分母剔除前置/后置（第一节正文 → 0/2）',
+    progressOfBook(shelf, loadPos({ chapterId: 'ch-02' })) === 0)
+  t('进度分母剔除前置/后置（第二节正文 → 1/2 = 50）',
+    progressOfBook(shelf, loadPos({ chapterId: 'ch-03' })) === 50)
+  t('位置落在非正文章 → null（前置页不算已读）',
+    progressOfBook(shelf, loadPos({ chapterId: 'ch-01' })) === null)
+  t('旧 meta 无 chapterRoles → 全按正文（旧行为不变）',
+    progressOfBook({ id: 'bk_0123456789abcdef', chapterIds: ['a', 'b'] }, loadPos({ chapterId: 'b' })) === 50)
+  const idxFront = { withAudio: ['ch-02'], missing: { 'ch-01': 'front_matter' } }
+  t('进度分母也认 audioIndex 的 front_matter（无 role 的内置书同样生效）',
+    progressOfBook({ id: 'bk_0123456789abcdef', chapterIds: ['ch-01', 'ch-02', 'ch-03'] }, loadPos({ chapterId: 'ch-03' }), idxFront) === 50)
+}
 
 // 9. 0.6 最小导出：备份包（生词 + 墓碑 + 脏词 + 进度）导出 → 清空 → 回导还原，以及拒收与污染防护
 console.log('\n[0.6 备份包 — 导出 / 回导]')

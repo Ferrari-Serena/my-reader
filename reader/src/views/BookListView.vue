@@ -43,7 +43,7 @@
             :removable="managing"
             :gen="genOf(book)"
             :audio-count="audioOf(book)"
-            :progress="progressOfBook(book, loadPosition)"
+            :progress="progressOfBook(book, loadPosition, loadAudioIndex(book.id))"
             :clear="clearOf(book)"
             :clear-note="clearNoteOf(book)"
             @remove="removeBook"

@@ -12,8 +12,9 @@
       <div class="toc-header">
         <div class="toc-head-main">
           <span class="toc-book">{{ bookTitle }}</span>
+          <!-- 目录只列正文章节（方案台账 §8.2）；当前在前置/后置页时目录内无当前项（currentIndex=-1），只报已读 -->
           <span v-if="bookProgress !== null" class="toc-progress">
-            全书已读 {{ bookProgress }}% · 第 {{ currentIndex + 1 }} / {{ total }} 章
+            全书已读 {{ bookProgress }}%<template v-if="currentIndex >= 0"> · 第 {{ currentIndex + 1 }} / {{ total }} 章</template>
           </span>
         </div>
         <button ref="closeBtn" class="toc-close" type="button" aria-label="关闭目录" @click="close">✕</button>
@@ -51,7 +52,7 @@ const props = defineProps({
   tocItems: { type: Array, default: () => [] },
   currentIndex: { type: Number, default: 0 },
   total: { type: Number, default: 0 },
-  // 全书已读百分比（真实章节表＋本机存档；null＝还不知道，不显示进度句）
+  // 全书已读百分比（真实正文章节表＋本机存档；null＝还不知道，不显示进度句）
   bookProgress: { type: Number, default: null },
   // 章 id → 无音频原因（生成端 audio-index.json）；空对象＝不标
   missingAudio: { type: Object, default: () => ({}) },

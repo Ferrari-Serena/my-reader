@@ -205,7 +205,7 @@ t('台账说 done ⇒ 再拉一次索引确认（hasAudio 传 false 是刻意的
 t('那份索引按（书／章）只拉一次（坏索引不会变成死循环）',
   view.includes('genPullKey !== key') && view.includes('genPullKey = key'))
 t('拉了索引确认后走同一条热切（onCloudAudioReady）',
-  /chapterHasAudio\(cloud\.index, id\)[\s\S]{0,200}onCloudAudioReady\(\{ index: cloud\.index, chapterId: id \}\)/.test(view))
+  /chapterHasAudio\(cloud\.index, id(?:, [^)]+)?\)[\s\S]{0,200}onCloudAudioReady\(\{ index: cloud\.index, chapterId: id \}\)/.test(view))
 t('过期答复丢弃（切章／换书／登出后不写回）',
   view.includes("if (book !== bookId.value || id !== (currentChapter.value?.id || '')) return"))
 t('标签页在后台不发请求', view.includes("document.visibilityState === 'hidden'"))

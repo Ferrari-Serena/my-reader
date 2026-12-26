@@ -7,7 +7,7 @@
         :disabled="!hasPrev"
         @click="emit('prev-track')"
       >⏮</button>
-      <button class="play-btn" @click="togglePlay">
+      <button class="play-btn" :disabled="ttsFallbackBlocked" @click="togglePlay">
         <span v-if="state === 'loading'" class="spinner-sm"></span>
         <span v-else>{{ state === 'playing' ? '⏸' : '▶' }}</span>
       </button>
@@ -24,7 +24,7 @@
       </div>
 
       <button
-        v-if="state === 'error' || !hasAudio"
+        v-if="(state === 'error' || !hasAudio) && !ttsFallbackBlocked"
         class="fallback-btn"
         @click="useBrowserTTS"
       >
@@ -55,7 +55,7 @@
 import { ref, watch, onMounted, onUnmounted, computed } from 'vue'
 import { audioStorageKey } from '../sync/progress.js'
 import { nowIso } from '../sync/clock.js'
-import { noAudioTooltip } from '../utils/audioIndex.js'
+import { noAudioTooltip, isNonBodyReason } from '../utils/audioIndex.js'
 import { chunkOffsets, paragraphIdAt } from '../utils/ttsChunks.js'
 
 const CHUNK_MAX = 160
@@ -81,6 +81,10 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['time', 'next-track', 'prev-track', 'ended'])
+
+// 前置/后置章一律不给播放（含浏览器朗读兜底；2026-12-26 Ferrari 裁 · 方案台账 §8.4.1）。
+// 由 ReaderView 经 noAudioReason 传入（effectiveRole 的唯一判定在 utils/audioIndex.js）。
+const ttsFallbackBlocked = computed(() => isNonBodyReason(props.noAudioReason))
 
 // ---- state machine ----
 
@@ -182,6 +186,7 @@ watch([() => props.bookId, () => props.chapterId], () => stopAll())
 // ---- click handler ----
 
 function togglePlay() {
+  if (ttsFallbackBlocked.value) return // 前置/后置章不给播放（含浏览器朗读）
   // 以 audio 元素实际状态兜底：即使 UI 状态滞后，只要真在播就先暂停
   const el = audioEl.value
   const elPlaying = !!(el && el.src && !el.paused && !el.ended)
@@ -210,6 +215,7 @@ function clearLoadTimer() {
 }
 
 function startStaticAudio(seekTo = null) {
+  if (ttsFallbackBlocked.value) return // 前置/后置章不给点播
   stopAll()
   const mySid = ++sessionId
 
@@ -551,6 +557,7 @@ function ttsParagraphId() {
  * @returns {Promise<boolean>} 真切过去了才 true
  */
 async function hotSwitch(seconds) {
+  if (ttsFallbackBlocked.value) return false
   const el = audioEl.value
   if (!el || !props.audioUrl) return false
   const wasTts = source.value === 'Browser TTS'
@@ -622,11 +629,13 @@ function onAudioError() {
 // ---- manual browser TTS fallback (user clicks button) ----
 
 function useBrowserTTS() {
+  if (ttsFallbackBlocked.value) return // 前置/后置章连浏览器朗读兜底也不给
   stopAll()
   startBrowserTTS()
 }
 
 function startBrowserTTS() {
+  if (ttsFallbackBlocked.value) return
   teardownMediaSession() // Browser TTS 锁屏不可靠，清除旧的 MP3 锁屏信息
   if (!('speechSynthesis' in window)) {
     state.value = 'error'

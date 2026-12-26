@@ -10,6 +10,7 @@
 import {
   SAMPLE_RATE, PARAGRAPH_SILENCE_SEC, TTS_CHUNK_CHARS,
   splitForTts, concatF32, stitchChapter, planChapter, encodeWav, realtimeFactor, round2,
+  shouldReadTitle,
 } from './src/generate/audioPost.js'
 import {
   MP3_KBPS, LAME_VENDOR_PATH, FRAME_SAMPLES, encodeMp3, toInt16, loadLame, isMp3Header,
@@ -131,6 +132,41 @@ console.log('\n[audioPost — planChapter：标题在前、空段跳过]')
   t('空段被跳过', !items.some(it => it.id === 'p-01-002'))
   t('每条都切好 chunks', items.every(it => Array.isArray(it.chunks) && it.chunks.length >= 1))
   t('readTitle=false → 不朗读标题', planChapter({ title: 'T', paragraphs: [{ id: 'p', text: 'x' }] }, { readTitle: false }).length === 1)
+}
+
+// ═══ 阅读器 v2 P0：shouldReadTitle（方案台账 §8.5.1）═══
+console.log('\n[audioPost — shouldReadTitle：标题朗读唯一口径（P0）]')
+{
+  const table = [
+    [{ title: 'Chapter 1' }, true, '旧书无 role/source 的真标题照读'],
+    [{ title: 'Chapter 1', role: 'body', source: 'outline' }, true, '正文真标题'],
+    [{ title: 'Prologue', role: 'front', source: 'outline' }, false, '前置页不读'],
+    [{ title: 'Epilogue', role: 'back', source: 'outline' }, false, '后置页不读'],
+    [{ title: 'Chapter 1', role: 'body', source: 'fallback' }, false, '兜底分章不读'],
+    [{ title: 'Page 12' }, false, '旧书 Page N 假章不读'],
+    [{ title: 'page 3', role: 'body', source: 'txt' }, false, '小写 page N 不读'],
+    [{ title: 'Front matter' }, false, '旧书 Front matter 不读'],
+    [{ title: '   ' }, false, '空标题不读'],
+    [{}, false, '无标题不读'],
+  ]
+  for (const [ch, want, label] of table) t(`shouldReadTitle：${label}`, shouldReadTitle(ch) === want)
+  const fromUtil = await import('./src/utils/chapterTitle.js')
+  t('audioPost 再导出的与 utils/chapterTitle.js 是同一个函数对象（生成侧/主包同源）',
+    shouldReadTitle === fromUtil.shouldReadTitle)
+  t('planChapter 默认按 shouldReadTitle：Page N 不读标题',
+    planChapter({ title: 'Page 9', paragraphs: [{ id: 'p-1', text: 'x' }] }).every(it => it.id !== null))
+  t('planChapter 默认按 shouldReadTitle：前置页不读标题',
+    planChapter({ title: 'Preface', role: 'front', paragraphs: [{ id: 'p-1', text: 'x' }] }).every(it => it.id !== null))
+  t('planChapter 默认按 shouldReadTitle：正文真标题照读（第 0 项 id=null）',
+    planChapter({ title: 'Chapter 1', paragraphs: [{ id: 'p-1', text: 'x' }] })[0]?.id === null)
+  const probeSrc = readFileSync(join(__dirname, 'src/generate/probe.js'), 'utf8')
+  t('probe.js 同源调 shouldReadTitle（不再写死 readTitle: true）',
+    probeSrc.includes('shouldReadTitle(chapter)') && !probeSrc.includes('readTitle: true'))
+  const viewSrc = readFileSync(join(__dirname, 'src/views/ReaderView.vue'), 'utf8')
+  t('ReaderView.chapterSpeech 同源调 shouldReadTitle（三处同源防漂）',
+    /const chapterSpeech = computed[\s\S]{0,1200}shouldReadTitle\(currentChapter\.value\)/.test(viewSrc))
+  const engSrc = readFileSync(join(__dirname, 'src/generate/engine.js'), 'utf8')
+  t('engine.generateChapter 不再写死 readTitle=true（缺省交回 planChapter）', !/readTitle = true/.test(engSrc))
 }
 
 // ═══ encodeWav ═══

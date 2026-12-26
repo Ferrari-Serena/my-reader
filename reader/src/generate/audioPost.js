@@ -13,6 +13,11 @@
  *
  * 本文件是**纯函数**（不碰 DOM / 网络 / WebGPU），可直接在 node 里断言（见 verify-generate.mjs）。
  */
+import { shouldReadTitle } from '../utils/chapterTitle.js'
+
+// 阅读器 v2 P0（§8.5.1）：标题朗读判定的唯一实现在 utils/chapterTitle.js（主包不许静态引
+// 本目录，ReaderView 从那边拿同一个函数）；这里原样导出给生成侧／探针共用。
+export { shouldReadTitle }
 
 export const SAMPLE_RATE = 24000
 export const PARAGRAPH_SILENCE_SEC = 0.35
@@ -122,9 +127,10 @@ export function stitchChapter(paragraphs, {
 
 /**
  * 一章 → 生成作业清单（标题在前、空段跳过、每段切好块）。
+ * 标题读不读由 `shouldReadTitle(chapter)` 统一决定（阅读器 v2 P0）；显式传 readTitle 可覆盖（探针／测试）。
  * @returns {{id:string|null, text:string, chunks:string[]}[]}
  */
-export function planChapter(chapter, { readTitle = true, maxChars = TTS_CHUNK_CHARS } = {}) {
+export function planChapter(chapter, { readTitle = shouldReadTitle(chapter), maxChars = TTS_CHUNK_CHARS } = {}) {
   const items = []
   const title = String(chapter?.title ?? '').trim()
   if (readTitle && title) items.push({ id: null, text: title, chunks: splitForTts(title, maxChars) })

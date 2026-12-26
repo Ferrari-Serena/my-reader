@@ -24,7 +24,7 @@ const { chapterId, paragraphId, formatOf, makeBook, MAX_FILE_BYTES } = await imp
 const { htmlToParagraphs, decodeEntities, stripTags } = await import('./src/import/html.js')
 const { decodeBytes, splitTextToParagraphs, isChapterHeading, paragraphsToChapters, parseTxt } = await import('./src/import/txt.js')
 const { resolvePath, findOpfPath, parseOpf, findCoverItem, parseEpub, isEncryptedEpub, readEpubEntries } = await import('./src/import/epub.js')
-const { groupLines, linesToParagraphs, pagesToChapters, parsePdf } = await import('./src/import/pdf.js')
+const { groupLines, linesToParagraphs, pagesToChapters, parsePdf, isPageNumberLine, cleanPageLines } = await import('./src/import/pdf.js')
 const { visOf, DEFAULT_RULES, verdictOf, mergePage, ocrParagraphsOf, auditDropped } = await import('./src/import/ocrMerge.js')
 const { bytesToBase64, coverDataUrl, isCoverDataUrl, COVER_MAX_BYTES, COVER_MAX_DATA_URL } = await import('./src/utils/bookCover.js')
 const { importBook } = await import('./src/import/index.js')
@@ -263,6 +263,39 @@ console.log('\n[pdf.js — 纯函数]')
   tEq('行按上->下排序', lines.map(l => l.y), [700, 680])
   tEq('间距很小就不补空格', groupLines([item('Hel', 72, 700, 30), item('lo', 103, 700, 10)]).map(l => l.text), ['Hello'])
   tEq('空 str 被跳过', groupLines([item('', 72, 700, 0), item('x', 72, 690, 5)]).map(l => l.text), ['x'])
+  // 阅读器 v2 P0：groupLines 返回值扩带 fontSize / x / width / y（清洗判页边区 + P1.5 标题检测）
+  {
+    const [l] = groupLines([item('Hello', 72, 700, 30, 12), item('world', 106, 700, 28, 12)])
+    tEq('groupLines 带 x / width（左端＋行宽）', [l.x, l.width, l.right], [72, 62, 134])
+    tEq('groupLines 带 fontSize / y', [l.fontSize, l.y], [12, 700])
+    t('groupLines 行对象字段齐全', ['text', 'fontSize', 'x', 'width', 'y', 'h', 'right'].every(k => k in l))
+  }
+
+  // 阅读器 v2 P0：PDF 两遍行级清洗纯函数
+  {
+    t('页码行：纯数字 / Page N / 罗马数字', isPageNumberLine('42') && isPageNumberLine('Page 7') && isPageNumberLine('page 12') && isPageNumberLine('iv') && isPageNumberLine('XII'))
+    t('非页码行：句中数字 / 带字 / 空', !isPageNumberLine('I have 2 cats.') && !isPageNumberLine('Chapter 1') && !isPageNumberLine('') && !isPageNumberLine('mix12'))
+    const row = (text, y, h = 11) => ({ text, y, h, x: 72, width: 100, right: 172, fontSize: h })
+    const mkPage = (lines, height = 800) => ({ lines, height })
+    const pages = [
+      // 第 1–3 页：页边重复页眉（The Great Book）＋孤立页码；正文数字对话在最上面第 1 页保留
+      mkPage([row('The Great Book', 780), row('I have 2 cats.', 700), row('42', 20)]),
+      mkPage([row('The Great Book', 780), row('Chapter 1', 700), row('iv', 20)]),
+      mkPage([row('The Great Book', 780), row('Body only', 700), row('Page 3', 20)]),
+    ]
+    const cleaned = cleanPageLines(pages).map(p => p.lines.map(l => l.text))
+    tEq('页边重复 ≥3 页的页眉/页脚被删', cleaned.map(rows => rows.includes('The Great Book')), [false, false, false])
+    tEq('孤立页码行被删（纯数字/罗马数字/Page N）', cleaned.map(rows => rows.includes('42') || rows.includes('iv') || rows.includes('Page 3')), [false, false, false])
+    tEq('不动句中数字与正文（第 1 页 I have 2 cats. 保留）', cleaned[0].includes('I have 2 cats.'), true)
+    tEq('正文里的 Chapter 1 不因像章号被删', cleaned[1].includes('Chapter 1'), true)
+    // 只跨 2 页重复的页边行不删（阈值 ≥3 页）
+    const twoPages = [mkPage([row('Running Header', 780), row('A', 600)]), mkPage([row('Running Header', 780), row('B', 600)])]
+    tEq('跨 2 页重复的页边行不删（阈值 ≥3 页）', cleanPageLines(twoPages).map(p => p.lines.some(l => l.text === 'Running Header')), [true, true])
+    // 页边重复只在 ±10% 区算：正文中央同样的行（跨 3 页）不删
+    const threeMid = [mkPage([row('Body text repeated', 400)]), mkPage([row('Body text repeated', 400)]), mkPage([row('Body text repeated', 400)])]
+    tEq('正文区重复行不删（只在页边 ±10% 区统计）', cleanPageLines(threeMid).map(p => p.lines.some(l => l.text === 'Body text repeated')), [true, true, true])
+    tEq('空输入不崩', cleanPageLines(null), [])
+  }
 
   const row = (text, y, right, h = 11) => ({ text, y, right, h })
   tEq('行距大 -> 断段', linesToParagraphs([row('A', 700, 100), row('B', 680, 100)]), ['A', 'B'])

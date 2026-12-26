@@ -71,12 +71,12 @@
     <TocSheet
       v-if="tocOpen"
       :book-title="bookTitle"
-      :toc-items="chapters"
-      :current-index="currentChapterIndex"
-      :total="chapters.length"
+      :toc-items="tocItems"
+      :current-index="tocCurrentIndex"
+      :total="tocItems.length"
       :book-progress="bookProgress"
       :missing-audio="tocNoAudio"
-      @jump="jumpToChapter"
+      @jump="jumpToTocChapter"
       @close="tocOpen = false"
     />
 
@@ -321,7 +321,8 @@ import { lookup as lookupZh, normalizeWord } from '../utils/zhDict.js'
 import { beginWordLookup, beginPhraseLookup, resolveZhOutcome, resolveOnlineOutcome, deadlineOutcome } from '../utils/zhState.js'
 import { setHashWord, zhEnter, zhLookup, zhShown, zhAction } from '../utils/zhEvents.js'
 import { isOffline } from '../utils/offline.js'
-import { chapterHasAudio, noAudioReason, tocMissingAudio } from '../utils/audioIndex.js'
+import { chapterHasAudio, noAudioReason, tocMissingAudio, effectiveRole } from '../utils/audioIndex.js'
+import { shouldReadTitle } from '../utils/chapterTitle.js'
 import { chapterAudioPath, chapterTimingsUrl, fetchCloudIndex, indexUsable } from '../utils/audioCloud.js'
 import { GEN_POLL_MS, fetchGenStatus, isChapterPending, chapterGenState, CH_STATE } from '../utils/genApi.js'
 import { loadAudioIndex, saveAudioIndex } from '../sync/audioIndexCache.js'
@@ -633,15 +634,24 @@ const topbarTitle = computed(() => {
 
 // 全书已读 = 真实章节表 ＋ 本机存档位置（progressOfBook），再用当前章兜底：
 // 刚切到新章时存档还停在上一章，只看存档会少算一章，所以取两者较大的百分比。
+// 阅读器 v2 P0：进度分母只算正文章节（effectiveRole，§8.4.1）—— 前置/后置不算「该读的章」。
+const bodyChapters = computed(() =>
+  chapters.value.filter(ch => effectiveRole(ch, audioIndex.value) === 'body'))
 const bookProgress = computed(() => {
-  if (!chapters.value.length) return null
+  if (!bodyChapters.value.length) return null
   const persisted = progressOfBook(
-    { id: bookId.value, chapterIds: chapters.value.map(ch => ch.id) },
+    { id: bookId.value, chapterIds: bodyChapters.value.map(ch => ch.id) },
     loadPosition,
   )
-  const live = Math.round((currentChapterIndex.value / chapters.value.length) * 100)
+  const bodyIdx = bodyChapters.value.findIndex(ch => ch.id === currentChapter.value?.id)
+  const live = bodyIdx >= 0 ? Math.round((bodyIdx / bodyChapters.value.length) * 100) : 0
   return Math.max(persisted === null ? 0 : persisted, live)
 })
+
+// 目录只列真正正文章节（2026-12-26 Ferrari 裁 · §8.2）：前置/后置不进 TOC。
+// TocSheet 的下标是「目录内下标」，跳转时映射回全章表下标。
+const tocItems = computed(() => bodyChapters.value)
+const tocCurrentIndex = computed(() => tocItems.value.findIndex(ch => ch.id === currentChapter.value?.id))
 
 // ---- Image mode ----
 
@@ -677,12 +687,13 @@ const totalPages = computed(() => chapters.value.length)
 // 「念到哪一段」换成「云端音频里的第几秒」，两者分开算必然漂（标题算不算、段间空格几个）。
 const chapterSpeech = computed(() => {
   if (!currentChapter.value || isImageBook.value) return { text: '', starts: [] }
-  // Title is read as well (matches pre-generated MP3 content, see generator/pipeline/tts.py).
-  // 标题占第 0 项、id 留空 —— 它没有 timings 条目，热切时按「从章首接」处理。
-  return buildParagraphStarts([
-    { id: '', text: currentChapter.value.title },
-    ...currentChapter.value.paragraphs.map(para => ({ id: para.id, text: para.text })),
-  ])
+  // 阅读器 v2 P0：标题要不要读由 shouldReadTitle(chapter) 单一口径决定（与 planChapter／probe 同源）。
+  // 真标题正文段占第 0 项、id 留空 —— 它没有 timings 条目，热切时按「从章首接」处理；
+  // 前置/后置、兜底章、旧书 Page N / Front matter 不拼标题，避免 starts 偏移与云端音频错位。
+  const items = []
+  if (shouldReadTitle(currentChapter.value)) items.push({ id: '', text: currentChapter.value.title })
+  items.push(...currentChapter.value.paragraphs.map(para => ({ id: para.id, text: para.text })))
+  return buildParagraphStarts(items)
 })
 const currentChapterText = computed(() => chapterSpeech.value.text)
 const chapterParagraphStarts = computed(() => chapterSpeech.value.starts)
@@ -709,10 +720,11 @@ const currentAudioUrl = computed(() => {
 
 // ---- 缺音频降级（0.2b · 口径 i）----
 // 清单里没该章 = 有音频；清单整个缺失 = 不妄断，按「有音频」处理（退回旧行为）。
+// 阅读器 v2 P0：传入 chapter → 按 effectiveRole 判前置/后置（外置/后置一律无音频、不给播放）。
 const chapterNoAudioReason = computed(() =>
-  noAudioReason(audioIndex.value, currentChapter.value?.id))
+  noAudioReason(audioIndex.value, currentChapter.value?.id, currentChapter.value))
 const currentChapterHasAudio = computed(() =>
-  chapterHasAudio(audioIndex.value, currentChapter.value?.id))
+  chapterHasAudio(audioIndex.value, currentChapter.value?.id, currentChapter.value))
 const tocNoAudio = computed(() => tocMissingAudio(audioIndex.value))
 
 // ---- 音频章队列（只收「有音频」的章）----
@@ -754,8 +766,8 @@ function syncAudioQueueIndex() {
 
 function rebuildAudioQueue() {
   audioQueueItems = chapters.value
-    .map((ch, i) => ({ chapterId: ch.id, chapterIndex: i }))
-    .filter(item => chapterHasAudio(audioIndex.value, item.chapterId))
+    .map((ch, i) => ({ chapterId: ch.id, chapterIndex: i, chapter: ch }))
+    .filter(item => chapterHasAudio(audioIndex.value, item.chapterId, item.chapter))
   audioQueue.clear()
   for (const item of audioQueueItems) audioQueue.enqueue(item)
   audioQueueSize.value = audioQueueItems.length
@@ -899,8 +911,10 @@ function stopGenPoll() {
 const chapterKnownReady = computed(() => {
   const id = currentChapter.value?.id || ''
   if (!id) return true
+  // 前置/后置章不提供生成入口（effectiveRole，§8.4.1）：当作「无需等待」，不轮询
+  if (effectiveRole(currentChapter.value, audioIndex.value) !== 'body') return true
   if (!audioIndex.value) return false
-  return chapterHasAudio(audioIndex.value, id)
+  return chapterHasAudio(audioIndex.value, id, currentChapter.value)
 })
 
 async function genPollOnce() {
@@ -924,7 +938,7 @@ async function genPollOnce() {
       genPullKey = key
       const cloud = await fetchCloudIndex(book)
       if (book !== bookId.value || id !== (currentChapter.value?.id || '')) return
-      if (cloud.ok && cloud.index && chapterHasAudio(cloud.index, id)) {
+      if (cloud.ok && cloud.index && chapterHasAudio(cloud.index, id, currentChapter.value)) {
         await onCloudAudioReady({ index: cloud.index, chapterId: id })
       }
     }
@@ -1002,6 +1016,7 @@ function paraStart(paraId) {
 }
 
 function playFromPara(paraId) {
+  if (!currentChapterHasAudio.value) return // 前置/后置/无音频章不给点播
   const s = paraStart(paraId)
   if (s !== null) {
     following.value = true
@@ -1793,8 +1808,12 @@ watch(currentChapterIndex, async () => {
   audioPlayerRef.value?.playFrom(0)
 })
 
-function jumpToChapter(index) {
-  setChapter(index)
+/** 目录里点的那一项是「目录内下标」（只含正文）；映射回全章表下标再切章 */
+function jumpToTocChapter(tocIndex) {
+  const ch = tocItems.value[tocIndex]
+  if (!ch) return
+  const idx = chapters.value.findIndex(c => c.id === ch.id)
+  if (idx >= 0) setChapter(idx)
 }
 
 // 换书才重新 loadBook（下载 chapters/dictionary JSON）；

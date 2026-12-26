@@ -93,6 +93,19 @@ export function builtinEntry(raw) {
 export function metaOf(record) {
   const id = String((record && (record.bookId || record.id)) || '').trim()
   if (!isBookId(id)) return null
+  // 阅读器 v2 P0（§8.4.1）：进度分母只算正文章节 —— 与 chapterIds 同序带上 role，
+  // 由 progressOfBook 用 effectiveRole 过滤（旧记录无 role ⇒ 空/缺省，按正文处理）。
+  const chapters = Array.isArray(record.chapters) ? record.chapters : null
+  const chapterIds = chapters
+    ? chapters.map((ch) => String(ch.id || ''))
+    : Array.isArray(record.chapterIds)
+      ? record.chapterIds.map((id) => String(id || ''))
+      : []
+  const chapterRoles = chapters
+    ? chapters.map((ch) => String((ch && ch.role) || ''))
+    : Array.isArray(record.chapterRoles)
+      ? record.chapterRoles.map((r) => String(r || ''))
+      : []
   return {
     id,
     title: String(record.title || '').trim() || 'Untitled',
@@ -105,11 +118,8 @@ export function metaOf(record) {
     kind: BOOK_KIND.BYO,
     chapterCount: Number(record.chapterCount) || 0,
     // UI-01 进度条：章节顺序映射；读取旧 shelf 记录时无 chapters ⇒ []（进度显示 null）
-    chapterIds: Array.isArray(record.chapters)
-      ? record.chapters.map((ch) => String(ch.id || ''))
-      : Array.isArray(record.chapterIds)
-        ? record.chapterIds.map((id) => String(id || ''))
-        : [],
+    chapterIds,
+    chapterRoles,
     charCount: Number(record.charCount) || 0,
     addedAt: String(record.addedAt || '')
   }

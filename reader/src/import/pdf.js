@@ -5,8 +5,11 @@
  * （缺标准字体的告警只影响显示，不影响取字）。
  *
  * 分两层：
- *   · 纯函数（groupLines / linesToParagraphs / pagesToChapters）—— 可在 Node 里直接单测；
- *   · parsePdf —— 壳，只负责调 pdfjs 把页取出来喂给上面三个，并逐页算三量。
+ *   · 纯函数（groupLines / cleanPageLines / isPageNumberLine / linesToParagraphs / pagesToChapters）
+ *     —— 可在 Node 里直接单测；
+ *   · parsePdf —— 壳，只负责调 pdfjs 把页取出来喂给上面几个，并逐页算三量。
+ *     阅读器 v2 P0 起先做**两遍行级清洗**（cleanPageLines）：删孤立页码行与跨 ≥3 页页边重复行，
+ *     再 linesToParagraphs。OCR 扫描版 PDF 没有文字层，本清洗只作用于文字层（OCR 块不走这里）。
  *
  * 逐页三量（BYO-OCR S8 §11.1.2，b2）：`vis`＝切段结果的可见码点合计（visOf 口径）；
  * `cov`＝非空文字项包围盒面积之和 / 页面面积；verdict 由 verdictOf 按 §11.1.4 判。
@@ -119,9 +122,80 @@ export function groupLines(items) {
       text += p.str
       prevEnd = p.x + p.width
     }
+    const left = parts.length ? Math.min(...parts.map(p => p.x)) : 0
     const right = parts.length ? Math.max(...parts.map(p => p.x + p.width)) : 0
-    return { y: r.y, h: r.h, text: text.replace(/\s+/g, ' ').trim(), right }
+    // fontSize / x / width / y 一并带出（阅读器 v2 P0）：两遍行级清洗按 y/h 判页边区，
+    // P1.5 的标题检测按 fontSize/x 判版式。right 与 h 旧字段保留，linesToParagraphs 照用。
+    return {
+      text: text.replace(/\s+/g, ' ').trim(),
+      fontSize: r.h, x: left, width: right - left, y: r.y, h: r.h, right,
+    }
   }).filter(l => l.text)
+}
+
+// ── 阅读器 v2 P0（方案台账 §8.5.1）：PDF 两遍行级清洗 ─────────────────────────
+// 第一遍收集全页 lines（含 fontSize/x/width/y）→ 标记噪声行：
+//   (a) 孤立纯页码行（纯数字 / 罗马数字 / Page N）
+//   (b) 跨 ≥3 页在页边 ±10% 区重复出现的行（页眉／页脚／书名／章名）
+// 第二遍删掉标记行再交给 linesToParagraphs。**不动句中数字**（只认整行）；OCR 扫描版 PDF
+// 没有文字层，本清洗能力有限（OCR 块不走这里，见 ocrMerge）。
+const ROMAN_NUMERAL_RE = /^m{0,4}(cm|cd|d?c{0,3})(xc|xl|l?x{0,3})(ix|iv|v?i{0,3})$/i
+const MAX_ROMAN_LEN = 8
+
+/** 这一行文字是不是「孤立页码」（整行只有它）：纯数字／Page N／罗马数字 */
+export function isPageNumberLine(text) {
+  const t = String(text ?? '').replace(/\s+/g, ' ').trim()
+  if (!t) return false
+  if (/^\d{1,4}$/.test(t)) return true
+  if (/^page\s+\d{1,4}$/i.test(t)) return true
+  if (t.length <= MAX_ROMAN_LEN && ROMAN_NUMERAL_RE.test(t)) return true
+  return false
+}
+
+const normalizeLineKey = (text) => String(text ?? '').replace(/\s+/g, ' ').trim().toLowerCase()
+
+/** 行中心是否落在页边 ±10% 区（pdfjs y 轴向上：顶部 y 大、底部 y 小） */
+function inMarginZone(line, pageHeight) {
+  const h = Number(pageHeight) || 0
+  if (!(h > 0) || !line) return false
+  const cy = (Number(line.y) || 0) + (Number(line.h) || 0) / 2
+  return cy >= h * 0.9 || cy <= h * 0.1
+}
+
+/**
+ * 两遍行级清洗（纯函数）。
+ * @param {{lines:object[], height?:number}[]} pages 每页：groupLines 的产物 ＋ 页高
+ * @returns {{lines:object[]}[]} 与输入同序的清洗后行表
+ */
+export function cleanPageLines(pages) {
+  const list = Array.isArray(pages) ? pages : []
+  // 第一遍：统计「页边区重复文本」出现在哪些页（同一页多次只算一页）
+  const seenPages = new Map()
+  for (let pi = 0; pi < list.length; pi++) {
+    const p = list[pi] || {}
+    const height = Number(p.height) || 0
+    for (const line of Array.isArray(p.lines) ? p.lines : []) {
+      if (!line || !inMarginZone(line, height)) continue
+      const key = normalizeLineKey(line.text)
+      if (!key) continue
+      if (!seenPages.has(key)) seenPages.set(key, new Set())
+      seenPages.get(key).add(pi)
+    }
+  }
+  // 第二遍：删页码行与页边重复行（≥3 页）
+  return list.map((p) => {
+    const height = Number((p && p.height) || 0)
+    const lines = (Array.isArray(p && p.lines) ? p.lines : []).filter((line) => {
+      if (!line) return false
+      if (isPageNumberLine(line.text)) return false
+      if (inMarginZone(line, height)) {
+        const key = normalizeLineKey(line.text)
+        if (key && (seenPages.get(key)?.size || 0) >= 3) return false
+      }
+      return true
+    })
+    return { lines }
+  })
 }
 
 /**
@@ -278,14 +352,28 @@ export async function parsePdf(bytes, { pdfjs, onProgress, signal, title = '', o
   try {
     const pages = []
     const ocrMap = ocrByPage instanceof Map ? ocrByPage : null
+    // 第一遍：逐页取文字项 → groupLines（含 fontSize/x/width/y）＋ 页高（行级清洗按 y/h 判页边区）
+    const rawPages = []
     for (let i = 1; i <= doc.numPages; i++) {
       throwIfAborted(signal)
       const page = await doc.getPage(i)
       const tc = await page.getTextContent()
       const items = (tc && tc.items) || []
-      let paragraphs = linesToParagraphs(groupLines(items))
+      let height = 0
+      try {
+        const vp = page.getViewport({ scale: 1 })
+        height = Math.abs(Number(vp && vp.height) || 0)
+      } catch { height = 0 }
+      rawPages.push({ items, lines: groupLines(items), height, cov: itemCoverage(page, items) })
+      if (typeof onProgress === 'function') onProgress({ stage: 'pdf', loaded: i, total: doc.numPages })
+    }
+    // 两遍行级清洗（§8.5.1 P0）：先跨页标记页码/页眉/页脚，再逐页切段
+    const cleaned = cleanPageLines(rawPages.map(p => ({ lines: p.lines, height: p.height })))
+    for (let i = 1; i <= rawPages.length; i++) {
+      const rp = rawPages[i - 1]
+      let paragraphs = linesToParagraphs(cleaned[i - 1].lines)
       const vis = paragraphsVis(paragraphs)
-      const cov = itemCoverage(page, items)
+      const cov = rp.cov
       const verdict = verdictOf({ vis, cov }).state
       if (ocrMap && ocrMap.has(i)) {
         const merged = mergePage({ verdict, paragraphs, ocrBlocks: ocrMap.get(i), pageNo: i })
@@ -297,7 +385,6 @@ export async function parsePdf(bytes, { pdfjs, onProgress, signal, title = '', o
       }
       // vis/cov/verdict 记的是文字层口径（merge 输入），paragraphs 是合并后的最终段落
       pages.push({ paragraphs, vis, cov, verdict })
-      if (typeof onProgress === 'function') onProgress({ stage: 'pdf', loaded: i, total: doc.numPages })
     }
     // 只有「一页都读不出来」才抛；PDF_NO_TEXT 降为兜底码 —— 扫描件走 UI 判态 2（§10.1）
     if (!pages.length) throw new ImportError('PDF_NO_TEXT', 'no pages')

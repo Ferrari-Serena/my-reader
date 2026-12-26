@@ -15,7 +15,7 @@
  * 除了 WAV／timings，还出一份 mp3 并显示体积（「一章到底多大」）。上传 UI 归块 D 的面板。
  */
 import {
-  SAMPLE_RATE, planChapter, encodeWav, realtimeFactor,
+  SAMPLE_RATE, planChapter, encodeWav, realtimeFactor, shouldReadTitle,
 } from './audioPost.js'
 import { MP3_KBPS, encodeMp3, loadLame } from './audioEncode.js'
 import {
@@ -192,10 +192,12 @@ async function loadChapter() {
   try {
     chapter = await loadChapterData()
     if (!chapter) throw new Error('这本书没有章节')
-    const items = planChapter(chapter, { readTitle: true })
+    // 与 planChapter 默认同源：要不要读标题只由 shouldReadTitle(chapter) 判（§8.5.1 P0）
+    const readTitle = shouldReadTitle(chapter)
+    const items = planChapter(chapter, { readTitle })
     const paras = items.filter(it => it.id !== null).length
     const chunks = items.reduce((n, it) => n + it.chunks.length, 0)
-    setText('chapterInfo', `章：${chapter.id || '(paste)'} — ${chapter.title || ''}\n段落 ${paras} · 合成调用 ${chunks} 次（标题单独一次）`)
+    setText('chapterInfo', `章：${chapter.id || '(paste)'} — ${chapter.title || ''}\n段落 ${paras} · 合成调用 ${chunks} 次${readTitle ? '（标题单独一次）' : '（不读标题）'}`)
     log(`[chapter] ${chapter.id || 'paste'} · 段落 ${paras} · 调用 ${chunks}`)
     refreshGenBtn()
   } catch (e) {

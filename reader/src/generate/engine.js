@@ -234,12 +234,13 @@ export async function loadModel({ device = 'wasm', dtype = 'q8', onProgress = nu
  *   generate 调一次（index 从 1 数）—— 面板用它画「i/n ＋ 已用时间」。
  */
 export async function generateChapter({
-  tts: inst, chapter, voice = DEFAULT_VOICE, readTitle = true,
+  tts: inst, chapter, voice = DEFAULT_VOICE, readTitle = undefined,
   sampleRate = SAMPLE_RATE, shouldCancel = null, onChunk = null, onPlan = null,
 } = {}) {
   if (!inst) throw new Error('模型未加载')
   if (!chapter) throw new Error('没有章节')
-  const items = planChapter(chapter, { readTitle })
+  // readTitle 不传 → 交给 planChapter 的默认（shouldReadTitle(chapter) 单一口径，§8.5.1 P0）
+  const items = planChapter(chapter, readTitle === undefined ? {} : { readTitle })
   const totalChunks = items.reduce((n, it) => n + it.chunks.length, 0)
   if (onPlan) onPlan({ paragraphs: items.length, chunks: totalChunks })
   const t0 = now()

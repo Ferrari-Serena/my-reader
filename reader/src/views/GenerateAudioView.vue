@@ -187,6 +187,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { loadBook as loadByoRecord, BookStoreError } from '../storage/index.js'
 import { fetchCloudIndex, indexUsable } from '../utils/audioCloud.js'
+import { effectiveRole } from '../utils/audioIndex.js'
 import { isBookId } from '../utils/bookId.js'
 import { useAuth } from '../composables/useAuth.js'
 import {
@@ -205,8 +206,11 @@ const auth = useAuth()
 
 const bookId = computed(() => String(route.params.bookId || ''))
 const bookTitle = ref('')
-/** 本机正文数出来的章表：`{ id, title, chars }`。服务端那份行要提交后才有，所以字数是本机算的。 */
-const chapters = ref([])
+/** 本机正文数出来的全章表：`{ id, title, chars, role, source }`。服务端那份行要提交后才有，字数本机算。 */
+const allChapters = ref([])
+const roleIndex = ref(null) // 云端就绪索引：拿 missing.front_matter 判前置页（effectiveRole 唯一口径）
+/** 可生成的章表 = 仅正文章节（阅读器 v2 P0 · §8.4.1：前置/后置不进生成入口） */
+const chapters = computed(() => allChapters.value.filter((ch) => effectiveRole(ch, roleIndex.value) === 'body'))
 const genStatus = ref(null)     // fetchGenStatus 的归一答复；null ＝ 还没问过
 const readySet = ref(new Set()) // 索引里「已经有音频」的章
 const indexKnown = ref(false)   // 索引问过没有：404（还没生成过）也算问过 —— 那是「确知为空」
@@ -364,9 +368,11 @@ async function pullIndex() {
   if (id !== bookId.value) return
   if (res.ok && indexUsable(res.index, id)) {
     readySet.value = new Set(((res.index && res.index.withAudio) || []).map(String))
+    roleIndex.value = res.index || null // front_matter 标记也参与「是不是正文」判定
     indexKnown.value = true
   } else if (res.status === 404) {
     readySet.value = new Set()
+    roleIndex.value = null
     indexKnown.value = true
   }
 }
@@ -498,10 +504,12 @@ onMounted(async () => {
   if (loadError.value) { loading.value = false; return }
 
   bookTitle.value = record.title || 'Untitled'
-  chapters.value = (Array.isArray(record.chapters) ? record.chapters : [])
+  allChapters.value = (Array.isArray(record.chapters) ? record.chapters : [])
     .map((ch) => ({
       id: String((ch && ch.id) || ''),
       title: String((ch && ch.title) || ''),
+      role: String((ch && ch.role) || ''),
+      source: String((ch && ch.source) || ''),
       chars: (Array.isArray(ch && ch.paragraphs) ? ch.paragraphs : [])
         .reduce((n, p) => n + String((p && p.text) || '').length, 0),
     }))
@@ -512,6 +520,9 @@ onMounted(async () => {
 
   if (auth.user.value) {
     await pullIndex()
+    // 索引到位后前置页可能被剔除：区间两端失效则落回当前正文章表两端
+    if (!chapters.value.some((ch) => ch.id === rangeFrom.value)) rangeFrom.value = chapters.value[0]?.id || ''
+    if (!chapters.value.some((ch) => ch.id === rangeTo.value)) rangeTo.value = chapters.value[chapters.value.length - 1]?.id || ''
     const d = await refreshStatus()
     if (d && inFlight.value) startPoll()
   }
