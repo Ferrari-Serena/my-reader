@@ -7,6 +7,7 @@
  */
 import { ImportError } from './errors.js'
 import { collapse } from './book.js'
+import { classifyTitle } from './chapters.js'
 
 const BOMS = [
   { sig: [0xef, 0xbb, 0xbf], enc: 'utf-8', skip: 3 },
@@ -62,35 +63,47 @@ export function isChapterHeading(paragraph) {
   if (/^\d{1,4}$/.test(t)) return true
   if (/^[IVXLCDM]{1,8}$/.test(t)) return true
   if (/^(chapter|part|book|section|act|scene)\b[\s.:\u2014-]*[\dIVXLC]{1,6}\b/i.test(t)) return true
-  if (/^(prologue|epilogue|foreword|preface|introduction|afterword|appendix|dedication|acknowledgements|contents)\b/i.test(t) && t.length <= 40) return true
+  if (/^(prologue|epilogue|foreword|preface|introduction|afterword|appendix|dedication|acknowledg(?:e)?ments?|contents|notes|endnotes|footnotes?|index|bibliography|references|about the author|author'?s? note)\b/i.test(t) && t.length <= 40) return true
   // 中文标题：用户群大量是中文 TXT（GBK 兜底那一段已经说明这点），不认中文标题的话
   // 整本中文书会塌成一章，阅读页就没法定位了。规则从紧：必须「第<数字>章/节/回/卷/篇/部」
   // 开头，或整行就是一个常见件名。
   if (/^\u7b2c\s*[0-9\u4e00\u4e8c\u4e09\u56db\u4e94\u516d\u4e03\u516b\u4e5d\u5341\u767e\u5343\u96f6\u4e24]{1,8}\s*[\u7ae0\u8282\u56de\u5377\u7bc7\u90e8]/.test(t)) return true
-  if (/^(\u5e8f|\u5e8f\u8a00|\u81ea\u5e8f|\u524d\u8a00|\u540e\u8bb0|\u8dcb|\u694e\u5b50|\u5c3e\u58f0|\u76ee\u5f55|\u9644\u5f55)$/.test(t)) return true
+  if (/^(\u5e8f|\u5e8f\u8a00|\u81ea\u5e8f|\u524d\u8a00|\u540e\u8bb0|\u8dcb|\u694e\u5b50|\u5c3e\u58f0|\u76ee\u5f55|\u9644\u5f55|\u81f4\u8c22|\u6ce8\u91ca|\u7d22\u5f15|\u4f5c\u8005\u7b80\u4ecb)$/.test(t)) return true
   // 全大写短行 = 标题（"THE GIVER"）。但必须排除含中文的行：
   // “这是一段正文，用了 UTF-8 编码。”里只有 UTF 是大写拉丁字母，无护栏就会被误判成标题。
   if (!/[\u3400-\u9fff]/.test(t) && !/[a-z]/.test(t) && /[A-Za-z]/.test(t) && t.length <= 40) return true
   return false
 }
 
-/** 段落 -> 章：标题行当章名（不进正文），标题前面的散段归到 fallbackTitle */
+/**
+ * 段落 -> 章（阅读器 v2 P1 §8.5.2）：
+ *   · 标题行当章名（不进正文），role 由 classifyTitle 标（front/body/back），source:'txt'
+ *   · 首个标题之前的散段 → 前置章（role front，标题沿用 fallbackTitle / Front matter）；
+ *     整本没有任何标题时 → 单章正文（role body，不入前置）
+ */
 export function paragraphsToChapters(paragraphs, { fallbackTitle = 'Chapter 1' } = {}) {
   const chapters = []
+  const pre = []
   let cur = null
   const flush = () => { if (cur && cur.paragraphs.length) chapters.push(cur); cur = null }
   for (const raw of Array.isArray(paragraphs) ? paragraphs : []) {
     const t = collapse(raw)
     if (!t) continue
-    if (isChapterHeading(t)) { flush(); cur = { title: t, paragraphs: [] }; continue }
-    if (!cur) cur = { title: fallbackTitle, paragraphs: [] }
-    cur.paragraphs.push(t)
+    if (isChapterHeading(t)) {
+      flush()
+      cur = { title: t, role: classifyTitle(t), source: 'txt', paragraphs: [] }
+      continue
+    }
+    if (cur) cur.paragraphs.push(t)
+    else pre.push(t)
   }
   flush()
-  if (!chapters.length) {
-    return [{ title: fallbackTitle, paragraphs: (paragraphs || []).map(collapse).filter(Boolean) }]
+  if (chapters.length) {
+    if (pre.length) chapters.unshift({ title: fallbackTitle || 'Front matter', role: 'front', source: 'txt', paragraphs: pre })
+    return chapters
   }
-  return chapters
+  if (!pre.length) return []
+  return [{ title: fallbackTitle, role: 'body', source: 'txt', paragraphs: pre }]
 }
 
 export function parseTxt(bytes, { title = '' } = {}) {

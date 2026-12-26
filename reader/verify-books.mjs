@@ -256,6 +256,29 @@ console.log('\n[storage/bookAdapter.js — 入库净化]')
   tEq('封面非字符串被丢', normalizeRecord(sampleBook({ coverUrl: 42 })).coverUrl, '')
   tEq('超长封面被丢', normalizeRecord(sampleBook({ coverUrl: 'data:image/png;base64,' + 'A'.repeat(COVER_MAX_DATA_URL + 1) })).coverUrl, '')
   tEq('净化幂等（合法封面过两遍不变）', normalizeRecord(normalizeRecord(sampleBook({ coverUrl: GOOD_COVER }))).coverUrl, GOOD_COVER)
+
+  // 阅读器 v2 P1（§8.5.2）：role/source 白名单放行合法枚举；非法/缺省不落库（读侧 effectiveRole 缺省 body）
+  const roleRec = normalizeRecord(sampleBook({
+    chapters: [
+      { id: 'ch-01', title: 'Cover', role: 'front', source: 'spine', paragraphs: [{ id: 'p-01-001', text: 'a' }] },
+      { id: 'ch-02', title: 'Body', role: 'body', source: 'outline', paragraphs: [{ id: 'p-02-001', text: 'b' }] },
+      { id: 'ch-03', title: 'Back', role: 'back', source: 'txt', paragraphs: [{ id: 'p-03-001', text: 'c' }] },
+      { id: 'ch-04', title: 'Bad', role: 'evil', source: 'nope', paragraphs: [{ id: 'p-04-001', text: 'd' }] },
+      { id: 'ch-05', title: 'Legacy', paragraphs: [{ id: 'p-05-001', text: 'e' }] },
+    ],
+  }))
+  tEq('P1 normalizeRecord：合法 role/source 放行', roleRec.chapters.slice(0, 3).map(c => [c.role, c.source]),
+    [['front', 'spine'], ['body', 'outline'], ['back', 'txt']])
+  t('P1 normalizeRecord：非法枚举被剪（role/source 不写）',
+    !('role' in roleRec.chapters[3]) && !('source' in roleRec.chapters[3]))
+  t('P1 normalizeRecord：缺省旧记录保持缺省（不自动迁移）',
+    !('role' in roleRec.chapters[4]) && !('source' in roleRec.chapters[4]))
+  t('P1 normalizeRecord：role/source 净化幂等（过两遍不变）', (() => {
+    const once = normalizeRecord(roleRec)
+    return JSON.stringify(once.chapters) === JSON.stringify(normalizeRecord(once).chapters)
+  })())
+  tEq('P1 metaOf：chapterRoles 与 chapterIds 同序带出（进度分母判正文）',
+    metaOf(roleRec).chapterRoles, ['front', 'body', 'back', '', ''])
   t('addedAt / updatedAt 都是 ISO 串',
     /^\d{4}-\d{2}-\d{2}T/.test(dirty.addedAt) && /^\d{4}-\d{2}-\d{2}T/.test(dirty.updatedAt))
   tEq('显式 addedAt 被原样保留', normalizeRecord(sampleBook({ addedAt: '2026-01-01T00:00:00.000Z' })).addedAt, '2026-01-01T00:00:00.000Z')

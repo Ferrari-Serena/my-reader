@@ -10,6 +10,7 @@ import { unzipSync, strFromU8 } from 'fflate'
 import { ImportError } from './errors.js'
 import { htmlToParagraphs, stripTags } from './html.js'
 import { collapse } from './book.js'
+import { classifyTitle } from './chapters.js'
 
 function attr(tag, name) {
   const m = String(tag).match(new RegExp(name + "\\s*=\\s*(\"([^\"]*)\"|'([^']*)')", 'i'))
@@ -108,6 +109,77 @@ export function chapterTitle(html, n) {
   return oneLine(pick(html, 'title')) || `Chapter ${n}`
 }
 
+/** EPUB 语义元数据（P1 §8.5.2）：epub:type 枚举 → front/back/body（优先于标题分类器） */
+const EPUB_FRONT_TYPES = new Set([
+  'frontmatter', 'cover', 'titlepage', 'title-page', 'copyright-page', 'halftitle', 'half-title',
+  'frontispiece', 'toc', 'dedication', 'epigraph', 'foreword', 'preface',
+])
+const EPUB_BACK_TYPES = new Set([
+  'backmatter', 'acknowledgments', 'acknowledgements', 'bibliography', 'index', 'glossary',
+  'notes', 'endnotes', 'appendix', 'colophon', 'afterword',
+])
+const EPUB_BODY_TYPES = new Set([
+  'bodymatter', 'chapter', 'part', 'prologue', 'epilogue', 'introduction', 'conclusion',
+])
+
+/**
+ * 从 XHTML 的 body/section/article 上的 `epub:type` 读语义角色（front/back/body/''）。
+ * 只看结构标签，别把正文里的 `<aside epub:type="footnote">` 误当后记。
+ */
+export function epubTypeRole(html) {
+  const tokens = []
+  const re = /<(?:body|section|article)\b[^>]*epub:type\s*=\s*(?:"([^"]*)"|'([^']*)')[^>]*>/gi
+  let m
+  while ((m = re.exec(String(html || '')))) {
+    for (const tok of String(m[1] !== undefined ? m[1] : (m[2] || '')).trim().split(/\s+/)) {
+      if (tok) tokens.push(tok.toLowerCase())
+    }
+  }
+  for (const tok of tokens) if (EPUB_BACK_TYPES.has(tok)) return 'back'
+  for (const tok of tokens) if (EPUB_FRONT_TYPES.has(tok)) return 'front'
+  for (const tok of tokens) if (EPUB_BODY_TYPES.has(tok)) return 'body'
+  return ''
+}
+
+/**
+ * nav.xhtml / NCX 的「文档路径 → 章名」映射（P1：EPUB 标题优先取语义元数据，分类器兜底）。
+ * 取不到/解析不了 → 空 Map（不影响正文提取）。
+ */
+export function readNavTitles(entries, dir, items) {
+  const map = new Map()
+  const add = (href, rawText) => {
+    const title = collapse(stripTags(rawText))
+    if (!title || !href) return
+    const p = resolvePath(dir, href)
+    if (p && !map.has(p)) map.set(p, title)
+  }
+  const navItem = (items || []).find(it => /(^|\s)nav(\s|$)/i.test(it.properties || ''))
+  if (navItem && navItem.href) {
+    const file = entries[resolvePath(dir, navItem.href)] || entries[navItem.href]
+    if (file) {
+      const html = strFromU8(file)
+      const re = /<a\b[^>]*href\s*=\s*(?:"([^"]*)"|'([^']*)')[^>]*>([\s\S]*?)<\/a>/gi
+      let m
+      while ((m = re.exec(html))) add(m[1] !== undefined ? m[1] : (m[2] || ''), m[3] || '')
+    }
+  }
+  const ncxItem = (items || []).find(it =>
+    /dtbncx/i.test(it.mediaType || '') || /\.ncx$/i.test(it.href || ''))
+  if (ncxItem && ncxItem.href) {
+    const file = entries[resolvePath(dir, ncxItem.href)] || entries[ncxItem.href]
+    if (file) {
+      const xml = strFromU8(file)
+      for (const block of xml.matchAll(/<navPoint\b[\s\S]*?<\/navPoint>/gi)) {
+        const b = block[0]
+        const src = b.match(/<content\b[^>]*src\s*=\s*(?:"([^"]*)"|'([^']*)')/i)
+        const txt = b.match(/<navLabel\b[\s\S]*?<text\b[^>]*>([\s\S]*?)<\/text>/i)
+        if (src) add(src[1] !== undefined ? src[1] : (src[2] || ''), txt ? txt[1] : '')
+      }
+    }
+  }
+  return map
+}
+
 export function parseEpub(bytes, { title = '' } = {}) {
   const entries = readEpubEntries(bytes)
   if (!entries['mimetype']) throw new ImportError('EPUB_INVALID', 'missing mimetype')
@@ -123,6 +195,7 @@ export function parseEpub(bytes, { title = '' } = {}) {
   const { title: opfTitle, author, items, spine } = parseOpf(strFromU8(entries[opfPath]))
   const dir = opfPath.includes('/') ? opfPath.slice(0, opfPath.lastIndexOf('/') + 1) : ''
   const byId = new Map(items.map(i => [i.id, i]))
+  const navTitles = readNavTitles(entries, dir, items)
 
   // 封面（第 7 步 7.4）：用好解包结果里现成的字节，零额外解压；找不到就是 null
   const coverItem = findCoverItem(strFromU8(entries[opfPath]), items)
@@ -136,20 +209,26 @@ export function parseEpub(bytes, { title = '' } = {}) {
   const chapters = []
   for (const ref of spine) {
     if (!ref.idref) continue
-    if (String(ref.linear).toLowerCase() === 'no') continue // 封面/目录这类不进正文
+    // 阅读器 v2 P1：`linear="no"` 不再整份丢弃 —— 保留为 front 章（前置页可翻页到达、不进 TOC）
     const item = byId.get(ref.idref)
     if (!item || !item.href) continue
     if (!(/xhtml|html/i.test(item.mediaType) || /\.x?html?$/i.test(item.href))) continue
-    const file = entries[resolvePath(dir, item.href)] || entries[item.href]
+    const path = resolvePath(dir, item.href)
+    const file = entries[path] || entries[item.href]
     if (!file) continue
     const html = strFromU8(file)
     const paragraphs = htmlToParagraphs(html)
     if (!paragraphs.length) continue
-    // 章名多半就来自正文里的第一个 h1..h6；那段再当一次正文 = 标题重复一遍，去掉
-    const chapterName = chapterTitle(html, chapters.length + 1)
+    // 章名：nav/NCX 语义标题优先 → 文档 h1..h6/title → Chapter N
+    const navTitle = navTitles.get(path) || ''
+    const chapterName = navTitle || chapterTitle(html, chapters.length + 1)
     const body = paragraphs[0] === chapterName ? paragraphs.slice(1) : paragraphs
     if (!body.length) continue
-    chapters.push({ title: chapterName, paragraphs: body })
+    // 角色：epub:type 语义优先 → spine linear="no" → 标题分类器兜底
+    const semanticRole = epubTypeRole(html)
+    const role = semanticRole ||
+      (String(ref.linear || '').toLowerCase() === 'no' ? 'front' : classifyTitle(chapterName))
+    chapters.push({ title: chapterName, role, source: 'spine', paragraphs: body })
   }
 
   if (!chapters.length) throw new ImportError('EMPTY_CONTENT')

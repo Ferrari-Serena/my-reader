@@ -18,12 +18,15 @@
 
 import fs from 'node:fs'
 import { createHash } from 'node:crypto'
+import { zipSync, strToU8 } from 'fflate'
 
 const { ImportError, IMPORT_ERRORS, IMPORT_LIMITS, toImportError } = await import('./src/import/errors.js')
 const { chapterId, paragraphId, formatOf, makeBook, MAX_FILE_BYTES } = await import('./src/import/book.js')
 const { htmlToParagraphs, decodeEntities, stripTags } = await import('./src/import/html.js')
 const { decodeBytes, splitTextToParagraphs, isChapterHeading, paragraphsToChapters, parseTxt } = await import('./src/import/txt.js')
-const { resolvePath, findOpfPath, parseOpf, findCoverItem, parseEpub, isEncryptedEpub, readEpubEntries } = await import('./src/import/epub.js')
+const { resolvePath, findOpfPath, parseOpf, findCoverItem, parseEpub, isEncryptedEpub, readEpubEntries, epubTypeRole, readNavTitles } = await import('./src/import/epub.js')
+const { classifyTitle, splitFallbackChapters, CHAPTER_ROLES, CHAPTER_SOURCES, FALLBACK_CHAR_LIMIT, FALLBACK_PARAGRAPH_LIMIT } = await import('./src/import/chapters.js')
+const { shouldReadTitle } = await import('./src/utils/chapterTitle.js')
 const { groupLines, linesToParagraphs, pagesToChapters, parsePdf, isPageNumberLine, cleanPageLines } = await import('./src/import/pdf.js')
 const { visOf, DEFAULT_RULES, verdictOf, mergePage, ocrParagraphsOf, auditDropped } = await import('./src/import/ocrMerge.js')
 const { bytesToBase64, coverDataUrl, isCoverDataUrl, COVER_MAX_BYTES, COVER_MAX_DATA_URL } = await import('./src/utils/bookCover.js')
@@ -155,7 +158,7 @@ console.log('\n[txt.js — 编码 / 切段 / 切章]')
   t('中文标题：序/前言/后记', isChapterHeading('前言') && isChapterHeading('后记'))
   t('中文正文不算标题', !isChapterHeading('这是一段中文正文，用来把编码从 UTF-8 里逼出来。'))
   const cn = paragraphsToChapters(['第一章 启程', '他走了。'])
-  tEq('中文标题切章正确', cn, [{ title: '第一章 启程', paragraphs: ['他走了。'] }])
+  tEq('中文标题切章正确', cn, [{ title: '第一章 启程', role: 'body', source: 'txt', paragraphs: ['他走了。'] }])
 
   const book = parseTxt(utf8, { title: 'Sample' })
   tEq('parseTxt 切出两章', book.chapters.map(c => c.title), ['CHAPTER 1', 'CHAPTER 2'])
@@ -312,7 +315,215 @@ console.log('\n[pdf.js — 纯函数]')
   tEq('有目录：首条之前归 Front matter', withOutline.map(c => c.title), ['Front matter', 'Chapter One', 'Chapter Two'])
   tEq('有目录：章名与首段相同 -> 去重', withOutline[1].paragraphs, ['Body1'])
   const noOutline = pagesToChapters([{ paragraphs: ['a'] }, { paragraphs: [] }], null)
-  tEq('无目录：一页一章、空页丢掉', noOutline, [{ title: 'Page 1', paragraphs: ['a'] }])
+  tEq('无目录（P1）：不再造 Page N → 兜底单章「正文」(source fallback)', noOutline,
+    [{ title: '正文', role: 'body', source: 'fallback', paragraphs: ['a'] }])
+}
+
+// ═══ 阅读器 v2 P1（§8.4.1／§8.5.2）：章节分类器＋三导入路径＋storage 白名单 ═══
+console.log('\n[chapters.js — classifyTitle（标题 → front/body/back 表驱动）]')
+{
+  const cases = [
+    // front
+    ['Cover', 'front'], ['Title Page', 'front'], ['Copyright', 'front'], ['Copyright Page', 'front'],
+    ['Contents', 'front'], ['Table of Contents', 'front'], ['  Dedication ', 'front'], ['Epigraph', 'front'],
+    ['Foreword', 'front'], ['Preface', 'front'], ['Front matter', 'front'], ['List of Illustrations', 'front'],
+    ['目录', 'front'], ['前言', 'front'], ['序言', 'front'], ['版权页', 'front'],
+    // back
+    ['Acknowledgements', 'back'], ['Acknowledgments', 'back'], ['Notes', 'back'], ['Endnotes', 'back'],
+    ['Index', 'back'], ['Bibliography', 'back'], ['References', 'back'], ['Appendix', 'back'],
+    ['About the Author', 'back'], ['Afterword', 'back'], ['致谢', 'back'], ['注释', 'back'],
+    ['索引', 'back'], ['作者简介', 'back'], ['后记', 'back'],
+    // body（含裁定：Prologue/Epilogue/Introduction 默认正文）
+    ['Chapter 1', 'body'], ['CHAPTER 12', 'body'], ['Chapter One', 'body'], ['Part One', 'body'],
+    ['Prologue', 'body'], ['Epilogue', 'body'], ['Introduction', 'body'], ['Concluding Remarks', 'body'],
+    ['第一章 启程', 'body'], ['序章', 'body'], ['', 'body'], ['   ', 'body'],
+  ]
+  for (const [title, want] of cases) t(`classifyTitle(${JSON.stringify(title)}) → ${want}`, classifyTitle(title) === want)
+  t('classifyTitle：词表正则大小写不敏感 / 前缀匹配（"Notes on the Text" → back）',
+    classifyTitle('NOTES ON THE TEXT') === 'back' && classifyTitle('notes to the reader') === 'back')
+  t('classifyTitle：Prologue/Epilogue/Introduction 不被 front/back 误伤',
+    ['Prologue', 'Epilogue', 'Introduction'].every(x => classifyTitle(x) === 'body'))
+  t('枚举常量：roles/sources', CHAPTER_ROLES.join(',') === 'front,body,back' &&
+    CHAPTER_SOURCES.join(',') === 'outline,heading,spine,txt,fallback')
+}
+
+console.log('\n[chapters.js — splitFallbackChapters（无 outline PDF 兜底）]')
+{
+  // 小书 → 单章「正文」
+  const small = splitFallbackChapters([{ paragraphs: ['one', 'two'] }, { paragraphs: ['three'] }])
+  t('小书 → 单章「正文」，source fallback、role body', small.length === 1 &&
+    small[0].title === '正文' && small[0].role === 'body' && small[0].source === 'fallback' &&
+    JSON.stringify(small[0].paragraphs) === JSON.stringify(['one', 'two', 'three']))
+  t('兜底章标题不朗读（shouldReadTitle=false）', shouldReadTitle(small[0]) === false)
+  t('小书无 Page N 假章', small.every(c => !/^page\s+\d+$/i.test(c.title)))
+  // 大书（按字符）→ 切「节」
+  const bigPara = 'x'.repeat(5000)
+  const big = splitFallbackChapters([{ paragraphs: [bigPara, bigPara, bigPara] }])
+  t('大书（15,000 字 > 12,000）→ 切节，不超字符阈值', big.length === 2 &&
+    JSON.stringify(big.map(c => c.title)) === JSON.stringify(['节 1', '节 2']) &&
+    big[0].paragraphs.join('').length <= FALLBACK_CHAR_LIMIT && big[0].paragraphs.length === 2)
+  // 大书（按段数）→ 每 60 段一节
+  const many = Array.from({ length: 61 }, (_, i) => `p${i + 1}`)
+  const byPara = splitFallbackChapters([{ paragraphs: many }])
+  t('大书（61 段 > 60）→ 按 60 段切两节', byPara.length === 2 && byPara[0].paragraphs.length === FALLBACK_PARAGRAPH_LIMIT &&
+    byPara[1].paragraphs.length === 1)
+  t('空 pages / 空段 → []', JSON.stringify(splitFallbackChapters([])) === '[]' &&
+    JSON.stringify(splitFallbackChapters([{ paragraphs: ['  ', ''] }])) === '[]')
+}
+
+console.log('\n[P1 — PDF pagesToChapters：有 outline 标 role；无 outline 走 fallback]')
+{
+  const pages = [
+    { paragraphs: ['Cover text'] },
+    { paragraphs: ['Contents', 'Chapter 1 ...... 3'] },
+    { paragraphs: ['Chapter 1', 'Body one'] },
+    { paragraphs: ['Acknowledgements', 'Thanks all.'] },
+    { paragraphs: ['Index', 'A 1'] },
+  ]
+  const outline = [
+    { title: 'Cover', page: 1 },
+    { title: 'Table of Contents', page: 2 },
+    { title: 'Chapter 1', page: 3 },
+    { title: 'Acknowledgements', page: 4 },
+    { title: 'Index', page: 5 },
+  ]
+  const chs = pagesToChapters(pages, outline)
+  tEq('P1 PDF outline：front/front/body/back/back', chs.map(c => c.role), ['front', 'front', 'body', 'back', 'back'])
+  t('P1 PDF outline：source=outline 全部带', chs.every(c => c.source === 'outline'))
+  t('P1 PDF outline：真正的正文只有 Chapter 1（TOC 过滤口径）',
+    chs.filter(c => c.role === 'body').map(c => c.title).join(',') === 'Chapter 1')
+  t('P1 PDF outline：章名与首段相同去重（封面/索引不受影响）', JSON.stringify(chs[2].paragraphs) === JSON.stringify(['Body one']))
+  // 缺 outline 的小书 → fallback 单章（不造 Page N）
+  const fb = pagesToChapters([{ paragraphs: ['a'] }, { paragraphs: ['b'] }], [])
+  t('P1 PDF 无 outline → fallback 单章「正文」', fb.length === 1 && fb[0].title === '正文' && fb[0].source === 'fallback')
+  t('P1 PDF 无 outline 没有 Page N', fb.every(c => !/^page\s+\d+$/i.test(c.title)))
+  // 缺 outline 的大书（>12,000 字）→ 多节
+  const big = pagesToChapters([{ paragraphs: ['y'.repeat(8000)] }, { paragraphs: ['z'.repeat(8000)] }], null)
+  t('P1 PDF 无 outline 大书 → 多节 fallback', big.length === 2 && big.every(c => c.source === 'fallback' && c.role === 'body'))
+  t('P1 PDF 目录第一条之前的页 → Front matter role=front', (() => {
+    const r = pagesToChapters([{ paragraphs: ['Front'] }, { paragraphs: ['Chapter One', 'B'] }], [{ title: 'Chapter One', page: 2 }])
+    return r[0].title === 'Front matter' && r[0].role === 'front' && r[0].source === 'outline'
+  })())
+}
+
+console.log('\n[P1 — TXT：首个标题前段落 → front matter；标题分类器]')
+{
+  const loose = paragraphsToChapters(['loose intro', 'CHAPTER 1', 'body'], { fallbackTitle: 'Front' })
+  t('TXT 标题前散段 → front 章（role front）', loose[0].role === 'front' && loose[0].source === 'txt' &&
+    loose[0].title === 'Front' && JSON.stringify(loose[0].paragraphs) === JSON.stringify(['loose intro']))
+  t('TXT CHAPTER 1 → body role/source txt', loose[1].role === 'body' && loose[1].source === 'txt')
+  const mixed = paragraphsToChapters([
+    'CONTENTS', 'c1', 'PREFACE', 'pre', 'CHAPTER 1', 'body',
+    'PROLOGUE', 'pro', 'EPILOGUE', 'epi', 'ACKNOWLEDGEMENTS', 'thanks', 'INDEX', 'idx',
+  ])
+  tEq('TXT 标题分类器：front/front/body/body/body/back/back',
+    mixed.map(c => `${c.title}:${c.role}`),
+    ['CONTENTS:front', 'PREFACE:front', 'CHAPTER 1:body', 'PROLOGUE:body', 'EPILOGUE:body', 'ACKNOWLEDGEMENTS:back', 'INDEX:back'])
+  t('TXT 无标题整本 → 单章 body（不是前置）', (() => {
+    const r = paragraphsToChapters(['just text', 'more text'], { fallbackTitle: 'Book Title' })
+    return r.length === 1 && r[0].title === 'Book Title' && r[0].role === 'body' && r[0].source === 'txt'
+  })())
+  t('TXT parseTxt 产出 role/source（sample.txt 两章 body/txt）', (() => {
+    const b = parseTxt(read('sample.txt'), { title: 'Sample' })
+    return b.chapters.length === 2 && b.chapters.every(c => c.role === 'body' && c.source === 'txt')
+  })())
+}
+
+console.log('\n[P1 — EPUB：语义元数据优先（epub:type / spine linear=no / nav/NCX），分类器兜底]')
+{
+  tEq('epubTypeRole：frontmatter/cover/toc → front',
+    [epubTypeRole('<body epub:type="frontmatter">'), epubTypeRole('<body epub:type="cover">'),
+      epubTypeRole('<section epub:type="toc">')], ['front', 'front', 'front'])
+  tEq('epubTypeRole：backmatter/acknowledgments/index → back',
+    [epubTypeRole('<body epub:type="backmatter">'), epubTypeRole('<body epub:type="acknowledgments">'),
+      epubTypeRole('<section epub:type="index">')], ['back', 'back', 'back'])
+  tEq('epubTypeRole：bodymatter/chapter/prologue/epilogue/introduction → body',
+    [epubTypeRole('<body epub:type="bodymatter">'), epubTypeRole('<section epub:type="chapter">'),
+      epubTypeRole('<body epub:type="prologue">'), epubTypeRole('<body epub:type="epilogue">'),
+      epubTypeRole('<body epub:type="introduction">')], ['body', 'body', 'body', 'body', 'body'])
+  t('epubTypeRole：无 epub:type / 正文里的 aside footnote 不算后记',
+    epubTypeRole('<body><p>x</p></body>') === '' &&
+    epubTypeRole('<body epub:type="bodymatter"><aside epub:type="footnote">n</aside></body>') === 'body')
+  // nav / NCX 标题映射
+  {
+    const entries = {
+      'OEBPS/nav.xhtml': strToU8('<html><body><nav><ol><li><a href="ch1.xhtml">Nav One</a></li><li><a href="text/ch2.xhtml">Nav Two</a></li></ol></nav></body></html>'),
+      'OEBPS/toc.ncx': strToU8('<ncx><navMap><navPoint id="a"><navLabel><text>NCX One</text></navLabel><content src="ch1.xhtml"/></navPoint><navPoint id="b"><navLabel><text>NCX Three</text></navLabel><content src="ch3.xhtml"/></navPoint></navMap></ncx>'),
+    }
+    const items = [
+      { id: 'nav', href: 'nav.xhtml', mediaType: 'application/xhtml+xml', properties: 'nav' },
+      { id: 'ncx', href: 'toc.ncx', mediaType: 'application/x-dtbncx+xml', properties: '' },
+    ]
+    const map = readNavTitles(entries, 'OEBPS/', items)
+    tEq('nav/NCX 标题映射（nav 优先、NCX 补充）', [map.get('OEBPS/ch1.xhtml'), map.get('OEBPS/text/ch2.xhtml'), map.get('OEBPS/ch3.xhtml')],
+      ['Nav One', 'Nav Two', 'NCX Three'])
+  }
+  // 合成 EPUB（fflate）：front/back via epub:type + linear=no + nav 标题优先 + 分类器兜底
+  const xhtml = (title, body) => `<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>${title}</title></head><body>${body}</body></html>`
+  const opf = `<?xml version="1.0" encoding="utf-8"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>P1 Epub</dc:title><dc:creator>Y. Z</dc:creator></metadata><manifest>
+    <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+    <item id="cover" href="cover.xhtml" media-type="application/xhtml+xml"/>
+    <item id="toc" href="toc.xhtml" media-type="application/xhtml+xml"/>
+    <item id="ch1" href="ch1.xhtml" media-type="application/xhtml+xml"/>
+    <item id="pro" href="prologue.xhtml" media-type="application/xhtml+xml"/>
+    <item id="ack" href="ack.xhtml" media-type="application/xhtml+xml"/>
+    <item id="idx" href="index.xhtml" media-type="application/xhtml+xml"/>
+    <item id="app" href="appendix.xhtml" media-type="application/xhtml+xml"/>
+  </manifest><spine>
+    <itemref idref="cover" linear="no"/>
+    <itemref idref="toc" linear="no"/>
+    <itemref idref="ch1"/>
+    <itemref idref="pro"/>
+    <itemref idref="ack" linear="no"/>
+    <itemref idref="idx"/>
+    <itemref idref="app"/>
+  </spine></package>`
+  const entries = {
+    mimetype: strToU8('application/epub+zip'),
+    'META-INF/container.xml': strToU8('<?xml version="1.0"?><container><rootfiles><rootfile full-path="OEBPS/content.opf"/></rootfiles></container>'),
+    'OEBPS/content.opf': strToU8(opf),
+    'OEBPS/nav.xhtml': strToU8('<html><body><nav><ol><li><a href="ch1.xhtml">Navigated Chapter</a></li></ol></nav></body></html>'),
+    'OEBPS/cover.xhtml': strToU8(xhtml('Cover Page', '<div epub:type="cover"><p>Cover words</p></div>')),
+    'OEBPS/toc.xhtml': strToU8(xhtml('Contents', '<div epub:type="toc"><p>Contents list</p></div>')),
+    'OEBPS/ch1.xhtml': strToU8(xhtml('Different Heading', '<section epub:type="bodymatter chapter"><h1>Different Heading</h1><p>Body text.</p></section>')),
+    'OEBPS/prologue.xhtml': strToU8(xhtml('Prologue', '<section epub:type="prologue"><h1>Prologue</h1><p>Before chapter.</p></section>')),
+    'OEBPS/ack.xhtml': strToU8(xhtml('Acknowledgements', '<body epub:type="backmatter acknowledgments"><h1>Acknowledgements</h1><p>Thanks.</p></body>')),
+    'OEBPS/index.xhtml': strToU8(xhtml('Index', '<h1>Index</h1><p>A 1</p>')),
+    'OEBPS/appendix.xhtml': strToU8(xhtml('Appendix', '<h1>Appendix</h1><p>App.</p>')),
+  }
+  const epubBytes = zipSync(entries, { level: 0 })
+  const book = parseEpub(epubBytes)
+  tEq('P1 EPUB 角色：linear=no cover/toc → front；epub:type acknowledgments → back（优先于 linear）',
+    book.chapters.map(c => c.role), ['front', 'front', 'body', 'body', 'back', 'back', 'back'])
+  tEq('P1 EPUB 来源全部 spine', book.chapters.map(c => c.source), Array(7).fill('spine'))
+  tEq('P1 EPUB 标题：nav 优先（ch1 用 Nav 标题，不用 h1）',
+    book.chapters[2].title, 'Navigated Chapter')
+  t('P1 EPUB 标题分类器兜底：Prologue → body、Index/Appendix → back',
+    book.chapters[3].role === 'body' && book.chapters[5].role === 'back' && book.chapters[6].role === 'back')
+  t('P1 EPUB 标题进正文首段去重仍生效（ch1 用 Nav 标题时 h1 留在正文）',
+    book.chapters[2].paragraphs.includes('Different Heading') && book.chapters[2].paragraphs.includes('Body text.'))
+  // 现有夹具也带角色（旧书兼容：role 默认 body 由 effectiveRole 承担，但新导入必有）
+  t('P1 EPUB 现有夹具 sample.epub：role=body / source=spine', (() => {
+    const b = parseEpub(read('sample.epub'))
+    return b.chapters.length === 2 && b.chapters.every(c => c.role === 'body' && c.source === 'spine')
+  })())
+}
+
+console.log('\n[P1 — makeBook 透传 role/source ＋ 非法枚举净化]')
+{
+  const book = makeBook({
+    bookId: 'bk_0123456789abcdef', title: 'T',
+    chapters: [
+      { title: 'Cover', role: 'front', source: 'spine', paragraphs: ['cover text'] },
+      { title: 'Chapter 1', role: 'body', source: 'outline', paragraphs: ['body text'] },
+      { title: 'Thanks', role: 'back', source: 'txt', paragraphs: ['thanks'] },
+      { title: 'Weird', role: 'evil', source: 'unknown', paragraphs: ['w'] },
+      { title: 'Fb', role: 'body', source: 'fallback', paragraphs: ['fb'] },
+    ],
+  })
+  tEq('makeBook 透传合法 role', book.chapters.map(c => c.role), ['front', 'body', 'back', 'body', 'body'])
+  tEq('makeBook 透传合法 source', book.chapters.map(c => c.source), ['spine', 'outline', 'txt', undefined, 'fallback'])
+  t('makeBook 非法 source 不落库', !('source' in book.chapters[3]))
 }
 
 console.log('\n[ocrMerge.js — 可见码点]')

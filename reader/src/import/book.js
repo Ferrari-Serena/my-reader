@@ -9,6 +9,7 @@
  */
 import { ImportError, IMPORT_LIMITS } from './errors.js'
 import { coverDataUrl } from '../utils/bookCover.js'
+import { CHAPTER_ROLES, CHAPTER_SOURCES } from './chapters.js'
 
 export const MAX_FILE_MB = IMPORT_LIMITS.MAX_FILE_MB
 export const MAX_FILE_BYTES = IMPORT_LIMITS.MAX_FILE_BYTES
@@ -64,7 +65,10 @@ export function makeBook({ bookId = '', title = '', author = '', chapters = [], 
       .map(p => collapse(typeof p === 'string' ? p : p?.text))
       .filter(Boolean)
     if (!paras.length) continue
-    cleaned.push({ title: collapse(ch?.title), paragraphs: paras })
+    // 阅读器 v2 P1（§8.5.2）：makeBook 透传 role/source（合法枚举才收；缺省 role=body / source=''）
+    const role = CHAPTER_ROLES.includes(ch?.role) ? ch.role : 'body'
+    const source = CHAPTER_SOURCES.includes(ch?.source) ? ch.source : ''
+    cleaned.push({ title: collapse(ch?.title), role, source, paragraphs: paras })
   }
   if (!cleaned.length) throw new ImportError('EMPTY_CONTENT')
 
@@ -76,7 +80,10 @@ export function makeBook({ bookId = '', title = '', author = '', chapters = [], 
       charCount += text.length
       return { id: paragraphId(ci + 1, pi + 1), text }
     })
-    return { id: chapterId(ci + 1), title: c.title || `Chapter ${ci + 1}`, paragraphs }
+    const chapter = { id: chapterId(ci + 1), title: c.title || `Chapter ${ci + 1}`, role: c.role }
+    if (c.source) chapter.source = c.source
+    chapter.paragraphs = paragraphs
+    return chapter
   })
 
   return {

@@ -11,6 +11,7 @@ import { isBookId } from '../utils/bookId.js'
 import { metaOf, sortByAddedAtDesc } from '../utils/bookShelf.js'
 import { nowIso } from '../sync/clock.js'
 import { isCoverDataUrl } from '../utils/bookCover.js'
+import { CHAPTER_ROLES, CHAPTER_SOURCES } from '../import/chapters.js'
 
 export { BookStoreError, STORE_BOOKS, STORE_SHELF } from './bookDb.js'
 
@@ -27,7 +28,14 @@ export function normalizeRecord(raw) {
       const paragraphs = (Array.isArray(ch?.paragraphs) ? ch.paragraphs : [])
         .map((p) => ({ id: String(p?.id || '').trim(), text: String(p?.text ?? '') }))
         .filter((p) => p.text.trim() !== '')
-      return { id, title: String(ch?.title || '').trim(), paragraphs }
+      // 阅读器 v2 P1（§8.5.2）：白名单放行合法枚举（缺省/非法一律不写 → 读侧 effectiveRole 缺省 body，安全）
+      const role = CHAPTER_ROLES.includes(ch?.role) ? ch.role : ''
+      const source = CHAPTER_SOURCES.includes(ch?.source) ? ch.source : ''
+      const chapter = { id, title: String(ch?.title || '').trim() }
+      if (role) chapter.role = role
+      if (source) chapter.source = source
+      chapter.paragraphs = paragraphs
+      return chapter
     })
     .filter((ch) => ch.id && ch.paragraphs.length)
   if (!chapters.length) throw new BookStoreError('NO_CHAPTERS', bookId)

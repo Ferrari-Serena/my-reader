@@ -22,6 +22,7 @@
 import { ImportError, throwIfAborted } from './errors.js'
 import { collapse } from './book.js'
 import { mergePage, visOf, verdictOf } from './ocrMerge.js'
+import { classifyTitle, splitFallbackChapters } from './chapters.js'
 
 /** 只取文本时的加载参数；verbosity:0 压掉「缺标准字体」这类与我们无关的告警 */
 export const PDF_LOAD_OPTIONS = {
@@ -227,8 +228,10 @@ export function linesToParagraphs(lines) {
 
 /**
  * 页 -> 章（纯函数）。
- * 有目录（outline）就按目录切，目录第一条之前的正文归 "Front matter"；
- * 没有目录就退化成「一页一章」（title = Page N）。
+ *   · 有目录（outline）：按目录切；目录第一条之前的页 → Front matter（role front）；
+ *     每章按 `classifyTitle` 标 role（前置/后置/正文），source:'outline'。
+ *   · 无目录（P1 §8.5.2）：**不再造 `Page N`** —— 交给 `splitFallbackChapters` 兜底
+ *     （小书单章「正文」；大书按 ≈12,000 字符／60 段切「节」；source:'fallback'）。
  * 章标题与正文首段完全相同时，把那段去掉（避免标题在正文里重复一遍）。
  */
 export function pagesToChapters(pages, outline) {
@@ -248,22 +251,28 @@ export function pagesToChapters(pages, outline) {
     const chapters = []
     if (heads[0].page > 1) {
       const paras = slice(1, heads[0].page - 1)
-      if (paras.length) chapters.push({ title: 'Front matter', paragraphs: paras })
+      if (paras.length) chapters.push({ title: 'Front matter', role: 'front', source: 'outline', paragraphs: paras })
     }
     heads.forEach((h, i) => {
       const end = i + 1 < heads.length ? heads[i + 1].page - 1 : list.length
       const paras = slice(h.page, end)
       if (!paras.length) return
-      const body = paras[0] === h.title ? paras.slice(1) : paras
+      const title = collapse(h.title) || ''
+      const body = paras[0] === title ? paras.slice(1) : paras
       if (!body.length) return
-      chapters.push({ title: h.title, paragraphs: body })
+      const finalTitle = title || `Chapter ${chapters.length + 1}`
+      chapters.push({
+        title: finalTitle,
+        role: classifyTitle(finalTitle),
+        source: 'outline',
+        paragraphs: body,
+      })
     })
     if (chapters.length) return chapters
   }
 
-  return list
-    .map((p, i) => ({ title: `Page ${i + 1}`, paragraphs: (p && p.paragraphs) || [] }))
-    .filter(c => c.paragraphs.length)
+  // 无 outline（或 outline 全空）：兜底分章，绝不造 Page N
+  return splitFallbackChapters(list)
 }
 
 async function resolvePage(doc, dest) {
@@ -286,7 +295,8 @@ async function readOutline(doc) {
   const walk = async (nodes) => {
     for (const n of nodes || []) {
       const page = await resolvePage(doc, n && n.dest)
-      if (page) out.push({ title: collapse(n && n.title) || `Page ${page}`, page })
+      // 空标题不再伪造 `Page N` 假章（阅读器 v2 P1）：留空，由 makeBook 补 Chapter N / 分类器兜底
+      if (page) out.push({ title: collapse(n && n.title), page })
       if (n && Array.isArray(n.items) && n.items.length) await walk(n.items)
     }
   }

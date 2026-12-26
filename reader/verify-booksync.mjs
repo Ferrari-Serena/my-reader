@@ -129,6 +129,13 @@ console.log('\n[bookSync.js — 书体原文]')
   const back = JSON.parse(text)
   t('是整本的 JSON（章节都带上）', back.bookId === ID && back.chapters.length === 2)
   t('封面一并带上（B 设备看到同一张封面）', back.coverUrl.startsWith('data:image/png'))
+  // 阅读器 v2 P1：书体整本 JSON 透传章节 role/source（不剪字段）
+  t('P1 bookBodyText 透传 chapter role/source', (() => {
+    const r = JSON.parse(B.bookBodyText(sampleRecord({
+      chapters: [{ id: 'ch-01', title: 'Cover', role: 'front', source: 'spine', paragraphs: [{ id: 'p-01-001', text: 'x' }] }],
+    })))
+    return r.chapters[0].role === 'front' && r.chapters[0].source === 'spine'
+  })())
   tEq('没有章节 -> 空串（不传半本）', B.bookBodyText(sampleRecord({ chapters: [] })), '')
   tEq('slug id -> 空串', B.bookBodyText(sampleRecord({ bookId: 'the-giver' })), '')
   tEq('非对象 -> 空串', B.bookBodyText(null), '')
