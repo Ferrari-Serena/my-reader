@@ -42,8 +42,11 @@ console.log('[todayReviewed — 与 /stats 同一口径，不依赖 phrases.json
 
 console.log('[队列 — buildQueueFromItems / nextDueFromItems]')
 {
-  const dueCard = { ...createCard(), due: new Date(now - 3600_000).toISOString() }
-  const futureCard = { ...createCard(), due: new Date(now + 86400_000).toISOString() }
+  // buildQueueFromItems 内部按真实当前时间判到期：这里的到期/未来卡要相对 Date.now() 构造，
+  // 不能用上面固定的 2026-12-25 12:00 —— 否则过了 2026-12-26 12:00，futureCard 也到期，用例会随日期腐化。
+  const queueNow = Date.now()
+  const dueCard = { ...createCard(), due: new Date(queueNow - 3600_000).toISOString() }
+  const futureCard = { ...createCard(), due: new Date(queueNow + 86400_000).toISOString() }
   const items = [
     { key: 'word:alpha', refKind: 'word', refKey: 'alpha', addedAt: yesterday, srs: dueCard, content: { definitions: ['a'] } },
     { key: 'word:gamma', refKind: 'word', refKey: 'gamma', addedAt: today, srs: null, content: { definitions: ['g'] } },

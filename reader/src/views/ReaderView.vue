@@ -969,9 +969,13 @@ onBeforeUnmount(() => { if (dockRO) dockRO.disconnect() })
 const following = ref(true)
 const FOLLOW_STOP_EVENTS = ['wheel', 'touchmove', 'keydown']
 let programmaticScrollAt = 0
+let visibleAt = 0
 function stopFollowing() { following.value = false }
 // 滚动（含滚动条拖动/键盘翻页/触控滑动）→ 暂停跟随；程序 scrollIntoView 触发的 scroll 用时间窗忽略
+// 隐藏期间与刚回前台的瞬间，浏览器自己会发 scroll（视口/地址栏变化），不算用户滚动
 function onFollowScroll() {
+  if (document.visibilityState !== 'visible') return
+  if (Date.now() - visibleAt < 300) return
   if (Date.now() - programmaticScrollAt < 1200) return
   following.value = false
 }
@@ -1056,6 +1060,7 @@ function scrollToParagraph(chapterIndex, paragraphIndex) {
 
 function onVisibilityChange() {
   if (document.visibilityState === 'hidden') saveCurrentPosition()
+  else visibleAt = Date.now()
 }
 
 // ---- 远程阅读位置（别的设备读到哪了）----

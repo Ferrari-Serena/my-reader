@@ -52,7 +52,7 @@
 </template>
 
 <script setup>
-import { ref, watch, onUnmounted, computed } from 'vue'
+import { ref, watch, onMounted, onUnmounted, computed } from 'vue'
 import { audioStorageKey } from '../sync/progress.js'
 import { nowIso } from '../sync/clock.js'
 import { noAudioTooltip } from '../utils/audioIndex.js'
@@ -446,10 +446,26 @@ watch([() => props.bookTitle, () => props.chapterTitle], () => {
   } catch { /* 忽略 */ }
 })
 
+/** 以 <audio> 实际播放状态为准自愈 UI 状态（锁屏/切后台后系统把音频恢复起来时用） */
+function syncPlaybackFromElement() {
+  const el = audioEl.value
+  if (!el) return
+  if (state.value === 'playing' || state.value === 'loading') return
+  if (!(el.src && !el.paused && !el.ended)) return
+  if (source.value === 'Browser TTS') return
+  state.value = 'playing'
+  if (Number.isFinite(el.currentTime)) currentTime.value = el.currentTime
+  if (Number.isFinite(el.duration)) duration.value = el.duration
+  emit('time', el.currentTime)
+  safeSetPlaybackState('playing')
+  updatePositionState(true)
+}
+
 /** 音频元素真正在播时再补一次 Media Session（个别 Android 浏览器只在 play 事件后接受注册） */
 function onAudioPlaying() {
   if (props.hasAudio && props.audioUrl) {
     try {
+      syncPlaybackFromElement()
       setupMediaSession()
       safeSetPlaybackState('playing')
       updatePositionState(true)
@@ -462,13 +478,20 @@ function onAudioPauseEvent() {
   // 旧一次 stopAll 的 pause 事件可能晚到：元素已经在播就忽略
   const el = audioEl.value
   if (el && el.src && !el.paused) return
+  if (el && el.src && el.currentTime > 0 && playingIds) {
+    saveAt(playingIds.bookId, playingIds.chapterId, el.currentTime, true)
+  }
   if (state.value === 'playing') state.value = 'idle'
   safeSetPlaybackState('paused')
 }
 
 function onTimeUpdate() {
   const el = audioEl.value
-  if (!el || state.value !== 'playing') return
+  if (!el) return
+  if (state.value !== 'playing' && el.src && !el.paused && !el.ended && source.value !== 'Browser TTS') {
+    state.value = 'playing'
+  }
+  if (state.value !== 'playing') return
   if (!dragging) currentTime.value = el.currentTime
   if (!duration.value && Number.isFinite(el.duration)) duration.value = el.duration
   emit('time', el.currentTime)
@@ -721,12 +744,14 @@ function stopAll() {
   safeSetPlaybackState('paused')
   sessionId++
   clearLoadTimer()
+  // 注意：stopBrowserTTS() 会把 state 从 playing 改成 idle，所以要在它之前取“是否在播”
+  const el = audioEl.value
+  const wasPlaying = !!(el && el.src && !el.paused && !el.ended)
   stopBrowserTTS()
   // 手动停止 / 切章 / 换书时存一次进度。键取自 playingIds 而不是 props：
   // 切章是 props 先更新、随后才走到这里，读 props 会把旧章位置记到新章头上。
   // 这里也是「动作结束」的时刻，所以顺带安排一次同步推送。
-  const el = audioEl.value
-  if (el && el.src && !el.ended && el.currentTime > 0 && state.value === 'playing' && playingIds) {
+  if (el && el.src && !el.ended && el.currentTime > 0 && (state.value === 'playing' || wasPlaying) && playingIds) {
     saveAt(playingIds.bookId, playingIds.chapterId, el.currentTime, true)
   }
   playingIds = null
@@ -743,7 +768,24 @@ function stopAll() {
 
 // ---- lifecycle ----
 
+function onVisibility() {
+  const el = audioEl.value
+  if (!el) return
+  if (document.visibilityState === 'hidden') {
+    if (el.src && !el.paused && !el.ended && el.currentTime > 0 && playingIds) {
+      saveAt(playingIds.bookId, playingIds.chapterId, el.currentTime, true)
+    }
+    return
+  }
+  syncPlaybackFromElement()
+}
+
+onMounted(() => {
+  document.addEventListener('visibilitychange', onVisibility)
+})
+
 onUnmounted(() => {
+  document.removeEventListener('visibilitychange', onVisibility)
   stopAll()
   teardownMediaSession() // 组件销毁时彻底清理锁屏控件
 })
