@@ -968,15 +968,30 @@ onBeforeUnmount(() => { if (dockRO) dockRO.disconnect() })
 
 const following = ref(true)
 const FOLLOW_STOP_EVENTS = ['wheel', 'touchmove', 'keydown']
-let programmaticScrollAt = 0
-let visibleAt = 0
+// 程序滚动（scrollIntoView）的识别：滚轮/触屏滑动/键盘直接停跟随；滚动条拖动只有 scroll 事件，
+// 用「程序滚动进行中」标记区分——程序滚动期间及其后 400ms 静默内的 scroll 不算用户滚动。
+// 旧写法「距上次程序滚动 1200ms 内的 scroll 忽略」在平滑滚动较长/回前台系统补发 scroll 时
+// 会把 following 误关（高亮在走、屏幕不动）。
+let progScroll = false
+let progStartTimer = 0
+let progQuietTimer = 0
+let ignoreScrollUntil = 0
+function beginProgScroll() {
+  progScroll = true
+  clearTimeout(progStartTimer)
+  clearTimeout(progQuietTimer)
+  progStartTimer = setTimeout(() => { progScroll = false }, 500)
+}
 function stopFollowing() { following.value = false }
-// 滚动（含滚动条拖动/键盘翻页/触控滑动）→ 暂停跟随；程序 scrollIntoView 触发的 scroll 用时间窗忽略
-// 隐藏期间与刚回前台的瞬间，浏览器自己会发 scroll（视口/地址栏变化），不算用户滚动
 function onFollowScroll() {
+  if (progScroll) {
+    clearTimeout(progStartTimer)
+    clearTimeout(progQuietTimer)
+    progQuietTimer = setTimeout(() => { progScroll = false }, 400)
+    return
+  }
   if (document.visibilityState !== 'visible') return
-  if (Date.now() - visibleAt < 300) return
-  if (Date.now() - programmaticScrollAt < 1200) return
+  if (Date.now() < ignoreScrollUntil) return
   following.value = false
 }
 
@@ -1024,7 +1039,7 @@ watch(playingParaId, (id) => {
   if (!id || !following.value) return
   const el = document.getElementById('para-' + id)
   if (!el) return
-  programmaticScrollAt = Date.now()
+  beginProgScroll()
   el.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
 })
 
@@ -1053,14 +1068,21 @@ function scrollToParagraph(chapterIndex, paragraphIndex) {
   nextTick(() => {
     requestAnimationFrame(() => {
       const paraId = chapters.value[chapterIndex]?.paragraphs?.[paragraphIndex]?.id
-      if (paraId) document.getElementById('para-' + paraId)?.scrollIntoView({ block: 'nearest' })
+      if (paraId) {
+        beginProgScroll()
+        document.getElementById('para-' + paraId)?.scrollIntoView({ block: 'nearest' })
+      }
     })
   })
 }
 
 function onVisibilityChange() {
   if (document.visibilityState === 'hidden') saveCurrentPosition()
-  else visibleAt = Date.now()
+  else {
+    // 回前台：浏览器恢复视口/地址栏伸缩会补发 scroll，先忽略一段窗口；正在听就恢复跟随
+    ignoreScrollUntil = Date.now() + 1200
+    if (audioTime.value >= 0) following.value = true
+  }
 }
 
 // ---- 远程阅读位置（别的设备读到哪了）----

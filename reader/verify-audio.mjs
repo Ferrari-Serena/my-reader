@@ -180,5 +180,19 @@ console.log('\n[audioCloud — D25 清空音频后的读侧口径：正文仍可
   t('playWholeBook 函数体含队列首项与 setChapter', pbBody.includes('audioQueueItems[0]') && pbBody.includes('setChapter'))
   t('playWholeBook 在首章直接 playFrom(0)', pbBody.includes('playFrom(0)'))
 }
+
+{
+  console.log('\n[播放/跟随回归 — 暂停久后重播 & 程序滚动不误关跟随]')
+  const apSrc = readFileSync(new URL('./src/components/AudioPlayer.vue', import.meta.url), 'utf8')
+  t('onTimeUpdate 只从 idle 自愈（loading 中不抢先置 playing → 不把 0 秒写回进度）',
+    /state\.value === 'idle' && el\.src && !el\.paused && !el\.ended/.test(apSrc))
+  t('onTimeUpdate 自动存盘跳过 0 秒', /now - lastSavedAt > 3000 && el\.currentTime > 0/.test(apSrc))
+  t('stopAll 先取 wasPlaying 再 stopBrowserTTS，且保存条件认 wasPlaying',
+    /const wasPlaying[\s\S]{0,500}stopBrowserTTS\(\)[\s\S]{0,700}state\.value === 'playing' \|\| wasPlaying/.test(apSrc))
+  const rvFollow = readFileSync(new URL('./src/views/ReaderView.vue', import.meta.url), 'utf8')
+  t('滚动跟随用「程序滚动进行中」标记 beginProgScroll',
+    rvFollow.includes('function beginProgScroll') && /beginProgScroll\(\)[\s\S]{0,160}scrollIntoView\(\{ block: 'nearest', behavior: 'smooth' \}\)/.test(rvFollow))
+  t('不再用 programmaticScrollAt 固定时间窗', !rvFollow.includes('programmaticScrollAt'))
+}
 console.log(`\n═══ 结果: ${pass} 通过, ${fail} 失败 ═══`)
 process.exit(fail ? 1 : 0)

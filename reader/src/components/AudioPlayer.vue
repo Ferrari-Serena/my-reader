@@ -488,7 +488,10 @@ function onAudioPauseEvent() {
 function onTimeUpdate() {
   const el = audioEl.value
   if (!el) return
-  if (state.value !== 'playing' && el.src && !el.paused && !el.ended && source.value !== 'Browser TTS') {
+  // 只从 idle 自愈（锁屏/切后台被系统恢复）——绝不能在 loading 中抢先置 playing：
+  // startStaticAudio 的 play().then 还没把进度 seek 到恢复点，这时若走自动存盘会把 0 秒
+  // 写回 localStorage，覆盖掉暂停位置（暂停超过 3 秒再点播放就从章首重播）。
+  if (state.value === 'idle' && el.src && !el.paused && !el.ended && source.value !== 'Browser TTS') {
     state.value = 'playing'
   }
   if (state.value !== 'playing') return
@@ -497,7 +500,7 @@ function onTimeUpdate() {
   emit('time', el.currentTime)
   updatePositionState()
   const now = Date.now()
-  if (now - lastSavedAt > 3000) {
+  if (now - lastSavedAt > 3000 && el.currentTime > 0) {
     lastSavedAt = now
     savePosition(el.currentTime) // 不推送：3 秒一次的位置不值得每次都跑一趟网络
   }
