@@ -54,9 +54,9 @@ const props = defineProps({
 defineEmits(['close', 'jump', 'edit', 'remove'])
 
 function statusText(kind) {
-  if (kind === 'ok') return '锚点精确'
-  if (kind === 'moved') return '已跟随重解析'
-  return '锚点失效 · 段落级'
+  if (kind === 'ok') return '位置准确'
+  if (kind === 'moved') return '位置已更新'
+  return '位置已变动 · 按段落定位'
 }
 
 /** 状态 chip：缺书时一律「本机无法解析」（书的正文都不在，谈不上锚点准不准） */

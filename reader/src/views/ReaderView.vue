@@ -438,7 +438,7 @@ function paraLostNotes(paraId) {
 }
 function paraLostTitle(paraId) {
   const arr = paraLostNotes(paraId)
-  return arr ? arr.length + ' 条划线笔记锚点失效（已改为按段落定位）—— 打开笔记查看' : null
+  return arr ? arr.length + ' 条划线笔记位置已变动（已按段落定位）—— 打开笔记查看' : null
 }
 
 /** 选区一端在段内的字符偏移；段落开头的 ▶ 按钮属于 DOM 但不属于 para.text，要减掉 */
@@ -543,7 +543,7 @@ function openNoteEditor(n) {
   const r = para ? resolveAnchor(para.text, n) : { kind: 'lost' }
   noteDraft.value = {
     mode: 'edit', id: n.id, quote: n.quote, text: n.text, color: n.color,
-    status: r.kind === 'ok' ? '锚点精确' : (r.kind === 'moved' ? '锚点已跟随重解析' : '⚠ 锚点失效（已改为按段落定位）')
+    status: r.kind === 'ok' ? '位置准确' : (r.kind === 'moved' ? '位置已更新' : '位置已变动（已按段落定位）')
   }
   noteEditorOpen.value = true
 }
