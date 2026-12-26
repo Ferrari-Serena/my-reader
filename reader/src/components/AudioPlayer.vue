@@ -57,6 +57,11 @@ import { audioStorageKey } from '../sync/progress.js'
 import { nowIso } from '../sync/clock.js'
 import { noAudioTooltip, isNonBodyReason } from '../utils/audioIndex.js'
 import { chunkOffsets, paragraphIdAt } from '../utils/ttsChunks.js'
+import {
+  AUTO_SAVE_INTERVAL_MS, ENDED_POSITION_SEC,
+  isElementPlaying, nextStateOnTimeUpdate, shouldAutoSave,
+  shouldPersistOnStop, shouldPersistOnPause, shouldPersistOnHidden, isValidSeekTarget,
+} from '../utils/audioState.js'
 
 const CHUNK_MAX = 160
 
@@ -158,6 +163,36 @@ function syncDuration() {
   if (!dragging && Number.isFinite(el.currentTime)) currentTime.value = el.currentTime
 }
 
+// ---- P2′（§8.5.3）帧级时钟：rAF 读 el.currentTime 更新高亮；后台不跑 rAF ----
+// timeupdate 降为兜底与存盘（3 秒一次）；rAF 只在 playing + 可见时循环。
+let rafId = 0
+let rafActive = false
+
+function rafTick() {
+  rafId = 0
+  const el = audioEl.value
+  if (!el || state.value !== 'playing' || source.value === 'Browser TTS') { rafActive = false; return }
+  if (typeof document !== 'undefined' && document.visibilityState === 'hidden') { rafActive = false; return }
+  if (!dragging && Number.isFinite(el.currentTime)) currentTime.value = el.currentTime
+  if (!duration.value && Number.isFinite(el.duration)) duration.value = el.duration
+  if (Number.isFinite(el.currentTime)) emit('time', el.currentTime)
+  rafActive = true
+  rafId = requestAnimationFrame(rafTick)
+}
+
+function startClock() {
+  if (typeof requestAnimationFrame !== 'function') { rafActive = false; return }
+  if (rafId) return
+  rafActive = true
+  rafId = requestAnimationFrame(rafTick)
+}
+
+function stopClock() {
+  if (rafId && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(rafId)
+  rafId = 0
+  rafActive = false
+}
+
 function onSeekInput(e) {
   dragging = true
   dragValue.value = Number(e.target.value)
@@ -209,9 +244,19 @@ function togglePlay() {
 
 const LOAD_TIMEOUT = 20000
 let loadTimer = null
+let pendingSeekCleanup = null
 
 function clearLoadTimer() {
   if (loadTimer) { clearTimeout(loadTimer); loadTimer = null }
+}
+
+/** 撤掉尚未触发的恢复续播一次性 loadedmetadata 回调（stopAll／切章／重新起播时） */
+function clearPendingSeek() {
+  if (pendingSeekCleanup) {
+    const fn = pendingSeekCleanup
+    pendingSeekCleanup = null
+    try { fn() } catch { /* 元素已不可用：忽略 */ }
+  }
 }
 
 function startStaticAudio(seekTo = null) {
@@ -227,6 +272,35 @@ function startStaticAudio(seekTo = null) {
   // 记下元素里装的到底是哪一章 —— 之后 props 会先于 stopAll 变掉
   playingIds = { bookId: props.bookId, chapterId: props.chapterId }
 
+  // P2′（§8.5.3）：恢复/定位目标在点击栈内同步算好；seek 放到 loadedmetadata 一次性回调里
+  // （不得 await 后再 play —— iOS 自动播放策略要求 play() 留在点击同步栈内）。
+  const pendingSeek = seekTo !== null ? seekTo : savedPosition()
+  let seekApplied = false
+  const applyPendingSeek = () => {
+    if (seekApplied || mySid !== sessionId || !el.src) return
+    if (!isValidSeekTarget(pendingSeek, el.duration)) { seekApplied = true; return }
+    seekApplied = true
+    try {
+      el.currentTime = pendingSeek
+      if (!dragging) currentTime.value = el.currentTime
+      emit('time', el.currentTime)
+    } catch { /* metadata 未就绪：从当前位置播，不判失败 */ }
+  }
+  function removePendingSeekListener() {
+    el.removeEventListener('loadedmetadata', onLoadedMetadataOnce)
+    if (pendingSeekCleanup === removePendingSeekListener) pendingSeekCleanup = null
+  }
+  function onLoadedMetadataOnce() {
+    if (mySid !== sessionId) { removePendingSeekListener(); return }
+    applyPendingSeek()
+    removePendingSeekListener()
+  }
+  if (pendingSeek > 0) {
+    // 先挂监听再赋 src：个别缓存资源 loadedmetadata 可能很早到
+    pendingSeekCleanup = removePendingSeekListener
+    el.addEventListener('loadedmetadata', onLoadedMetadataOnce)
+  }
+
   el.src = props.audioUrl
   // 播放前先挂 Media Session（metadata＋handlers），Android 锁屏/通知栏才认这是媒体会话；
   // 这步失败绝不能拖垮播放本身。
@@ -238,14 +312,9 @@ function startStaticAudio(seekTo = null) {
     state.value = 'playing'
     currentTime.value = Number.isFinite(el.currentTime) ? el.currentTime : 0
     if (Number.isFinite(el.duration)) duration.value = el.duration
-    try {
-      // 优先按点击的段落定位，否则恢复上次进度（快到结尾时不恢复，避免一点开就结束）
-      const target = seekTo !== null ? seekTo : savedPosition()
-      if (target > 0 && target < ((Number.isFinite(el.duration) ? el.duration : Infinity) - 3)) {
-        el.currentTime = target
-        currentTime.value = target
-      }
-    } catch { /* metadata 未就绪：从当前位置播，不判失败 */ }
+    // loadedmetadata 兜底：若浏览器在 play() resolve 前已给 duration 而回调被跳过，这里补一次
+    if (pendingSeek > 0 && !seekApplied && Number.isFinite(el.duration) && el.duration > 0) applyPendingSeek()
+    startClock()
     try {
       setupMediaSession()
       safeSetPlaybackState('playing')
@@ -255,6 +324,7 @@ function startStaticAudio(seekTo = null) {
   }).catch((err) => {
     if (mySid !== sessionId) return
     clearLoadTimer()
+    clearPendingSeek()
     console.error('Cloud voice failed:', err.name, err.message)
     state.value = 'error'
     source.value = err.name === 'NotAllowedError'
@@ -265,6 +335,7 @@ function startStaticAudio(seekTo = null) {
   // 慢速网络守卫：超时仍在 loading 就放弃，亮出兜底按钮
   loadTimer = setTimeout(() => {
     if (mySid !== sessionId || state.value !== 'loading') return
+    clearPendingSeek()
     if (audioEl.value) { audioEl.value.pause(); audioEl.value.removeAttribute('src') }
     state.value = 'error'
     source.value = '加载超时，请改用浏览器朗读'
@@ -457,11 +528,12 @@ function syncPlaybackFromElement() {
   const el = audioEl.value
   if (!el) return
   if (state.value === 'playing' || state.value === 'loading') return
-  if (!(el.src && !el.paused && !el.ended)) return
+  if (!isElementPlaying({ hasSrc: !!el.src, paused: el.paused, ended: el.ended })) return
   if (source.value === 'Browser TTS') return
   state.value = 'playing'
   if (Number.isFinite(el.currentTime)) currentTime.value = el.currentTime
   if (Number.isFinite(el.duration)) duration.value = el.duration
+  startClock() // P2′：自愈后恢复 rAF 时钟
   emit('time', el.currentTime)
   safeSetPlaybackState('playing')
   updatePositionState(true)
@@ -472,6 +544,7 @@ function onAudioPlaying() {
   if (props.hasAudio && props.audioUrl) {
     try {
       syncPlaybackFromElement()
+      if (state.value === 'playing') startClock() // P2′：`playing` 事件后确保 rAF 时钟在跑
       setupMediaSession()
       safeSetPlaybackState('playing')
       updatePositionState(true)
@@ -484,29 +557,40 @@ function onAudioPauseEvent() {
   // 旧一次 stopAll 的 pause 事件可能晚到：元素已经在播就忽略
   const el = audioEl.value
   if (el && el.src && !el.paused) return
-  if (el && el.src && el.currentTime > 0 && playingIds) {
+  if (shouldPersistOnPause({
+    hasSrc: !!(el && el.src), paused: !!(el && el.paused),
+    currentTime: el ? el.currentTime : 0, hasIdentity: !!playingIds,
+  })) {
     saveAt(playingIds.bookId, playingIds.chapterId, el.currentTime, true)
   }
   if (state.value === 'playing') state.value = 'idle'
+  stopClock() // P2′：暂停后不再跑 rAF
   safeSetPlaybackState('paused')
 }
 
 function onTimeUpdate() {
   const el = audioEl.value
   if (!el) return
-  // 只从 idle 自愈（锁屏/切后台被系统恢复）——绝不能在 loading 中抢先置 playing：
-  // startStaticAudio 的 play().then 还没把进度 seek 到恢复点，这时若走自动存盘会把 0 秒
-  // 写回 localStorage，覆盖掉暂停位置（暂停超过 3 秒再点播放就从章首重播）。
-  if (state.value === 'idle' && el.src && !el.paused && !el.ended && source.value !== 'Browser TTS') {
-    state.value = 'playing'
+  // 状态不变量收口在 utils/audioState.js（§8.5.3）：
+  // 只从 idle 自愈（锁屏/切后台被系统恢复）——绝不能在 loading 中抢先置 playing，
+  // 否则 3 秒自动存盘会把 0 秒写回，覆盖掉暂停位置（暂停超过 3 秒再点就从章首重播）。
+  const next = nextStateOnTimeUpdate({
+    state: state.value, hasSrc: !!el.src, paused: el.paused, ended: el.ended, source: source.value,
+  })
+  if (next !== state.value) {
+    state.value = next
+    if (next === 'playing') startClock()
   }
   if (state.value !== 'playing') return
-  if (!dragging) currentTime.value = el.currentTime
-  if (!duration.value && Number.isFinite(el.duration)) duration.value = el.duration
-  emit('time', el.currentTime)
+  // timeupdate 降为兜底与存盘：rAF 时钟在跑时不重复更新高亮（可见且播放中）
+  if (!rafActive) {
+    if (!dragging) currentTime.value = el.currentTime
+    if (!duration.value && Number.isFinite(el.duration)) duration.value = el.duration
+    emit('time', el.currentTime)
+  }
   updatePositionState()
   const now = Date.now()
-  if (now - lastSavedAt > 3000 && el.currentTime > 0) {
+  if (shouldAutoSave({ state: state.value, currentTime: el.currentTime, now, lastSavedAt, intervalMs: AUTO_SAVE_INTERVAL_MS })) {
     lastSavedAt = now
     savePosition(el.currentTime) // 不推送：3 秒一次的位置不值得每次都跑一趟网络
   }
@@ -585,6 +669,7 @@ async function hotSwitch(seconds) {
   state.value = 'playing'
   source.value = 'Cloud voice'
   currentTime.value = el.currentTime
+  startClock() // P2′：热切完成后同样走 rAF 帧级时钟
   savePosition(el.currentTime, true)
   try {
     setupMediaSession()
@@ -605,9 +690,10 @@ defineExpose({ playFrom, stop: stopAll, useBrowserTTS, hotSwitch, ttsParagraphId
 // stopAll() 里 removeAttribute('src') 后即使个别浏览器触发 error，state 已是 idle，直接忽略。
 
 function onAudioEnded() {
-  // 写成 0 而不是删掉键：删键只是本机行为，同步层看不到「已经听完」这件事，
+  stopClock() // P2′：放完立刻停 rAF
+  // 写成 0 而不是删掉键（ENDED_POSITION_SEC = 0）：删键只是本机行为，同步层看不到「已经听完」，
   // 另一台设备会一直保留它那边的非零位置。写 0 才是一次可比较的「回到开头」。
-  savePosition(0, true)
+  savePosition(ENDED_POSITION_SEC, true)
   // 保持 paused 状态而非 none → 锁屏 play 按钮仍可用，用户可重播本章（Q5 fix）
   safeSetPlaybackState('paused')
   if (state.value === 'playing') stopAll()
@@ -756,14 +842,21 @@ function stopAll() {
   safeSetPlaybackState('paused')
   sessionId++
   clearLoadTimer()
+  clearPendingSeek() // P2′：尚未触发的恢复续播回调一并撤掉
+  stopClock()
   // 注意：stopBrowserTTS() 会把 state 从 playing 改成 idle，所以要在它之前取“是否在播”
   const el = audioEl.value
-  const wasPlaying = !!(el && el.src && !el.paused && !el.ended)
+  const wasPlaying = isElementPlaying({
+    hasSrc: !!(el && el.src), paused: !!(el && el.paused), ended: !!(el && el.ended),
+  })
   stopBrowserTTS()
   // 手动停止 / 切章 / 换书时存一次进度。键取自 playingIds 而不是 props：
   // 切章是 props 先更新、随后才走到这里，读 props 会把旧章位置记到新章头上。
   // 这里也是「动作结束」的时刻，所以顺带安排一次同步推送。
-  if (el && el.src && !el.ended && el.currentTime > 0 && (state.value === 'playing' || wasPlaying) && playingIds) {
+  // 不变量（§8.5.3）：判据要认 stopBrowserTTS 之前取的 wasPlaying 快照。
+  if (el && playingIds && shouldPersistOnStop({
+    hasSrc: !!el.src, ended: el.ended, currentTime: el.currentTime, state: state.value, wasPlaying,
+  })) {
     saveAt(playingIds.bookId, playingIds.chapterId, el.currentTime, true)
   }
   playingIds = null
@@ -784,12 +877,17 @@ function onVisibility() {
   const el = audioEl.value
   if (!el) return
   if (document.visibilityState === 'hidden') {
-    if (el.src && !el.paused && !el.ended && el.currentTime > 0 && playingIds) {
+    stopClock() // P2′：后台不跑 rAF
+    if (shouldPersistOnHidden({
+      hasSrc: !!el.src, paused: el.paused, ended: el.ended,
+      currentTime: el.currentTime, hasIdentity: !!playingIds,
+    })) {
       saveAt(playingIds.bookId, playingIds.chapterId, el.currentTime, true)
     }
     return
   }
   syncPlaybackFromElement()
+  if (state.value === 'playing') startClock() // 回前台恢复 rAF 时钟
 }
 
 onMounted(() => {
@@ -798,7 +896,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   document.removeEventListener('visibilitychange', onVisibility)
-  stopAll()
+  stopAll() // 内部已 stopClock／clearPendingSeek
   teardownMediaSession() // 组件销毁时彻底清理锁屏控件
 })
 </script>

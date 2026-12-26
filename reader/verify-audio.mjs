@@ -17,6 +17,11 @@ import {
   mergeAudioIndex as writeMerge, timingsOf as writeTimings,
 } from './src/generate/audioUpload.js'
 import { createAudioQueue } from './src/composables/useAudioQueue.js'
+import {
+  AUTO_SAVE_INTERVAL_MS, RESUME_TAIL_GUARD_SEC, ENDED_POSITION_SEC,
+  isElementPlaying, nextStateOnTimeUpdate, shouldAutoSave,
+  shouldPersistOnStop, shouldPersistOnPause, shouldPersistOnHidden, isValidSeekTarget,
+} from './src/utils/audioState.js'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
@@ -184,15 +189,115 @@ console.log('\n[audioCloud — D25 清空音频后的读侧口径：正文仍可
 {
   console.log('\n[播放/跟随回归 — 暂停久后重播 & 程序滚动不误关跟随]')
   const apSrc = readFileSync(new URL('./src/components/AudioPlayer.vue', import.meta.url), 'utf8')
-  t('onTimeUpdate 只从 idle 自愈（loading 中不抢先置 playing → 不把 0 秒写回进度）',
-    /state\.value === 'idle' && el\.src && !el\.paused && !el\.ended/.test(apSrc))
-  t('onTimeUpdate 自动存盘跳过 0 秒', /now - lastSavedAt > 3000 && el\.currentTime > 0/.test(apSrc))
-  t('stopAll 先取 wasPlaying 再 stopBrowserTTS，且保存条件认 wasPlaying',
-    /const wasPlaying[\s\S]{0,500}stopBrowserTTS\(\)[\s\S]{0,700}state\.value === 'playing' \|\| wasPlaying/.test(apSrc))
+  t('onTimeUpdate 状态自愈走 nextStateOnTimeUpdate（loading 不抢跑置 playing）',
+    apSrc.includes('nextStateOnTimeUpdate({') && apSrc.includes('state: state.value'))
+  t('onTimeUpdate 自动存盘走 shouldAutoSave（0 秒不存）',
+    apSrc.includes('shouldAutoSave({ state: state.value'))
+  t('stopAll 先取 wasPlaying 快照再 stopBrowserTTS，存盘判据认 wasPlaying',
+    /const wasPlaying = isElementPlaying\([\s\S]{0,300}stopBrowserTTS\(\)[\s\S]{0,700}shouldPersistOnStop\(\{[\s\S]{0,200}wasPlaying/.test(apSrc))
   const rvFollow = readFileSync(new URL('./src/views/ReaderView.vue', import.meta.url), 'utf8')
   t('滚动跟随用「程序滚动进行中」标记 beginProgScroll',
     rvFollow.includes('function beginProgScroll') && /beginProgScroll\(\)[\s\S]{0,160}scrollIntoView\(\{ block: 'nearest', behavior: 'smooth' \}\)/.test(rvFollow))
   t('不再用 programmaticScrollAt 固定时间窗', !rvFollow.includes('programmaticScrollAt'))
+}
+
+// ═══ 阅读器 v2 P2′（方案台账 §8.5.3）：状态不变量单测化 ＋ rAF 时钟 ＋ pendingSeek ═══
+{
+  console.log('\n[P2′ — 状态不变量纯函数（utils/audioState.js）]')
+  // ① loading 不置 playing（只有 idle 才自愈）
+  t('nextStateOnTimeUpdate：loading 中 timeupdate 不置 playing',
+    nextStateOnTimeUpdate({ state: 'loading', hasSrc: true, paused: false, ended: false, source: 'Cloud voice' }) === 'loading')
+  t('nextStateOnTimeUpdate：idle 且元素在播 → playing（锁屏/后台自愈）',
+    nextStateOnTimeUpdate({ state: 'idle', hasSrc: true, paused: false, ended: false, source: 'Cloud voice' }) === 'playing')
+  t('nextStateOnTimeUpdate：paused／ended／无 src／Browser TTS 不自愈',
+    [nextStateOnTimeUpdate({ state: 'idle', hasSrc: true, paused: true, ended: false }),
+      nextStateOnTimeUpdate({ state: 'idle', hasSrc: true, paused: false, ended: true }),
+      nextStateOnTimeUpdate({ state: 'idle', hasSrc: false, paused: false, ended: false }),
+      nextStateOnTimeUpdate({ state: 'idle', hasSrc: true, paused: false, ended: false, source: 'Browser TTS' })].every(s => s === 'idle'))
+  t('nextStateOnTimeUpdate：error／playing 原样返回',
+    nextStateOnTimeUpdate({ state: 'error', hasSrc: true, paused: false, ended: false }) === 'error' &&
+    nextStateOnTimeUpdate({ state: 'playing', hasSrc: true, paused: true, ended: false }) === 'playing')
+  // ② 0 秒不存盘
+  t('shouldAutoSave：playing 且 >0 秒且超过间隔才存', shouldAutoSave({ state: 'playing', currentTime: 12.5, now: 10000, lastSavedAt: 0 }) === true)
+  t('shouldAutoSave：0 秒不存盘', shouldAutoSave({ state: 'playing', currentTime: 0, now: 10000, lastSavedAt: 0 }) === false)
+  t('shouldAutoSave：负数/NaN 不存盘', shouldAutoSave({ state: 'playing', currentTime: -1, now: 10000, lastSavedAt: 0 }) === false &&
+    shouldAutoSave({ state: 'playing', currentTime: NaN, now: 10000, lastSavedAt: 0 }) === false)
+  t('shouldAutoSave：非 playing（loading/idle）不存盘', shouldAutoSave({ state: 'loading', currentTime: 12.5, now: 10000, lastSavedAt: 0 }) === false &&
+    shouldAutoSave({ state: 'idle', currentTime: 12.5, now: 10000, lastSavedAt: 0 }) === false)
+  t('shouldAutoSave：3 秒节流（未超过间隔不存）',
+    shouldAutoSave({ state: 'playing', currentTime: 12.5, now: 2500, lastSavedAt: 0 }) === false &&
+    AUTO_SAVE_INTERVAL_MS === 3000)
+  // ③ stopAll 先取 wasPlaying 快照；快照与 stop 判据
+  t('isElementPlaying：有 src 且未暂停未结束才为真',
+    isElementPlaying({ hasSrc: true, paused: false, ended: false }) === true &&
+    isElementPlaying({ hasSrc: true, paused: true, ended: false }) === false &&
+    isElementPlaying({ hasSrc: true, paused: false, ended: true }) === false &&
+    isElementPlaying({ hasSrc: false, paused: false, ended: false }) === false)
+  t('shouldPersistOnStop：state 已被 stopBrowserTTS 改 idle，但认 wasPlaying 快照仍存',
+    shouldPersistOnStop({ hasSrc: true, ended: false, currentTime: 33.2, state: 'idle', wasPlaying: true }) === true)
+  t('shouldPersistOnStop：0 秒／ended／无 src 不存',
+    shouldPersistOnStop({ hasSrc: true, ended: false, currentTime: 0, state: 'idle', wasPlaying: true }) === false &&
+    shouldPersistOnStop({ hasSrc: true, ended: true, currentTime: 33.2, state: 'idle', wasPlaying: true }) === false &&
+    shouldPersistOnStop({ hasSrc: false, ended: false, currentTime: 33.2, state: 'idle', wasPlaying: true }) === false)
+  t('shouldPersistOnPause：外部暂停且 >0 秒且有章身份才存',
+    shouldPersistOnPause({ hasSrc: true, paused: true, currentTime: 5, hasIdentity: true }) === true &&
+    shouldPersistOnPause({ hasSrc: true, paused: false, currentTime: 5, hasIdentity: true }) === false &&
+    shouldPersistOnPause({ hasSrc: true, paused: true, currentTime: 0, hasIdentity: true }) === false &&
+    shouldPersistOnPause({ hasSrc: true, paused: true, currentTime: 5, hasIdentity: false }) === false)
+  t('shouldPersistOnHidden：隐藏时正在播且 >0 秒才存',
+    shouldPersistOnHidden({ hasSrc: true, paused: false, ended: false, currentTime: 5, hasIdentity: true }) === true &&
+    shouldPersistOnHidden({ hasSrc: true, paused: true, ended: false, currentTime: 5, hasIdentity: true }) === false &&
+    shouldPersistOnHidden({ hasSrc: true, paused: false, ended: true, currentTime: 5, hasIdentity: true }) === false)
+  // ④ ended 写 0；恢复续播目标判据
+  t('ENDED_POSITION_SEC = 0（听完写 0 不删键）', ENDED_POSITION_SEC === 0)
+  t('isValidSeekTarget：>0 且离章尾 ≥3s 才恢复',
+    isValidSeekTarget(12, 300) === true &&
+    isValidSeekTarget(298, 300) === false && // 差 2 秒 < 3：不恢复，免得一点开就结束
+    isValidSeekTarget(297, 300) === false && // 原判据是严格 < duration-3
+    isValidSeekTarget(296.5, 300) === true &&
+    isValidSeekTarget(0, 300) === false &&
+    isValidSeekTarget(-5, 300) === false &&
+    isValidSeekTarget(NaN, 300) === false &&
+    RESUME_TAIL_GUARD_SEC === 3)
+  t('isValidSeekTarget：duration 未知（Infinity）时 >0 即可', isValidSeekTarget(12, NaN) === true)
+
+  console.log('\n[P2′ — AudioPlayer 接线：rAF 时钟 ＋ pendingSeek（源码级）]')
+  const apSrc = readFileSync(new URL('./src/components/AudioPlayer.vue', import.meta.url), 'utf8')
+  t('rAF 时钟：requestAnimationFrame 读 el.currentTime → emit time',
+    /function rafTick\(\)[\s\S]{0,600}currentTime\.value = el\.currentTime[\s\S]{0,300}emit\('time', el\.currentTime\)[\s\S]{0,200}requestAnimationFrame\(rafTick\)/.test(apSrc))
+  t('rAF 时钟：后台不跑（hidden 时停）',
+    apSrc.includes("document.visibilityState === 'hidden') { rafActive = false; return }") &&
+    /document\.visibilityState === 'hidden'\) \{[\s\S]{0,80}stopClock\(\)/.test(apSrc))
+  t('rAF 时钟：隐藏时 stopClock，回前台 playing 时 startClock',
+    /document\.visibilityState === 'hidden'\) \{[\s\S]{0,60}stopClock\(\)[\s\S]{0,900}syncPlaybackFromElement\(\)[\s\S]{0,120}startClock\(\)/.test(apSrc))
+  t('timeupdate 降为兜底与存盘（rAF 在跑时不重复更新高亮）',
+    /if \(state\.value !== 'playing'\) return[\s\S]{0,300}if \(!rafActive\) \{[\s\S]{0,300}emit\('time'/.test(apSrc))
+  t('起播/热切/自愈后都启动 rAF 时钟',
+    /state\.value = 'playing'[\s\S]{0,900}startClock\(\)/.test(apSrc) &&
+    apSrc.includes('startClock() // P2′：热切完成后同样走 rAF 帧级时钟') &&
+    /syncPlaybackFromElement\(\)[\s\S]{0,600}startClock\(\)/.test(apSrc))
+  t('stopAll／ended／unmount 停 rAF（不空转）',
+    /function stopAll\(\)[\s\S]{0,400}stopClock\(\)/.test(apSrc) &&
+    /function onAudioEnded\(\) \{\r?\n\s*stopClock\(\)/.test(apSrc) &&
+    /onUnmounted\(\(\) => \{[\s\S]{0,200}stopAll\(\)/.test(apSrc))
+  t('ended 写 ENDED_POSITION_SEC（0）', apSrc.includes('savePosition(ENDED_POSITION_SEC, true)'))
+  // 恢复续播：点击栈内同步 play()；pendingSeek 在 loadedmetadata 一次性回调应用；不得 await 后再 play
+  const startBody = apSrc.slice(apSrc.indexOf('function startStaticAudio'), apSrc.indexOf('function playFrom(seconds)'))
+  const startCode = startBody.replace(/\/\/[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '')
+  t('startStaticAudio 在点击栈内同步调 el.play()（不 await 后再 play）',
+    startCode.includes('el.play().then(') && !/\bawait\b/.test(startCode))
+  t('pendingSeek 在点击栈内同步算（seekTo 优先，否则 savedPosition）',
+    /const pendingSeek = seekTo !== null \? seekTo : savedPosition\(\)/.test(startBody))
+  t('先挂 loadedmetadata 一次性监听，再赋 el.src',
+    startBody.indexOf("addEventListener('loadedmetadata', onLoadedMetadataOnce)") > 0 &&
+    startBody.indexOf("addEventListener('loadedmetadata', onLoadedMetadataOnce)") < startBody.indexOf('el.src = props.audioUrl'))
+  t('loadedmetadata 回调里 seek 到 pendingSeek 并 emit（一次性，用完即摘）',
+    /function onLoadedMetadataOnce\(\)[\s\S]{0,220}applyPendingSeek\(\)[\s\S]{0,80}removePendingSeekListener\(\)/.test(startBody) &&
+    /el\.currentTime = pendingSeek[\s\S]{0,220}emit\('time'/.test(startBody))
+  t('stopAll／超时／失败都撤掉未触发的 pendingSeek 回调',
+    /function stopAll\(\)[\s\S]{0,300}clearPendingSeek\(\)/.test(apSrc) &&
+    /state\.value !== 'loading'\) return[\s\S]{0,120}clearPendingSeek\(\)/.test(apSrc) &&
+    /\.catch\(\(err\) => \{[\s\S]{0,200}clearPendingSeek\(\)/.test(apSrc))
 }
 console.log(`\n═══ 结果: ${pass} 通过, ${fail} 失败 ═══`)
 process.exit(fail ? 1 : 0)
