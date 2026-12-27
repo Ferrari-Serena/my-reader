@@ -22,7 +22,7 @@
 import { ImportError, throwIfAborted } from './errors.js'
 import { collapse } from './book.js'
 import { mergePage, visOf, verdictOf } from './ocrMerge.js'
-import { classifyTitle, splitFallbackChapters } from './chapters.js'
+import { classifyTitle, splitFallbackChapters, detectHeadings, chaptersFromHeadings } from './chapters.js'
 
 /** 只取文本时的加载参数；verbosity:0 压掉「缺标准字体」这类与我们无关的告警 */
 export const PDF_LOAD_OPTIONS = {
@@ -230,11 +230,13 @@ export function linesToParagraphs(lines) {
  * 页 -> 章（纯函数）。
  *   · 有目录（outline）：按目录切；目录第一条之前的页 → Front matter（role front）；
  *     每章按 `classifyTitle` 标 role（前置/后置/正文），source:'outline'。
- *   · 无目录（P1 §8.5.2）：**不再造 `Page N`** —— 交给 `splitFallbackChapters` 兜底
+ *   · 无目录（P1 §8.5.2／P1.5 §8.6）：**不再造 `Page N`** —— 若传了 `pageLines`（清洗后行表），
+ *     先走 `detectHeadings` 标题检测（accepted 且切出 ≥2 章 → source:'heading'）；
+ *     检测不成立或没传 → `splitFallbackChapters` 兜底
  *     （小书单章「正文」；大书按 ≈12,000 字符／60 段切「节」；source:'fallback'）。
  * 章标题与正文首段完全相同时，把那段去掉（避免标题在正文里重复一遍）。
  */
-export function pagesToChapters(pages, outline) {
+export function pagesToChapters(pages, outline, options = {}) {
   const list = Array.isArray(pages) ? pages : []
   const heads = (Array.isArray(outline) ? outline : [])
     .filter(h => h && Number.isFinite(h.page) && h.page >= 1)
@@ -271,7 +273,15 @@ export function pagesToChapters(pages, outline) {
     if (chapters.length) return chapters
   }
 
-  // 无 outline（或 outline 全空）：兜底分章，绝不造 Page N
+  // 无 outline（或 outline 全空）：P1.5 标题检测（有版式行表时）→ 不成立再兜底分章，绝不造 Page N
+  const pageLines = options && Array.isArray(options.pageLines) ? options.pageLines : null
+  if (pageLines) {
+    const det = detectHeadings(pageLines)
+    if (det.accepted) {
+      const chs = chaptersFromHeadings(list, det.headings)
+      if (chs.length >= 2) return chs
+    }
+  }
   return splitFallbackChapters(list)
 }
 
@@ -401,13 +411,15 @@ export async function parsePdf(bytes, { pdfjs, onProgress, signal, title = '', o
     const outline = await readOutline(doc)
     const meta = await readMeta(doc)
     const textChars = pages.reduce((n, p) => n + paragraphsVis(p.paragraphs), 0)
+    // P1.5：无 outline 时标题检测吃清洗后的行表＋页高（有 outline 时不走这条）
+    const pageLines = rawPages.map((rp, i) => ({ height: rp.height, lines: cleaned[i].lines }))
     return {
       pages,
       verdicts: pages.map(p => p.verdict),
       textChars,
       title: meta.title || collapse(title),
       author: meta.author,
-      chapters: pagesToChapters(pages, outline),
+      chapters: pagesToChapters(pages, outline, { pageLines }),
     }
   } finally {
     try { await doc.destroy() } catch { /* 清理失败不影响结果 */ }

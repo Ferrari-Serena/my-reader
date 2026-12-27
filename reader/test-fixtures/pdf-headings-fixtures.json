@@ -1,0 +1,136 @@
+{
+  "version": 1,
+  "description": "阅读器 v2 P1.5 · PDF 无 outline 标题检测版式夹具（line 级；verify-import.mjs 跑 cleanPageLines → detectHeadings → linesToParagraphs → chaptersFromHeadings）。每行 = [text, fontSize, y]；x 固定 72，width 按字号×字符数/2 估算。",
+  "pageHeight": 842,
+  "fixtures": [
+    {
+      "name": "A · 英文 Chapter N（另起页·大字号）",
+      "pages": [
+        [["Chapter 1", 20, 720], ["It was a bright cold day in April.", 11, 680], ["People moved slowly through the streets.", 11, 668]],
+        [["The second page continues without any heading.", 11, 700], ["More text follows on this page.", 11, 688]],
+        [["Chapter 2", 20, 720], ["A new chapter starts on this page.", 11, 680]],
+        [["The final page of the second chapter.", 11, 700]]
+      ],
+      "expect": {
+        "accepted": true,
+        "headings": [{ "page": 1, "title": "Chapter 1" }, { "page": 3, "title": "Chapter 2" }],
+        "chapters": [{ "title": "Chapter 1", "role": "body" }, { "title": "Chapter 2", "role": "body" }]
+      }
+    },
+    {
+      "name": "B · CHAPTER ONE 单词数字 + 页眉页脚（两遍清洗后）",
+      "pages": [
+        [["THE GREAT BOOK", 9, 800], ["CHAPTER ONE", 18, 740], ["The morning was quiet and the town was still asleep.", 11, 690], ["Nothing moved except the birds.", 11, 678], ["1", 9, 30]],
+        [["THE GREAT BOOK", 9, 800], ["A second page of the first chapter without a title.", 11, 700], ["The town woke slowly as the sun came up.", 11, 688], ["2", 9, 30]],
+        [["THE GREAT BOOK", 9, 800], ["CHAPTER TWO", 18, 740], ["Chapter two begins with a long journey.", 11, 690], ["3", 9, 30]],
+        [["THE GREAT BOOK", 9, 800], ["The journey continued through the afternoon.", 11, 700], ["4", 9, 30]],
+        [["THE GREAT BOOK", 9, 800], ["At last they arrived at the old house.", 11, 700], ["5", 9, 30]]
+      ],
+      "expect": {
+        "accepted": true,
+        "headings": [{ "page": 1, "title": "CHAPTER ONE" }, { "page": 3, "title": "CHAPTER TWO" }],
+        "chapters": [{ "title": "CHAPTER ONE", "role": "body" }, { "title": "CHAPTER TWO", "role": "body" }]
+      }
+    },
+    {
+      "name": "C · 中文 第X章",
+      "pages": [
+        [["第一章 启程", 18, 730], ["天还没亮，街上没有人。", 11, 690], ["只有风从巷子里吹过。", 11, 678]],
+        [["本章正文继续，这一页没有标题。", 11, 700]],
+        [["第二章 归途", 18, 730], ["夕阳照着来时的路。", 11, 690]],
+        [["他慢慢走回家。", 11, 700]]
+      ],
+      "expect": {
+        "accepted": true,
+        "headings": [{ "page": 1, "title": "第一章 启程" }, { "page": 3, "title": "第二章 归途" }],
+        "chapters": [{ "title": "第一章 启程", "role": "body" }, { "title": "第二章 归途", "role": "body" }]
+      }
+    },
+    {
+      "name": "D · 无标题连续正文＋数字对话 → 放弃自动识别",
+      "pages": [
+        [["1984 was a year of change.", 11, 700], ["\"Are you ready?\" she asked quietly.", 11, 688], ["\"42,\" he said. \"The answer is 42.\"", 11, 676], ["They walked on in silence.", 11, 664]],
+        [["The next page had no title either.", 11, 700], ["42", 11, 30]]
+      ],
+      "expect": { "accepted": false, "headings": [], "reason": "headings<2" }
+    },
+    {
+      "name": "E · 含目录页（Contents + 点线引导）→ 目录页排除",
+      "pages": [
+        [["Contents", 16, 760], ["Chapter 1 ........ 2", 11, 720], ["Chapter 2 ........ 4", 11, 708]],
+        [["Chapter 1", 20, 720], ["Body of chapter one.", 11, 680]],
+        [["More body of chapter one on this page.", 11, 700]],
+        [["Chapter 2", 20, 720], ["Body of chapter two.", 11, 680]],
+        [["More body of chapter two on this page.", 11, 700]]
+      ],
+      "expect": {
+        "accepted": true,
+        "headings": [{ "page": 2, "title": "Chapter 1" }, { "page": 4, "title": "Chapter 2" }],
+        "chapters": [{ "title": "Front matter", "role": "front" }, { "title": "Chapter 1", "role": "body" }, { "title": "Chapter 2", "role": "body" }]
+      }
+    },
+    {
+      "name": "F · 前置/正文/后置标题（Preface / Chapter / Prologue / Acknowledgements / Index）",
+      "pages": [
+        [["Preface", 18, 720], ["This book began as a series of notes.", 11, 680]],
+        [["Chapter 1", 20, 720], ["The first chapter opens here.", 11, 680]],
+        [["Prologue", 20, 720], ["Prologue text goes here.", 11, 680]],
+        [["Acknowledgements", 18, 720], ["Thanks to everyone who helped.", 11, 680]],
+        [["Index", 18, 720], ["A 1", 11, 700], ["B 2", 11, 688]]
+      ],
+      "expect": {
+        "accepted": true,
+        "headings": [
+          { "page": 1, "title": "Preface" }, { "page": 2, "title": "Chapter 1" }, { "page": 3, "title": "Prologue" },
+          { "page": 4, "title": "Acknowledgements" }, { "page": 5, "title": "Index" }
+        ],
+        "chapters": [
+          { "title": "Preface", "role": "front" }, { "title": "Chapter 1", "role": "body" }, { "title": "Prologue", "role": "body" },
+          { "title": "Acknowledgements", "role": "back" }, { "title": "Index", "role": "back" }
+        ]
+      }
+    },
+    {
+      "name": "G · 误报陷阱（大字号正文句/长句/页顶 Chapter 开头的正文句）→ 放弃自动识别",
+      "pages": [
+        [["It was the best of times, it was the worst of times.", 20, 720], ["A very long line of large text that describes something in a sentence-like way", 16, 660]],
+        [["This is a large-font sentence that should not be mistaken for a heading.", 18, 720]],
+        [["Chapter two begins with a long journey.", 11, 700], ["The journey continued through the afternoon.", 11, 688]]
+      ],
+      "expect": { "accepted": false, "headings": [], "reason": "headings<2" }
+    },
+    {
+      "name": "H · 单标题不达闸（候选<2）→ 兜底",
+      "pages": [
+        [["Chapter 1", 20, 720], ["Only one heading in this book.", 11, 680]],
+        [["More body without a heading.", 11, 700]]
+      ],
+      "expect": { "accepted": false, "headings": [], "reason": "headings<2" }
+    },
+    {
+      "name": "I · 同字号章节标题（页顶 + Chapter 正则）",
+      "pages": [
+        [["Chapter 1", 11, 720], ["Body text here in the same font size.", 11, 680]],
+        [["Chapter 2", 11, 720], ["Second chapter body in the same font.", 11, 680]]
+      ],
+      "expect": {
+        "accepted": true,
+        "headings": [{ "page": 1, "title": "Chapter 1" }, { "page": 2, "title": "Chapter 2" }],
+        "chapters": [{ "title": "Chapter 1", "role": "body" }, { "title": "Chapter 2", "role": "body" }]
+      }
+    },
+    {
+      "name": "J · 带页码的 running header（小字号·非页边 10% 区内）不算标题",
+      "pages": [
+        [["80 JOURNAL OF TESTS", 8, 740], ["Chapter 1", 20, 700], ["Body text of chapter one.", 11, 660]],
+        [["THE GREAT BOOK 2", 8, 740], ["More body text on page two.", 11, 700]],
+        [["Chapter 2", 20, 700], ["Body text of chapter two.", 11, 660]]
+      ],
+      "expect": {
+        "accepted": true,
+        "headings": [{ "page": 1, "title": "Chapter 1" }, { "page": 3, "title": "Chapter 2" }],
+        "chapters": [{ "title": "Front matter", "role": "front" }, { "title": "Chapter 1", "role": "body" }, { "title": "Chapter 2", "role": "body" }]
+      }
+    }
+  ]
+}

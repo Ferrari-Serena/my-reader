@@ -25,7 +25,7 @@ const { chapterId, paragraphId, formatOf, makeBook, MAX_FILE_BYTES } = await imp
 const { htmlToParagraphs, decodeEntities, stripTags } = await import('./src/import/html.js')
 const { decodeBytes, splitTextToParagraphs, isChapterHeading, paragraphsToChapters, parseTxt } = await import('./src/import/txt.js')
 const { resolvePath, findOpfPath, parseOpf, findCoverItem, parseEpub, isEncryptedEpub, readEpubEntries, epubTypeRole, readNavTitles } = await import('./src/import/epub.js')
-const { classifyTitle, splitFallbackChapters, CHAPTER_ROLES, CHAPTER_SOURCES, FALLBACK_CHAR_LIMIT, FALLBACK_PARAGRAPH_LIMIT } = await import('./src/import/chapters.js')
+const { classifyTitle, splitFallbackChapters, CHAPTER_ROLES, CHAPTER_SOURCES, FALLBACK_CHAR_LIMIT, FALLBACK_PARAGRAPH_LIMIT, detectHeadings, chaptersFromHeadings, looksLikeHeading, HEADING_MIN_COUNT } = await import('./src/import/chapters.js')
 const { shouldReadTitle } = await import('./src/utils/chapterTitle.js')
 const { groupLines, linesToParagraphs, pagesToChapters, parsePdf, isPageNumberLine, cleanPageLines } = await import('./src/import/pdf.js')
 const { visOf, DEFAULT_RULES, verdictOf, mergePage, ocrParagraphsOf, auditDropped } = await import('./src/import/ocrMerge.js')
@@ -404,6 +404,100 @@ console.log('\n[P1 — PDF pagesToChapters：有 outline 标 role；无 outline 
     const r = pagesToChapters([{ paragraphs: ['Front'] }, { paragraphs: ['Chapter One', 'B'] }], [{ title: 'Chapter One', page: 2 }])
     return r[0].title === 'Front matter' && r[0].role === 'front' && r[0].source === 'outline'
   })())
+}
+
+// ═══ 阅读器 v2 P1.5（§8.6）：PDF 无 outline 标题检测（纯函数＋fixture）═══
+console.log('\n[P1.5 — 无 outline PDF 标题检测：detectHeadings / chaptersFromHeadings]')
+{
+  const fx = JSON.parse(Buffer.from(read('pdf-headings-fixtures.json')).toString('utf8'))
+  const PH = fx.pageHeight
+  const rowOf = ([text, fontSize, y]) => {
+    const width = text.length * fontSize * 0.5
+    return { text, fontSize, h: fontSize, x: 72, y, width, right: 72 + width }
+  }
+  let expectedTotal = 0, fpTotal = 0, fnTotal = 0
+  for (const f of fx.fixtures) {
+    const rawPages = f.pages.map((rows) => ({ height: PH, lines: rows.map(rowOf) }))
+    const cleaned = cleanPageLines(rawPages)
+    const pageLines = cleaned.map((c) => ({ height: PH, lines: c.lines }))
+    const det = detectHeadings(pageLines)
+    t(`P1.5 ${f.name}：accepted=${f.expect.accepted}`, det.accepted === f.expect.accepted)
+    if (f.expect.accepted) {
+      tEq(`P1.5 ${f.name}：标题检出（page+title）`,
+        det.headings.map(h => ({ page: h.page, title: h.title })), f.expect.headings)
+      const pages = cleaned.map((c) => ({ paragraphs: linesToParagraphs(c.lines) }))
+      const chs = chaptersFromHeadings(pages, det.headings)
+      tEq(`P1.5 ${f.name}：章标题`, chs.map(c => c.title), f.expect.chapters.map(c => c.title))
+      tEq(`P1.5 ${f.name}：章角色（classifyTitle）`, chs.map(c => c.role), f.expect.chapters.map(c => c.role))
+      t(`P1.5 ${f.name}：source 全为 heading`, chs.every(c => c.source === 'heading'))
+      t(`P1.5 ${f.name}：标题行已从正文剥离（不重复出现在 paragraphs）`,
+        chs.every(c => c.paragraphs.every(p => p.toLowerCase() !== c.title.toLowerCase())))
+      const want = f.expect.headings.map(h => `${h.page}|${h.title.toLowerCase()}`)
+      const got = det.headings.map(h => `${h.page}|${h.title.toLowerCase()}`)
+      expectedTotal += want.length
+      fnTotal += want.filter(x => !got.includes(x)).length
+      fpTotal += got.filter(x => !want.includes(x)).length
+    } else {
+      const pages = cleaned.map((c) => ({ paragraphs: linesToParagraphs(c.lines) }))
+      const chs = pagesToChapters(pages, [], { pageLines })
+      t(`P1.5 ${f.name}：不成立 → 回退 fallback（${det.reason}）`,
+        det.reason === f.expect.reason && chs.length > 0 && chs.every(c => c.source === 'fallback'))
+    }
+  }
+  // 评估口径：误切率 =（误检＋漏检）/ 真标题数；P1.5 闸 = 0 才启用自动识别，否则放弃只留 P0/P1 兜底
+  const misSplit = expectedTotal ? (fpTotal + fnTotal) / expectedTotal : 1
+  console.log(`  · P1.5 评估：${fx.fixtures.length} 版式 · 真标题 ${expectedTotal} · 误检 ${fpTotal} · 漏检 ${fnTotal} · 误切率 ${(misSplit * 100).toFixed(1)}%`)
+  t('P1.5 评估闸：误切率 = 0（全部夹具精确命中）', misSplit === 0)
+  // 纯函数形状断言
+  t('looksLikeHeading：标题形状（Chapter 1 / 第一章 启程 / 1. Introduction 通过；正文句/长句/页码拒绝）',
+    looksLikeHeading('Chapter 1') && looksLikeHeading('第一章 启程') && looksLikeHeading('1. Introduction') &&
+    !looksLikeHeading('This is the end.') &&
+    !looksLikeHeading('A very long line of large text that describes something in a sentence-like way') &&
+    !looksLikeHeading('42'))
+  t('HEADING_MIN_COUNT = 2（§8.8 风险 1）', HEADING_MIN_COUNT === 2)
+  tEq('detectHeadings(null) 不崩', detectHeadings(null), { accepted: false, headings: [], reason: 'headings<2' })
+  tEq('chaptersFromHeadings 空输入 → []', chaptersFromHeadings([], []), [])
+
+  // parsePdf 端到端（无 outline 的合成 PDF，内存拼字节）：检测标题 → 切章 source:'heading'
+  const buildTextPdf = (pages) => {
+    const enc = (s) => String(s).replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)')
+    const objects = []
+    const add = (body) => { objects.push(body); return objects.length }
+    add('<< /Type /Catalog /Pages 2 0 R >>')
+    add(null) // pages 占位，后面填
+    add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>')
+    const pageIds = []
+    for (const p of pages) {
+      const stream = 'BT\n' + p.lines.map(l => `1 0 0 1 ${l.x} ${l.y} Tm /F1 ${l.size} Tf (${enc(l.text)}) Tj`).join('\n') + '\nET'
+      const contentId = add(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`)
+      pageIds.push(add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents ${contentId} 0 R >>`))
+    }
+    objects[1] = `<< /Type /Pages /Kids [${pageIds.map(id => `${id} 0 R`).join(' ')}] /Count ${pageIds.length} >>`
+    let out = '%PDF-1.4\n'
+    const offsets = [0]
+    for (let i = 0; i < objects.length; i++) {
+      offsets.push(out.length)
+      out += `${i + 1} 0 obj\n${objects[i]}\nendobj\n`
+    }
+    const xrefPos = out.length
+    out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`
+    for (let i = 1; i <= objects.length; i++) out += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`
+    out += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF\n`
+    return new TextEncoder().encode(out)
+  }
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
+  pdfjs.GlobalWorkerOptions.workerSrc = new URL('./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs', import.meta.url).href
+  const pdfBytes = buildTextPdf([
+    { lines: [{ text: 'Chapter One', size: 20, x: 72, y: 720 }, { text: 'First body paragraph here.', size: 11, x: 72, y: 680 }] },
+    { lines: [{ text: 'Second page continues the chapter.', size: 11, x: 72, y: 700 }] },
+    { lines: [{ text: 'Chapter Two', size: 20, x: 72, y: 720 }, { text: 'Second chapter body text.', size: 11, x: 72, y: 680 }] },
+  ])
+  const noOutlineBook = await parsePdf(pdfBytes, { pdfjs })
+  tEq('P1.5 · 无 outline 合成 PDF → 按检测到的标题切章（source heading）',
+    noOutlineBook.chapters.map(c => `${c.title}:${c.role}:${c.source}`),
+    ['Chapter One:body:heading', 'Chapter Two:body:heading'])
+  tEq('P1.5 · 合成 PDF 第一章正文（标题行已剥离）',
+    noOutlineBook.chapters[0].paragraphs, ['First body paragraph here.', 'Second page continues the chapter.'])
 }
 
 console.log('\n[P1 — TXT：首个标题前段落 → front matter；标题分类器]')

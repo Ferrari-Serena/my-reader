@@ -1,7 +1,12 @@
 /**
- * 阅读器 v2 P1（方案台账 §8.5.2 / §8.4.1）—— 章节模型纯函数：
+ * 阅读器 v2 P1/P1.5（方案台账 §8.5.2 / §8.6 / §8.4.1）—— 章节模型纯函数：
  *   · classifyTitle(title)      标题 → 'front' | 'body' | 'back'（词表＋正则；EPUB/PDF/TXT 共用）
  *   · splitFallbackChapters(pages)  无 outline 的 PDF 兜底分章（小书单章「正文」；大书按 ≈12,000 字符／60 段切「节」）
+ *   · detectHeadings(pageLines)  P1.5：PDF 无 outline 时按版式特征（字号/位置/标题正则/排除目录页）检测章节标题
+ *   · chaptersFromHeadings(pages, headings)  按检出的标题切章（source:'heading'；标题行从正文剥离）
+ *
+ * P1.5 是独立评估：纯函数＋fixture（test-fixtures/pdf-headings-fixtures.json）；
+ * 候选 <2 / 只有 1 页有标题 / 疑似误报 → accepted:false，调用方回退 splitFallbackChapters（P0/P1 兜底）。
  *
  * 规则来自 2026-12-26 Ferrari 六项裁定（§8.2）：
  *   · Prologue / Epilogue / Introduction 默认正文；
@@ -102,4 +107,193 @@ export function splitFallbackChapters(pages) {
   }
   flush()
   return out
+}
+
+// ── 阅读器 v2 P1.5（§8.5.2／§8.6）：PDF 无 outline 标题检测（纯函数）────────────
+// 输入是 P0 两遍清洗后的行表（每页 { height, lines:[{ text, fontSize, x, width, y, h }] }）。
+// 只用版式特征（字号比例、页顶位置）＋标题正则＋排除目录页，不做 OCR/扫描件识别。
+// 目标：有标题的书切成真章节（source:'heading'，标题走 classifyTitle 标 role）；
+// 没把握就 accepted:false，让调用方回退 splitFallbackChapters（只留 P0/P1 兜底）。
+export const HEADING_MAX_CHARS = 80
+export const HEADING_MAX_WORDS = 12
+export const HEADING_FONT_STRONG = 1.22 // 字号 ≥ 正文 × 1.22 → 强标题信号
+export const HEADING_FONT_WEAK = 1.15 // 字号 ≥ 正文 × 1.15 时需配合标题正则/前后置词表
+export const HEADING_MIN_COUNT = 2 // 候选 ≥2 才启用自动分章（§8.8 风险 1）
+
+const TOC_TITLE_RE = /^(?:contents|table of contents|目\s*录|目\s*次)$/i
+const TOC_LEADER_RE = /(?:\.{2,}|…{2,}|·{2,})\s*\d{1,4}\s*$/
+// 编号小标题（"1. Introduction" / "2.1 Methods"）必须有编号点；普通 "80 QUARTERLY..." 这类页眉不算
+const NUMBERED_HEADING_RE = /^\d{1,2}(?:\.\d{1,2})*\.\s+\S|^\d{1,2}(?:\.\d{1,2})+\s+\S/
+const PAGE_NUMBER_TEXT_RE = /^(?:\d{1,4}|page\s+\d{1,4}|[ivxlcdm]{1,8})$/i
+
+// 具名标题（章节名／前后置词）：字号≥弱阈值 或 页顶时可用
+const HEADING_PATTERNS = [
+  /^(?:chapter|ch\.?)\s*(?:\d{1,3}|[ivxlcdm]{1,8})(?:\b|$)/i,
+  // 单词数字章号只有「独立成行／后跟分隔符」才算（避免 "Chapter two begins..." 这种正文句）
+  /^(?:chapter|ch\.?)\s*(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s*(?:$|[:：.—–-])/i,
+  /^(?:part|book)\s+(?:\d{1,3}|[ivxlcdm]{1,8})(?:\b|$)/i,
+  /^(?:part|book)\s+(?:one|two|three|four|five|six|seven|eight|nine|ten)\s*(?:$|[:：.—–-])/i,
+  /^(?:prologue|epilogue|introduction|conclusion|preface|foreword|afterword|acknowledge?ments?|appendix|contents|index|bibliography|references|notes|glossary)\b/i,
+  /^第\s*[0-9零一二三四五六七八九十百千两]+\s*[章节篇部卷回]/,
+]
+
+const isNamedHeading = (text) => HEADING_PATTERNS.some((re) => re.test(text))
+const isHeadingPattern = (text) => isNamedHeading(text) || NUMBERED_HEADING_RE.test(text)
+
+/** 标题形状：短、非整句（句中有句末标点/句末句号通常是正文句），且不是孤立页码 */
+export function looksLikeHeading(text) {
+  const t = norm(text)
+  if (!t || t.length > HEADING_MAX_CHARS) return false
+  if (PAGE_NUMBER_TEXT_RE.test(t)) return false
+  const words = t.split(/\s+/).filter(Boolean)
+  if (words.length > HEADING_MAX_WORDS) return false
+  if (/[,;，；、]$/.test(t)) return false
+  // 句中有句末标点 → 正文句；编号标题（"1. Introduction"）豁免
+  if (/[.!?。！？]\s+\S/.test(t) && !NUMBERED_HEADING_RE.test(t)) return false
+  // 句末句号（"This is the end."）→ 正文句；只有短编号标题（"Chapter 1."）豁免
+  if (/[.。]$/.test(t) && !(t.length <= 20 && isHeadingPattern(t))) return false
+  return true
+}
+
+/** 目录页：首页是 Contents/目录，或 ≥3 行带「点线引导＋页码」 */
+function isTocPage(page) {
+  const lines = (Array.isArray(page && page.lines) ? page.lines : []).filter((l) => l && norm(l.text))
+  if (!lines.length) return false
+  if (TOC_TITLE_RE.test(norm(lines[0].text))) return true
+  let leader = 0
+  for (const l of lines) if (TOC_LEADER_RE.test(norm(l.text))) leader++
+  return leader >= 3
+}
+
+/** 正文字号：按字符数加权的字号中位数（跨全书；避开个别整页大字号干扰） */
+function bodyFontSize(pages) {
+  const hist = new Map()
+  let total = 0
+  for (const p of pages) {
+    for (const l of Array.isArray(p && p.lines) ? p.lines : []) {
+      if (!l) continue
+      const fs = Number(l.fontSize ?? l.h) || 0
+      const n = norm(l.text).length
+      if (!(fs > 0) || !n) continue
+      hist.set(fs, (hist.get(fs) || 0) + n)
+      total += n
+    }
+  }
+  if (!total) return 0
+  let acc = 0
+  const keys = [...hist.keys()].sort((a, b) => a - b)
+  for (const k of keys) {
+    acc += hist.get(k)
+    if (acc >= total / 2) return k
+  }
+  return keys[keys.length - 1] || 0
+}
+
+/**
+ * PDF 无 outline 标题检测（纯函数）。
+ * @param {{height?:number, lines:object[]}[]} pageLines 清洗后的逐页行表
+ * @returns {{accepted:boolean, headings:{page:number,title:string,role:string}[], reason:string}}
+ */
+export function detectHeadings(pageLines) {
+  const pages = Array.isArray(pageLines) ? pageLines : []
+  const bodyFs = bodyFontSize(pages)
+  const out = []
+  const seen = new Set()
+  for (let pi = 0; pi < pages.length; pi++) {
+    const p = pages[pi] || {}
+    if (isTocPage(p)) continue
+    const height = Number(p.height) || 0
+    const lines = (Array.isArray(p.lines) ? p.lines : []).filter((l) => l && norm(l.text))
+    for (let li = 0; li < lines.length; li++) {
+      const l = lines[li]
+      const text = norm(l.text)
+      if (!looksLikeHeading(text)) continue
+      // 页边 ±10%（页眉/页脚带页码的 running header 常在这里）不参与标题候选
+      const cy = (Number(l.y) || 0) + (Number(l.h ?? l.fontSize) || 0) / 2
+      if (height > 0 && (cy >= height * 0.9 || cy <= height * 0.1)) continue
+      const fs = Number(l.fontSize ?? l.h) || 0
+      const ratio = bodyFs > 0 ? fs / bodyFs : 1
+      const strong = ratio >= HEADING_FONT_STRONG
+      const weak = ratio >= HEADING_FONT_WEAK
+      const namedHit = isNamedHeading(text)
+      const numberedHit = NUMBERED_HEADING_RE.test(text)
+      const matter = classifyTitle(text) !== 'body'
+      // 页顶：行序 ≤2 或在页面上方 25%（pdfjs y 轴向上）
+      const top = li <= 1 || (height > 0 && (Number(l.y) || 0) >= height * 0.75)
+      const ok = strong || (weak && (namedHit || numberedHit || matter)) || (namedHit && top)
+      if (!ok) continue
+      const key = text.toLowerCase()
+      if (seen.has(key)) continue // 同文重复（页眉/书眉）只取首次
+      seen.add(key)
+      out.push({ page: pi + 1, title: text, role: classifyTitle(text), fontSize: fs })
+    }
+  }
+  const pagesWith = new Set(out.map((h) => h.page)).size
+  if (out.length < HEADING_MIN_COUNT) return { accepted: false, headings: [], reason: 'headings<2' }
+  if (pagesWith < 2) return { accepted: false, headings: [], reason: 'pages<2' }
+  if (out.length > pages.length) return { accepted: false, headings: [], reason: 'too-dense' }
+  return {
+    accepted: true,
+    headings: out.map(({ page, title, role }) => ({ page, title, role })),
+    reason: 'ok',
+  }
+}
+
+/**
+ * 按检出的标题切章（纯函数）。
+ *   · 标题段落与标题同文 → 从正文剥离；同页段首含标题＋正文 → 余下文字留在章首段；
+ *   · 标题前的内容 → Front matter（role front）；标题 role 走 classifyTitle；source 恒 'heading'；
+ *   · 标题找不到对应段落 → 以该页段首为章起点（不丢内容）。
+ * @param {{paragraphs?:string[]}[]} pages 已清洗 / 切段的页
+ * @param {{page:number,title:string}[]} headings detectHeadings 的产物
+ */
+export function chaptersFromHeadings(pages, headings) {
+  const list = Array.isArray(pages) ? pages : []
+  const hs = (Array.isArray(headings) ? headings : [])
+    .filter((h) => h && norm(h.title) && Number.isInteger(h.page) && h.page >= 1 && h.page <= list.length)
+  const flat = []
+  const pageStart = new Map()
+  for (let i = 0; i < list.length; i++) {
+    pageStart.set(i + 1, flat.length)
+    for (const raw of Array.isArray(list[i] && list[i].paragraphs) ? list[i].paragraphs : []) {
+      const t = norm(raw)
+      if (t) flat.push(t)
+    }
+  }
+  const marks = []
+  for (const h of hs) {
+    const title = norm(h.title)
+    const hl = title.toLowerCase()
+    const startIdx = pageStart.get(h.page) ?? flat.length
+    const endIdx = h.page < list.length ? (pageStart.get(h.page + 1) ?? flat.length) : flat.length
+    let found = -1
+    let rest = ''
+    for (let i = startIdx; i < endIdx; i++) {
+      const t = flat[i]
+      const tl = t.toLowerCase()
+      if (tl === hl) { found = i; break }
+      if (tl.startsWith(hl) && /^[\s:：.—–-]/.test(t.slice(title.length))) {
+        found = i
+        rest = t.slice(title.length).replace(/^[\s:：.—–-]+/, '').trim()
+        break
+      }
+    }
+    if (found < 0) found = startIdx // 标题行不在段落里 → 该页段首起头
+    if (marks.length && found <= marks[marks.length - 1].paraIdx) continue
+    marks.push({ paraIdx: found, rest, title })
+  }
+  if (!marks.length) return []
+  const chapters = []
+  const pre = flat.slice(0, marks[0].paraIdx)
+  if (pre.length) chapters.push({ title: 'Front matter', role: 'front', source: 'heading', paragraphs: pre })
+  for (let mi = 0; mi < marks.length; mi++) {
+    const m = marks[mi]
+    const end = mi + 1 < marks.length ? marks[mi + 1].paraIdx : flat.length
+    const paras = []
+    if (m.rest) paras.push(m.rest)
+    for (let i = m.paraIdx + 1; i < end; i++) paras.push(flat[i])
+    if (!paras.length) continue
+    chapters.push({ title: m.title, role: classifyTitle(m.title), source: 'heading', paragraphs: paras })
+  }
+  return chapters
 }
