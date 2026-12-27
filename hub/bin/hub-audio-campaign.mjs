@@ -138,7 +138,7 @@ process.on('SIGTERM', () => { releaseLock(); process.exit(143) })
 const audioPost = await import(pathToFileURL(path.join(REPO, 'reader/src/generate/audioPost.js')))
 const audioEncode = await import(pathToFileURL(path.join(REPO, 'reader/src/generate/audioEncode.js')))
 const audioCloud = await import(pathToFileURL(path.join(REPO, 'reader/src/utils/audioCloud.js')))
-const { planChapter, stitchChapter, concatF32 } = audioPost
+const { planSentenceChapter, stitchSentenceChapter, concatF32 } = audioPost
 const { encodeMp3, isMp3Header } = audioEncode
 const { timingsOf } = audioCloud
 
@@ -241,19 +241,38 @@ try {
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
       try {
         if (failChapter && failChapter === chapterId) throw new Error('forced failure')
-        const items = planChapter(chapter)
-        const paras = []
+        // 阅读器 v2 P2（方案台账 §8.4.5 方案 A）：正文按真句子为合成单元＋句间 0.15 s 静音；
+        // 产出 timings v2（version 2 + sentences + paragraphs 兜底）。与 reader/engine.generateChapter 同源。
+        const plan = planSentenceChapter(chapter)
+        const outGroups = []
+        let chars = 0
         const cs = performance.now()
-        for (const it of items) {
-          const parts = []
-          for (const chunk of it.chunks) {
-            const raw = await tts.generate(chunk, { voice, speed: 1 })
-            parts.push((raw && raw.audio) ? raw.audio : new Float32Array(0))
+        for (const g of plan) {
+          if (Array.isArray(g.chunks)) {
+            // 标题组（kind:'title'，读不读标题已由 shouldReadTitle 决定）
+            const parts = []
+            for (const chunk of g.chunks) {
+              const raw = await tts.generate(chunk, { voice, speed: 1 })
+              parts.push((raw && raw.audio) ? raw.audio : new Float32Array(0))
+              chars += chunk.length
+            }
+            outGroups.push({ id: null, audio: concatF32(parts) })
+            continue
           }
-          paras.push({ id: it.id, audio: concatF32(parts) })
+          const sentences = []
+          for (const s of g.sentences || []) {
+            const parts = []
+            for (const chunk of s.chunks) {
+              const raw = await tts.generate(chunk, { voice, speed: 1 })
+              parts.push((raw && raw.audio) ? raw.audio : new Float32Array(0))
+              chars += chunk.length
+            }
+            sentences.push({ charStart: s.charStart, charEnd: s.charEnd, audio: concatF32(parts) })
+          }
+          if (sentences.length) outGroups.push({ id: g.id, sentences })
         }
         const synthMs = performance.now() - cs
-        const stitched = stitchChapter(paras)
+        const stitched = stitchSentenceChapter(outGroups)
         const mp3 = encodeMp3(stitched.samples, { lame })
         if (!isMp3Header(mp3)) throw new Error('mp3 header missing for ' + chapterId)
         const mp3Buf = Buffer.from(mp3)
@@ -262,10 +281,10 @@ try {
         writeFileAtomic(mp3Path, mp3Buf)
         writeFileAtomic(timingsPath, timingsBuf)
         const sha = crypto.createHash('sha256').update(mp3Buf).digest('hex')
-        const chars = items.reduce((n, it) => n + it.text.length, 0)
         byChapter.set(chapterId, {
           chapterId, mp3: mp3Rel, timings: timingsRel, sha256: sha,
           bytes: mp3Buf.length, chars, status: 'done', attempts: attempt,
+          timingsVersion: timings.version || 1,
           updatedAt: new Date().toISOString(),
         })
         upsertOutputs(chapterId, mp3Rel, timingsRel, mp3Buf.length, timingsBuf.length, sha)

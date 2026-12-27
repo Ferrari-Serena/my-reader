@@ -24,6 +24,7 @@ import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import {
   handleAudioGen, handleAudioPromote, handleAudioCampaignAdmin, handleAudioQuota, campaignQuotaState, runAudioGenTick, synthesizeChapter, chunkBlocks, chapterOfBook, chapterCharCount,
+  mapParagraphStarts, mapSentenceTimings,
   frameSize, locateFrames, scanFrames, stripBlock, mergeAudioIndex, dayStart,
   ROUTE_PREFIX, TICK_CRON, PURGE_CRON, BLOCK_CHARS, MAX_CHAPTER_CHARS, MAX_CHAPTER_BYTES,
   DAILY_CHAPTERS, DAILY_CHARS, MAX_ATTEMPTS, STALE_MS, K_PER_TICK, CHAPTER_ID_RE,
@@ -289,6 +290,61 @@ t('mergeAudioIndex：追加去重 ＋ 从 missing 摘掉', eq(
   mergeAudioIndex({ book: BID, withAudio: ['ch-01'], missing: { 'ch-02': 'unrecorded' } }, 'ch-02', BID),
   { book: BID, withAudio: ['ch-01', 'ch-02'], missing: {} }))
 
+// ═══ ①b 句级时标（timings v2 · 词级时标对齐；§8.4.2）═══════════════════════════
+
+console.log('\n[audiogen — 句级时标（timings v2：词级时标 → sentences）]')
+{
+  const { splitSentenceSpans: readerSplit } = await import('../reader/src/utils/sentences.js')
+  const { splitSentenceSpans: workerSplit } = await import('./src/sentences.js')
+  const parity = [
+    'Hello there. How are you?',
+    'Mr. Smith went home. He slept.',
+    'It costs 3.14 dollars! Really?',
+    'The U.S. economy grew. Then it fell.',
+    'She said "Stop." Then she left.',
+    '第一句。第二句！',
+    'No ending punctuation',
+    '',
+  ]
+  t('worker/reader splitSentenceSpans 同源对照（缩写／小数／点分／引号／中文／无标点／空）',
+    parity.every(s => eq(workerSplit(s), readerSplit(s))))
+
+  // 2 段 3 句：段 1 两句、段 2 一句；词表故意带纯标点 token 与跨句
+  const paras = ['Hello there. How are you?', 'Second one!']
+  const words = [
+    { start: 0, end: 0.5, text: 'Hello' },
+    { start: 0.5, end: 0.8, text: 'there' },
+    { start: 0.8, end: 0.85, text: '.' },
+    { start: 0.9, end: 1.0, text: 'How' },
+    { start: 1.0, end: 1.2, text: 'are' },
+    { start: 1.2, end: 1.4, text: 'you' },
+    { start: 1.5, end: 1.8, text: 'Second' },
+    { start: 1.8, end: 2.0, text: 'one' },
+  ]
+  const { sentences, report } = mapSentenceTimings(paras, words, 'ch-01', ['p-01-001', 'p-01-002'])
+  t('mapSentenceTimings：2 段 → 3 句（段 1 两句 + 段 2 一句）', sentences.length === 3)
+  t('每句带 paraId + charStart/charEnd（原文偏移，段落内）',
+    sentences.every(s => typeof s.paraId === 'string' && s.charEnd > s.charStart) &&
+    sentences[0].paraId === 'p-01-001' && sentences[2].paraId === 'p-01-002')
+  t('charStart/charEnd = splitSentenceSpans 的原文偏移（首句 0–12，次句 13–25，段 2 句 0–11）',
+    sentences[0].charStart === 0 && sentences[0].charEnd === 12 &&
+    sentences[1].charStart === 13 && sentences[1].charEnd === 25 &&
+    sentences[2].charStart === 0 && sentences[2].charEnd === 11)
+  t('句 start/end = 首/末被消耗模型词的 start/end（句 1: 0–0.8；句 2: 0.9–1.4；句 3: 1.5–2.0）',
+    sentences[0].start === 0 && sentences[0].end === 0.8 &&
+    sentences[1].start === 0.9 && sentences[1].end === 1.4 &&
+    sentences[2].start === 1.5 && sentences[2].end === 2.0)
+  t('句区间单调不重叠（start/end 升序；prev.end ≤ next.start）',
+    sentences.every((s, i) => i === 0 || (s.start >= sentences[i - 1].end && s.end >= s.start)))
+  t('段落起点不受影响（mapParagraphStarts 与旧口径一致：p1=0、p2=1.5）',
+    eq(mapParagraphStarts(paras, words, 'ch-01', ['p-01-001', 'p-01-002']).paragraphs,
+      { 'p-01-001': 0, 'p-01-002': 1.5 }))
+  t('对齐报告保留（contentWords 7、无 miss）', report.contentWords === 7 && report.misses === 0)
+  t('空段/纯空白 → 无句级时标、不崩',
+    eq(mapSentenceTimings(['   '], words, 'ch-01', ['p-01-001']).sentences, []) &&
+    eq(mapParagraphStarts([], [], 'ch-01', []).paragraphs, {}))
+}
+
 // ═══ ② MPEG 帧扫描 ═══════════════════════════════════════════════════════════
 
 console.log('\n[audiogen — MPEG 帧扫描与剥头]')
@@ -464,6 +520,15 @@ console.log('\n[audiogen — cron 巡检端到端（假 DeepInfra ＋ 真 SQLite
       const st = Object.values(tm.paragraphs)
       return tm.duration === 0.12 && Math.abs(a - 0) < 1e-6 && Math.abs(b - 0.08) < 1e-6
         && st.every(v => v >= 0 && v <= tm.duration) && Object.keys(tm.paragraphs).length === 2
+    })())
+  t('timings v2：写入 sentences（2 段 2 句；start/end = 缩放后词级时标；charStart/End 吸附原文）',
+    (() => {
+      const tm = JSON.parse(new TextDecoder().decode(bucket.raw(tmKey).bytes))
+      return tm.version === 2 && Array.isArray(tm.sentences) && tm.sentences.length === 2 &&
+        tm.sentences[0].paraId === 'p-01-001' && tm.sentences[0].charStart === 0 && tm.sentences[0].charEnd === P1.length &&
+        Math.abs(tm.sentences[0].start - 0) < 1e-6 && Math.abs(tm.sentences[0].end - 0.08) < 1e-6 &&
+        tm.sentences[1].paraId === 'p-01-002' && tm.sentences[1].charStart === 0 && tm.sentences[1].charEnd === P2.length &&
+        Math.abs(tm.sentences[1].start - 0.08) < 1e-6 && Math.abs(tm.sentences[1].end - 0.12) < 1e-6
     })())
   t('audio-index 翻转：withAudio 含两章、book 是这本书（前端轮询靠它把 pending 翻成 ready）',
     (() => {

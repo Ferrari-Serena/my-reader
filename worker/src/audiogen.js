@@ -23,6 +23,9 @@
  *     → 按帧数拼接（块产物留内存，≤5 块 ≈ 19.6 MB ≪ isolate 128 MB），终产物一次 put
  *     → 词级时标**先按块缩放**（k = 本块音频时长 ÷ 本块词表跨度）**再按已拼帧偏移合并**
  *     → 段落起点按**贪心文本对齐**（跳纯标点 token）
+ *     → 句级时标（timings v2 · 阅读器 v2 P2 §8.4.2）：同一次词表对齐按 `splitSentenceSpans` 切句，
+ *       每句 start/end = 首/末被消耗模型词的 start/end（真实词级时标，不额外多调用、
+ *       也不插句间静音——服务端主路仍是并块 B）；无句级时标时退回 v1 `{duration, paragraphs}`
  *     → 写 user/<code>/<bookId>/<ch>.mp3 ＋ <ch>.timings.json → 翻 audio-index.json（no-store）
  *   两条时标修正是 2026-10-08 实测结论（§13.10 e），**不照做 timings 就是错的**。
  *
@@ -46,6 +49,7 @@ import { corsFor } from './cors.js'
 import { sessionTenant } from './syncgate.js'
 import { isBookId } from './sync.js'
 import { bookObjectKey } from './booksync.js'
+import { splitSentenceSpans } from './sentences.js'
 import {
   audioObjectKey, INDEX_FILE, storageState,
   PROMOTE_ROUTE, PROMOTE_MAX_CHAPTERS, isCampaignId, stagingPrefixFor,
@@ -299,8 +303,13 @@ const PUNCT_ONLY = /^[^A-Za-z0-9]+$/
 const normTok = (v) => String(v).toLowerCase().replace(/[^a-z0-9]/g, '')
 
 /**
- * 段落起点（秒）：**跳纯标点 token、按归一化文本贪心对齐**（最多 4 词前瞻，
- * 容忍模型把 `asleep—street` 这类合成词切成两词）。
+ * 段落起点 + 句级时标（秒）—— 同一次词表对齐走两遍产物（阅读器 v2 P2 · 方案台账 §8.4.2／§8.5.4）：
+ *   · 段落起点：**跳纯标点 token、按归一化文本贪心对齐**（最多 4 词前瞻，
+ *     容忍模型把 `asleep—street` 这类合成词切成两词）。
+ *   · 句级时标（v2 `sentences`）：段内按 `splitSentenceSpans` 切句（与 reader 同一实现），
+ *     每句 start = 该句第一个被消耗的模型词 start，end = 该句最后一个被消耗的模型词 end。
+ *     DeepInfra 已返回**词级时标**（真实时标，非字符比例估算），所以服务端不必改成逐句合成
+ *     （不用多花调用；方案 A 的逐句合成仍在 reader 本机生成链与 hub campaign）。
  *
  * ⚠️ 不能按「空白分词数累加」：模型把标点也单吐成词（dr-jekyll ch-01：模型 2,834 词 vs
  * 空白分词 2,391 词），按分词数累加实测**末段偏 +130.76 s**（Phase1 §13.10 e②）。
@@ -309,25 +318,36 @@ const normTok = (v) => String(v).toLowerCase().replace(/[^a-z0-9]/g, '')
  * @param {{start:number,end:number,text:string}[]} words  词级时标（已按块缩放、已合并偏移）
  * @param {string} chapterId  章 id（用于默认段落 id 的编号段）
  * @param {string[]} [paraIds]  段落 id（给就用它；不给按 chId 推 `p-<nn>-<iii>`）
+ * @returns {{paragraphs:Record<string,number|null>, sentences:Array<{paraId:string,charStart:number,charEnd:number,start:number,end:number}>, report:object}}
  */
-export function mapParagraphStarts(paras, words, chapterId, paraIds) {
+function alignChapterWords(paras, words, chapterId, paraIds) {
   const tag = String(chapterId).replace(/^ch-/, '')
   const out = {}
+  const sentences = []
   const rep = { modelWords: words.length, tokens: 0, contentWords: 0, splits: 0, misses: 0, samples: [] }
   let wi = 0
   const skipPunct = () => { while (wi < words.length && PUNCT_ONLY.test(words[wi].text)) wi++ }
+  const pidOf = (i) => (Array.isArray(paraIds) && paraIds[i]) ? String(paraIds[i]) : 'p-' + tag + '-' + String(i + 1).padStart(3, '0')
   for (let i = 0; i < paras.length; i++) {
-    const toks = paras[i].split(/\s+/).filter(Boolean)
+    const text = String(paras[i] ?? '')
+    const toks = []
+    const tokRe = /\S+/g
+    let tm
+    while ((tm = tokRe.exec(text)) !== null) toks.push({ text: tm[0], start: tm.index, end: tm.index + tm[0].length })
+    const spans = splitSentenceSpans(text)
     rep.tokens += toks.length
     skipPunct()
-    const pid = (Array.isArray(paraIds) && paraIds[i]) ? String(paraIds[i]) : 'p-' + tag + '-' + String(i + 1).padStart(3, '0')
+    const pid = pidOf(i)
     out[pid] = wi < words.length ? +words[wi].start.toFixed(2) : null
-    for (const t of toks) {
+    // used[k] = 第 k 个 token 消耗到的模型词下标（-1 = 纯标点 / 超出词表）
+    const used = new Array(toks.length).fill(-1)
+    for (let ti = 0; ti < toks.length; ti++) {
+      const t = toks[ti].text
       const nt = normTok(t)
       if (!nt) continue // 文本里的纯标点/连字符不算词，不能吃掉模型词
       skipPunct()
       if (wi >= words.length) { rep.misses++; break }
-      if (normTok(words[wi].text) === nt) { wi++; rep.contentWords++; continue }
+      if (normTok(words[wi].text) === nt) { used[ti] = wi; wi++; rep.contentWords++; continue }
       let hit = -1
       for (let k = wi + 1; k < Math.min(words.length, wi + 4); k++) {
         if (!PUNCT_ONLY.test(words[k].text) && normTok(words[k].text) === nt) { hit = k; break }
@@ -335,16 +355,63 @@ export function mapParagraphStarts(paras, words, chapterId, paraIds) {
       if (hit >= 0) {
         rep.splits++
         if (rep.samples.length < 5) rep.samples.push({ kind: 'split', token: t, at: wi })
+        used[ti] = hit
         wi = hit + 1
       } else {
         rep.misses++
         if (rep.samples.length < 5) rep.samples.push({ kind: 'miss', token: t, got: String(words[wi].text) })
+        used[ti] = wi
         wi++
       }
       rep.contentWords++
     }
+    if (!spans.length) continue
+    let prevEnd = 0
+    for (const sp of spans) {
+      let first = -1
+      let last = -1
+      for (let k = 0; k < toks.length; k++) {
+        if (used[k] < 0) continue
+        if (toks[k].start >= sp.charStart && toks[k].end <= sp.charEnd) {
+          if (first < 0) first = k
+          last = k
+        }
+      }
+      if (first < 0 || last < 0) continue // 该句没有任何模型词 → 不写（reader 会按本地切分兜底）
+      const w0 = words[used[first]]
+      const w1 = words[used[last]]
+      let start = Number(w0.start)
+      let end = Number(w1.end)
+      if (!Number.isFinite(start) || !Number.isFinite(end)) continue
+      // 单调不重叠：句界夹在 [上一句 end, ...] 与「end ≥ start」内
+      start = Math.max(start, prevEnd)
+      end = Math.max(end, start)
+      sentences.push({
+        paraId: pid, charStart: sp.charStart, charEnd: sp.charEnd,
+        start: +start.toFixed(3), end: +end.toFixed(3),
+      })
+      prevEnd = end
+    }
   }
-  return { paragraphs: out, report: rep }
+  return { paragraphs: out, sentences, report: rep }
+}
+
+/**
+ * 段落起点（秒）—— 保留旧签名（stats.align 与测试用）；新代码用 alignChapterWords 一次拿两样。
+ * @returns {{paragraphs:Record<string,number|null>, report:object}}
+ */
+export function mapParagraphStarts(paras, words, chapterId, paraIds) {
+  const { paragraphs, report } = alignChapterWords(paras, words, chapterId, paraIds)
+  return { paragraphs, report }
+}
+
+/**
+ * 句级时标（v2 `sentences`）——同一次词表对齐的句级产物（纯函数，可直接单测）。
+ * @returns {{sentences:Array<{paraId:string,charStart:number,charEnd:number,start:number,end:number}>, report:object}}
+ */
+export function mapSentenceTimings(paras, words, chapterId, paraIds) {
+  const { sentences, report } = alignChapterWords(paras, words, chapterId, paraIds)
+  return { sentences, report }
 }
 
 // ── 合成内核 ─────────────────────────────────────────────────────────────────
@@ -456,7 +523,8 @@ export async function synthesizeChapter(o) {
     return { ok: false, error: 'chapter audio too large (' + mp3.length + ' B)', rows }
   }
 
-  const mapped = mapParagraphStarts(paras, words, chapterId, o.paraIds)
+  const aligned = alignChapterWords(paras, words, chapterId, o.paraIds)
+  const mapped = { paragraphs: aligned.paragraphs, report: aligned.report }
   const durationSec = +(offsetMs / 1000).toFixed(2)
   // 截断守卫：上游偶尔只回前段音频/词表（实测 ch-05 末段丢失 ~43 s）——
   // 任何段落拿不到起点，或末段字符数明显装不进剩余时长，都判失败让任务重试，
@@ -476,10 +544,17 @@ export async function synthesizeChapter(o) {
   if (startsMissing || lastTooShort) {
     return { ok: false, error: lastTooShort ? 'tts output truncated (tail too short)' : 'tts output truncated (timings incomplete)', rows }
   }
+  // timings v2（§8.4.2）：句级时标由词级时标对齐得到；无句级时标时退回旧 v1 形状
+  const sentences = aligned.sentences
+    .map((s) => ({ ...s, end: Math.min(s.end, durationSec) }))
+    .filter((s) => s.end >= s.start)
+  const timings = sentences.length
+    ? { version: 2, duration: durationSec, paragraphs: mapped.paragraphs, sentences }
+    : { duration: durationSec, paragraphs: mapped.paragraphs }
   return {
     ok: true,
     mp3,
-    timings: { duration: durationSec, paragraphs: mapped.paragraphs },
+    timings,
     stats: {
       chapterId, blocks: rows,
       totals: {

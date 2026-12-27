@@ -28,6 +28,7 @@ node hub-audio-campaign.mjs --campaign <id> [--input <book.json>] [--voice am_mi
 
 - 60 章硬上限；断点续跑按 `sha256` 跳过；单章 3 次重试。
 - 产物：`manifest.json` / `result.json` / `stats.json` / `ch-*.mp3` / `ch-*.timings.json`。
+- 生成侧自 2026-12-27 起走阅读器 v2 **方案 A**（`planSentenceChapter`／`stitchSentenceChapter`：正文按真句子合成、句间 0.15 s；timings 为 v2 ＝ `version:2` ＋ `sentences` ＋ `paragraphs` 兜底）。旧 campaign 产物仍 v1、不回填。
 - `result.json.outputs[].path` 相对 `outDir`；`outDir` 在 `result.json` 与 `stats.json` 中给出。
 - 不接 R2、不写索引、不打印正文。
 - `--fail-chapter` 只用于验收（C3）；`--delete-input` 按设计 §12.4a 清掉输入。
