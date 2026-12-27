@@ -101,6 +101,19 @@ async function main() {
       })
       t(`[${mode}] 选文件＝原生 input 铺满虚线框（≥44px 触达）`, !!cover && cover.covers && cover.w >= 44 && cover.h >= 44 && cover.label === '选择文件', cover)
 
+      // Android 选择器不弹（2026-12-27 真机）：input 不绑 accept（扩展名/MIME 组合在安卓系统选择器上会不弹）
+      const acceptAttr = await page.evaluate(() => {
+        const i = document.querySelector('input.file-cover')
+        return i ? { has: i.hasAttribute('accept'), attr: i.getAttribute('accept') } : null
+      })
+      t(`[${mode}] 选文件 input 不绑 accept（Android 选择器兼容）`, !!acceptAttr && acceptAttr.has === false, acceptAttr)
+
+      // 选择器开了又关掉（cancel 事件）→ 给一句反馈（用来区分「选择器没起来」和「起来了没选文件」）
+      await page.evaluate(() => { document.querySelector('input.file-cover').dispatchEvent(new Event('cancel')) })
+      await page.waitForTimeout(150)
+      const cancelBody = await page.evaluate(() => document.body.innerText)
+      t(`[${mode}] 取消选择（cancel）→ 显示「没有选到文件」反馈`, cancelBody.includes('没有选到文件'), cancelBody.slice(0, 160))
+
       // A. 第一本 sample.txt
       const r1 = await runImport(page, FIX('sample.txt'))
       t(`[${mode}] 第一本 sample.txt 导入完成`, r1.done.includes('已加入书架') || r1.done.includes('已在书架里'), r1.done.slice(0, 120))

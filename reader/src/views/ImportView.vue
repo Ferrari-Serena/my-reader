@@ -9,7 +9,11 @@
     <!-- 选文件（空闲／预检） -->
     <section class="card" v-if="step === IMPORT_STEP.IDLE">
       <!-- 选文件：原生 input 透明覆盖在整个虚线框上（点哪都开选择器，不靠 JS `.click()`——
-           2026-12-27 手机实测：点按钮没反应/选完回来没动静；原生点击在各移动浏览器最稳） -->
+           2026-12-27 手机实测：点按钮没反应/选完回来没动静；原生点击在各移动浏览器最稳）
+           2026-12-27 晚：Android 仍无选择器（闪一下）→ **不再绑 accept**：Android 系统选择器对
+           accept 的扩展名/MIME 组合解析失败时会直接不弹（Chrome 142 安卓回归 + 扩展名过滤坑）；
+           格式仍由 preflightFile 按扩展名挡。`@cancel`＝选择器开了又被关掉时给一句反馈，
+           用来区分「选择器没起来（系统侧）」和「起来了没选文件」。 -->
       <div class="drop" v-if="!file">
         <div class="drop-big">选择文件</div>
         <div class="drop-sub">EPUB、PDF、TXT，一次一本</div>
@@ -17,11 +21,12 @@
         <input
           class="file-cover"
           type="file"
-          :accept="ACCEPT_ATTR"
           @change="onPicked"
+          @cancel="onPickCancelled"
           aria-label="选择文件"
         />
       </div>
+      <p class="hint" v-if="!file && pickNote">{{ pickNote }}</p>
 
       <p class="lead" v-if="!file">{{ copy.lead }}</p>
 
@@ -29,7 +34,7 @@
         <span class="fname">{{ file.name }} · {{ sizeText }}</span>
         <label class="link re-pick">
           换一本
-          <input class="file-cover-sm" type="file" :accept="ACCEPT_ATTR" @change="onPicked" aria-label="换一本文件" />
+          <input class="file-cover-sm" type="file" @change="onPicked" @cancel="onPickCancelled" aria-label="换一本文件" />
         </label>
         <button class="link" @click="removeFile">移除</button>
       </div>
@@ -164,7 +169,6 @@ import { ImportError } from '../import/errors.js'
 import { loadBook, saveBook } from '../storage/index.js'
 import { metaOf } from '../utils/bookShelf.js'
 import {
-  ACCEPT_ATTR,
   IMPORT_STEP,
   canStart,
   errorText,
@@ -189,6 +193,8 @@ const consent = ref(false)
 const heavyConfirmed = ref(false)
 const file = ref(null)
 const preflightError = ref(null)
+// 选择器开了又没选文件时的反馈（`cancel` 事件／空 change）——不弹窗，只在虚线框下说一句
+const pickNote = ref('')
 const step = ref(IMPORT_STEP.IDLE)
 const progress = ref(null)
 const result = ref(null)
@@ -388,6 +394,7 @@ function resetAll() {
   preflightError.value = null
   consent.value = false
   heavyConfirmed.value = false
+  pickNote.value = ''
 }
 
 function removeFile() {
@@ -395,19 +402,27 @@ function removeFile() {
   preflightError.value = null
   consent.value = false
   heavyConfirmed.value = false
+  pickNote.value = ''
   resetOutcome()
+}
+
+/** 选择器开了、用户没选就关掉（Chrome 的 `cancel` 事件）——给一句反馈，不等于报错 */
+function onPickCancelled() {
+  pickNote.value = '没有选到文件，可以再点一次「选择文件」。'
 }
 
 function onPicked(event) {
   const input = event && event.target
   const picked = input && input.files && input.files[0]
   if (!picked) {
-    // 没选到文件（取消/选择器返回空）：把 value 清干净，下一次还能再选
+    // 没选到文件（取消/选择器返回空）：把 value 清干净，下一次还能再选；也给一句反馈
+    pickNote.value = '没有选到文件，可以再点一次「选择文件」。'
     try { if (input) input.value = '' } catch { /* ignore */ }
     return
   }
   try {
     resetOutcome()
+    pickNote.value = ''
     file.value = picked
     heavyConfirmed.value = false
     try {

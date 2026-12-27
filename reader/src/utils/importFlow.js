@@ -17,9 +17,6 @@ export const IMPORT_STEP = {
   ERROR: 'error'
 }
 
-/** file input 的 accept：扩展名为主，补两种 MIME 给系统选择器兜底 */
-export const ACCEPT_ATTR = '.epub,.pdf,.txt,.text,application/epub+zip,application/pdf,text/plain'
-
 /** 「大到该提醒一句」的线（不是上限；上限见 IMPORT_LIMITS.MAX_FILE_MB） */
 export const HEAVY_FILE_MB = 50
 

@@ -81,6 +81,13 @@
             type="button"
             @click="removeCloudRow(row)"
           >移除</button>
+          <!-- 只有笔记、书不在本机（Divergent／The Giver 这类）：云端书记录已移除，这行只剩笔记 → 给「移除笔记」 -->
+          <button
+            v-else-if="row.noteCount > 0"
+            class="missing-row-del"
+            type="button"
+            @click="removeNoteRow(row)"
+          >移除笔记</button>
         </span>
       </div>
     </section>
@@ -96,6 +103,7 @@ import { useNotes } from '../composables/useNotes'
 import { missingBookGroups } from '../utils/notes.js'
 import BookCard from '../components/BookCard.vue'
 import { useAuth } from '../composables/useAuth.js'
+import { useSync } from '../composables/useSync.js'
 import { clearAudioIndex, loadAudioIndex, saveAudioIndex } from '../sync/audioIndexCache.js'
 import { fetchCloudIndex, indexUsable } from '../utils/audioCloud.js'
 import {
@@ -154,6 +162,25 @@ function rowMeta(row) {
 }
 
 function download(bookId) { fetchCloudBook(bookId) }
+
+/**
+ * 清掉一条「只有笔记、书不在本机」的缺书行（2026-12-27 补：账号里删了 Cloud meta 后留下的
+ * Divergent／The Giver 笔记行）。逐条删笔记记录（recordStore.removeRecord → 墓碑＋待发布），
+ * 别的设备同步后也跟着没了；只删笔记，不碰任何书。先问一句再动（与 removeCloudRow 同一姿态）。
+ */
+function removeNoteRow(row) {
+  if (!row) return
+  const name = row.title || row.bookId
+  const list = notes.forBook(row.bookId)
+  const n = list.length
+  const ok = window.confirm(
+    `要移除《${name}》的 ${n} 条笔记吗？\n\n这些划线笔记会从账号里删除，其它设备同步后也会移除。删了就找不回来。`
+  )
+  if (!ok) return
+  for (const note of list) notes.remove(note.id)
+  // 笔记编辑本身不触发推送（走页面隐藏/下次变异补推）；这里删完立刻推一次，墓碑马上上云
+  useSync().pushSoon(0)
+}
 
 /**
  * 从账号里移除一条「待加载」记录（缺书行上的「移除」）。

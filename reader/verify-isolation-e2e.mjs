@@ -7,6 +7,7 @@
  *   E. 「我的」页折叠：默认收起、点标题才展开（未登录 2 块 / 登录 3 块）
  *   F. 删书跨设备：云墓碑 → 本机书体/书架索引/记录 meta 跟着删、进退役名单、书架重列
  *   G. 云端正文 404 的孤儿记录：「加载不了 · 可移除」→ 移除（推墓碑 / 删云对象）→ 退出登录后书架不残留
+ *   H. 只有笔记、书不在本机（书不在本机 · 笔记行）：「移除笔记」→ 删笔记＋推墓碑 → 缺书行消失
  * 用法：node verify-isolation-e2e.mjs（不挂 npm test 链：需要本机 Chrome）
  */
 import { spawn } from 'node:child_process'
@@ -347,6 +348,58 @@ async function main() {
       t('退出登录后书架不残留上一账号内容（无 Broken Cloud Book / 无待加载）', !g3.includes('Broken Cloud Book') && !g3.includes('待加载'), g3.slice(0, 160))
       t('场景 G 无 pageerror', errs3.length === 0, errs3)
       await ctx3.close()
+    }
+
+    // ── H. 只有笔记、书不在本机（Divergent／The Giver 这类）：缺书行有「移除笔记」→ 删笔记＋推墓碑 ──
+    {
+      const BOOK4 = 'bk_5555555555555555'
+      const NOTE_ID = 'n_1111111111111111'
+      const ctx4 = await browser.newContext({ viewport: { width: 390, height: 844 } })
+      const p4 = await ctx4.newPage()
+      const errs4 = []
+      const dialogs4 = []
+      p4.on('pageerror', (e) => errs4.push(String(e)))
+      p4.on('dialog', (d) => { dialogs4.push(d.message()); d.accept() })
+      const pushes4 = []
+      const me4 = { id: 'u5', email: 'e@test', emailVerified: true, syncCode: 'EEEEEEEE' }
+      const records4 = [{
+        kind: 'note', id: NOTE_ID,
+        payload: {
+          bookId: BOOK4, bookTitle: 'Note Only Book', chapterId: 'c1',
+          anchor: { paraId: 'p1', charStart: 0, charEnd: 5 }, quote: 'Hello', text: '一条笔记', color: 'yellow'
+        }
+      }]
+      await p4.route('**/api/auth/me', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ user: me4, csrf: 'csrf4' }) }))
+      await p4.route('**/api/sync/pull', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ words: {}, tombstones: {}, records: records4, recordTombstones: [], progress: {}, serverNow: new Date().toISOString() }) }))
+      await p4.route('**/api/sync/push', (route) => { pushes4.push(route.request().postData() || ''); route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ rejected: 0 }) }) })
+      await p4.route('**/api/sync/progress', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }))
+      await p4.route('**/api/sync/book/**', (route) => route.fulfill({ status: 404, contentType: 'application/json', body: '{}' }))
+      await p4.route('**/api/gen/**', (route) => route.fulfill({ status: 404, contentType: 'application/json', body: '{}' }))
+      await p4.route(BASE + '/__seed', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><html><body>seed</body></html>' }))
+      await p4.goto(BASE + '/__seed')
+      await p4.evaluate(() => { localStorage.clear(); localStorage.setItem('mr-auth-seen', '1'); localStorage.setItem('mr.ns.migrated.v1', '1') })
+      await p4.goto(BASE + '/#/books', { waitUntil: 'load' })
+      await p4.waitForFunction(() => document.body.innerText.includes('Note Only Book'), null, { timeout: 8000 }).catch(() => {})
+      await p4.waitForTimeout(1200)
+      const h1 = await p4.evaluate(() => ({
+        body: document.body.innerText,
+        hasNoteBtn: [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === '移除笔记'),
+      }))
+      t('笔记行：显示「1 条笔记 · 书不在本机」', h1.body.includes('1 条笔记') && h1.body.includes('书不在本机'), h1.body.slice(0, 160))
+      t('笔记行：有「移除笔记」按钮', h1.hasNoteBtn)
+      await p4.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === '移除笔记'); b && b.click() })
+      await p4.waitForTimeout(2200)
+      const h2 = await p4.evaluate(() => ({
+        body: document.body.innerText,
+        rec: localStorage.getItem('mrns.u.EEEEEEEE.reader-records-v1'),
+        tomb: localStorage.getItem('mrns.u.EEEEEEEE.reader-records-tombstones'),
+      }))
+      t('移除笔记：确认句点名「笔记」与书名', dialogs4.some((m) => m.includes('笔记') && m.includes('Note Only Book')), dialogs4)
+      t('移除笔记：笔记行消失（书架不再显示 Note Only Book）', !h2.body.includes('Note Only Book') && !h2.body.includes('移除笔记'), h2.body.slice(0, 120))
+      t('移除笔记：本机笔记记录删掉', !h2.rec || !h2.rec.includes('note:' + NOTE_ID), h2.rec)
+      t('移除笔记：推了笔记的 recordTombstones 给服务端', pushes4.some((b) => b.includes('recordTombstones') && b.includes(NOTE_ID)), pushes4.slice(0, 2))
+      t('场景 H 无 pageerror', errs4.length === 0, errs4)
+      await ctx4.close()
     }
   } finally {
     try { await browser.close() } catch {}

@@ -25,7 +25,8 @@ const MB = 1024 * 1024
 
 console.log('\n[importFlow — 先验检查（只看文件名与大小，不读内容）]')
 {
-  t('accept 覆盖三种格式', ['.epub', '.pdf', '.txt'].every(x => F.ACCEPT_ATTR.includes(x)))
+  // file input 不再绑 accept（Android 系统选择器对扩展名/MIME 组合会不弹，2026-12-27）；格式只靠先验检查挡
+  t('三种格式都过先验检查（epub / pdf / txt）', ['a.epub', 'a.pdf', 'a.txt'].every(name => F.preflightFile({ name, size: 1000 }) === true))
   t('epub 过', F.preflightFile({ name: 'book.epub', size: 1000 }) === true)
   t('PDF 大写扩展名也过', F.preflightFile({ name: 'BOOK.PDF', size: 1000 }) === true)
   t('txt / text 都过', F.preflightFile({ name: 'a.txt', size: 1 }) && F.preflightFile({ name: 'a.text', size: 1 }))
