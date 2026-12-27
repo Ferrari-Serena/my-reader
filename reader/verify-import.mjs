@@ -25,9 +25,9 @@ const { chapterId, paragraphId, formatOf, makeBook, MAX_FILE_BYTES } = await imp
 const { htmlToParagraphs, decodeEntities, stripTags } = await import('./src/import/html.js')
 const { decodeBytes, splitTextToParagraphs, isChapterHeading, paragraphsToChapters, parseTxt } = await import('./src/import/txt.js')
 const { resolvePath, findOpfPath, parseOpf, findCoverItem, parseEpub, isEncryptedEpub, readEpubEntries, epubTypeRole, readNavTitles } = await import('./src/import/epub.js')
-const { classifyTitle, splitFallbackChapters, CHAPTER_ROLES, CHAPTER_SOURCES, FALLBACK_CHAR_LIMIT, FALLBACK_PARAGRAPH_LIMIT, detectHeadings, chaptersFromHeadings, looksLikeHeading, HEADING_MIN_COUNT } = await import('./src/import/chapters.js')
+const { classifyTitle, splitFallbackChapters, CHAPTER_ROLES, CHAPTER_SOURCES, FALLBACK_CHAR_LIMIT, FALLBACK_PARAGRAPH_LIMIT, detectHeadings, chaptersFromHeadings, looksLikeHeading, HEADING_MIN_COUNT, looksLikeContentsChapter } = await import('./src/import/chapters.js')
 const { shouldReadTitle } = await import('./src/utils/chapterTitle.js')
-const { groupLines, linesToParagraphs, pagesToChapters, parsePdf, isPageNumberLine, cleanPageLines } = await import('./src/import/pdf.js')
+const { groupLines, linesToParagraphs, pagesToChapters, parsePdf, isPageNumberLine, cleanPageLines, stripPageMarkers } = await import('./src/import/pdf.js')
 const { visOf, DEFAULT_RULES, verdictOf, mergePage, ocrParagraphsOf, auditDropped } = await import('./src/import/ocrMerge.js')
 const { bytesToBase64, coverDataUrl, isCoverDataUrl, COVER_MAX_BYTES, COVER_MAX_DATA_URL } = await import('./src/utils/bookCover.js')
 const { importBook } = await import('./src/import/index.js')
@@ -298,6 +298,15 @@ console.log('\n[pdf.js — 纯函数]')
     const threeMid = [mkPage([row('Body text repeated', 400)]), mkPage([row('Body text repeated', 400)]), mkPage([row('Body text repeated', 400)])]
     tEq('正文区重复行不删（只在页边 ±10% 区统计）', cleanPageLines(threeMid).map(p => p.lines.some(l => l.text === 'Body text repeated')), [true, true, true])
     tEq('空输入不崩', cleanPageLines(null), [])
+    // 2026-12-27 真机书（Boy in the Striped Pajamas）：文字层自带「(page N)」页标——行首／句中／跨行／独占一行都剥
+    tEq('stripPageMarkers：行首 (page 1) 剥掉', stripPageMarkers('(page 1) One afternoon, when'), 'One afternoon, when')
+    tEq('stripPageMarkers：句中 (page 2) 剥掉并留一个空格', stripPageMarkers('her hands (page 2) together'), 'her hands together')
+    tEq('stripPageMarkers：跨行（page 与数字间有空白）也能剥', stripPageMarkers('But there (page 13) were no other'), 'But there were no other')
+    tEq('stripPageMarkers：独占一行 → 空串', stripPageMarkers('(page 4)'), '')
+    tEq('stripPageMarkers：带上下文的引用不误伤（see page 12）', stripPageMarkers('see (see page 12) and page 3'), 'see (see page 12) and page 3')
+    const markerPage = [mkPage([row('(page 1) One afternoon, when', 700), row('her hands (page 2) together', 680), row('(page 3)', 660)])]
+    tEq('cleanPageLines：行内页标被剥掉、剥空的页标行被删',
+      cleanPageLines(markerPage)[0].lines.map(l => l.text), ['One afternoon, when', 'her hands together'])
   }
 
   const row = (text, y, right, h = 11) => ({ text, y, right, h })
@@ -404,6 +413,36 @@ console.log('\n[P1 — PDF pagesToChapters：有 outline 标 role；无 outline 
     const r = pagesToChapters([{ paragraphs: ['Front'] }, { paragraphs: ['Chapter One', 'B'] }], [{ title: 'Chapter One', page: 2 }])
     return r[0].title === 'Front matter' && r[0].role === 'front' && r[0].source === 'outline'
   })())
+  // 2026-12-27 真机书：书签把 CONTENTS 目录页误立成「Chapter One」——按内容（目录页）判，归前置
+  {
+    t('looksLikeContentsChapter：Contents 首段／≥3 行点线引导 → true，普通正文 → false',
+      looksLikeContentsChapter(['Contents', 'A']) === true &&
+      looksLikeContentsChapter(['A ..... 1', 'B ..... 2', 'C ..... 3']) === true &&
+      looksLikeContentsChapter(['Chapter One', 'One afternoon, when Bruno came home']) === false &&
+      looksLikeContentsChapter([]) === false)
+    const tocPages = [
+      { paragraphs: ['CONTENTS', 'Chapter One ..... 4', 'Chapter Two ..... 10', 'Chapter Three ..... 16'] },
+      { paragraphs: ['Chapter One', 'Bruno Makes a Discovery', 'One afternoon...'] },
+    ]
+    const tocCh = pagesToChapters(tocPages, [{ title: 'Chapter One', page: 1 }, { title: 'Bruno Makes a Discovery', page: 2 }])
+    tEq('书签把目录页立成「Chapter One」→ 按内容归 front（不靠标题）', tocCh.map(c => c.role), ['front', 'body'])
+    t('目录页章不进正文目录（body 只剩真正第一章）',
+      tocCh.filter(c => c.role === 'body').map(c => c.title).join(',') === 'Bruno Makes a Discovery')
+    const plain = pagesToChapters([{ paragraphs: ['Body text only.'] }, { paragraphs: ['More body.'] }],
+      [{ title: 'Chapter 1', page: 1 }, { title: 'Chapter 2', page: 2 }])
+    t('普通正文不会被误判为目录页（role 仍 body）', plain.every(c => c.role === 'body'))
+    // 目录页之前、标题不进词表的章（版权说明／书名页）按位置归前置（真机书：IMPORTANT／This book）
+    const preToc = pagesToChapters([
+      { paragraphs: ['This is an accessible copy of a printed book.'] },
+      { paragraphs: ['The Book Title', 'By Someone', 'ISBN 978-1-849-92043-8'] },
+      { paragraphs: ['CONTENTS', 'Chapter One ..... 4', 'Chapter Two ..... 10', 'Chapter Three ..... 16'] },
+      { paragraphs: ['Chapter One ...'] },
+    ], [
+      { title: 'IMPORTANT', page: 1 }, { title: 'This book', page: 2 },
+      { title: 'Contents', page: 3 }, { title: 'Bruno Makes a Discovery', page: 4 },
+    ])
+    tEq('目录页之前的章按位置归 front', preToc.map(c => c.role), ['front', 'front', 'front', 'body'])
+  }
 }
 
 // ═══ 阅读器 v2 P1.5（§8.6）：PDF 无 outline 标题检测（纯函数＋fixture）═══
@@ -866,6 +905,13 @@ console.log('\n[pdf.js — 真 PDF（legacy pdfjs）]')
   })
   t('ocrByPage：识别文本进了章节', JSON.stringify(withOcr.chapters).includes(ocrText))
   t('ocrByPage：textChars 按合并结果算', withOcr.textChars > 0)
+  // 2026-12-27：OCR 合并回来的段落也剥「(page N)」页标（扫描页图像里就印着页标）
+  const ocrMarked = await parsePdf(read('no-text-layer.pdf'), {
+    pdfjs,
+    ocrByPage: new Map([[1, [{ text: '(page 7) Recognized scanned (page 8) body text.' }]]]),
+  })
+  t('ocrByPage：合并段落里的 (page N) 页标也被剥掉',
+    !JSON.stringify(ocrMarked.chapters).includes('(page') && JSON.stringify(ocrMarked.chapters).includes('Recognized scanned body text'))
 
   tEq('不是 PDF -> PDF_INVALID', await codeOf(() => parsePdf(read('sample.txt'), { pdfjs })), 'PDF_INVALID')
   tEq('中途取消 -> CANCELLED', await codeOf(() => parsePdf(read('text-layer.pdf'), { pdfjs, signal: { aborted: true } })), 'CANCELLED')

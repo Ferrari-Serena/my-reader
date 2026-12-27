@@ -122,6 +122,24 @@ export const HEADING_MIN_COUNT = 2 // 候选 ≥2 才启用自动分章（§8.8 
 
 const TOC_TITLE_RE = /^(?:contents|table of contents|目\s*录|目\s*次)$/i
 const TOC_LEADER_RE = /(?:\.{2,}|…{2,}|·{2,})\s*\d{1,4}\s*$/
+
+/**
+ * 目录页（按段落判；outline 分章后的复核，2026-12-27）：
+ * 一页的正文段落像「目录」——首段是 Contents/目录，或 ≥3 段是「标题……页码」(点线引导)。
+ * 用途：书签（outline）把目录页误立成一章时（真机书：书签 "Chapter One" 指向 CONTENTS 页），
+ * 由 pagesToChapters 把这一章降为 front——不进正文目录、不朗读、不上生成入口。
+ * 只认点线引导＋无点的 Contents 标题（纯文字目录不认，避免把讲目录的正文章误伤）。
+ */
+export function looksLikeContentsChapter(paragraphs) {
+  const list = (Array.isArray(paragraphs) ? paragraphs : [])
+    .map((p) => norm(typeof p === 'string' ? p : (p && p.text)))
+    .filter(Boolean)
+  if (!list.length) return false
+  if (TOC_TITLE_RE.test(list[0])) return true
+  let leader = 0
+  for (const p of list) if (TOC_LEADER_RE.test(p)) leader++
+  return leader >= 3
+}
 // 编号小标题（"1. Introduction" / "2.1 Methods"）必须有编号点；普通 "80 QUARTERLY..." 这类页眉不算
 const NUMBERED_HEADING_RE = /^\d{1,2}(?:\.\d{1,2})*\.\s+\S|^\d{1,2}(?:\.\d{1,2})+\s+\S/
 const PAGE_NUMBER_TEXT_RE = /^(?:\d{1,4}|page\s+\d{1,4}|[ivxlcdm]{1,8})$/i
@@ -293,7 +311,8 @@ export function chaptersFromHeadings(pages, headings) {
     if (m.rest) paras.push(m.rest)
     for (let i = m.paraIdx + 1; i < end; i++) paras.push(flat[i])
     if (!paras.length) continue
-    chapters.push({ title: m.title, role: classifyTitle(m.title), source: 'heading', paragraphs: paras })
+    const role = looksLikeContentsChapter(paras) ? 'front' : classifyTitle(m.title)
+    chapters.push({ title: m.title, role, source: 'heading', paragraphs: paras })
   }
   return chapters
 }

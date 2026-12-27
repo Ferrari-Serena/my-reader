@@ -22,7 +22,7 @@
 import { ImportError, throwIfAborted } from './errors.js'
 import { collapse } from './book.js'
 import { mergePage, visOf, verdictOf } from './ocrMerge.js'
-import { classifyTitle, splitFallbackChapters, detectHeadings, chaptersFromHeadings } from './chapters.js'
+import { classifyTitle, splitFallbackChapters, detectHeadings, chaptersFromHeadings, looksLikeContentsChapter } from './chapters.js'
 
 /** 只取文本时的加载参数；verbosity:0 压掉「缺标准字体」这类与我们无关的告警 */
 export const PDF_LOAD_OPTIONS = {
@@ -153,6 +153,16 @@ export function isPageNumberLine(text) {
   return false
 }
 
+// 「(page N)」页标：转写/重排过的 PDF 文字层常见——每跨一页就把 `(page N)` 写进正文（常在句子中间，
+// 例如 "twisting her hands (page 2) together"），2026-12-27 真机书（Boy in the Striped Pajamas）215 个。
+// 只认带括号的整词 page＋数字；`(see page 12)` 这种带上下文的引用不动。
+const PAGE_MARKER_RE = /\(\s*page\s+\d{1,4}\s*\)/gi
+
+/** 去掉文本里的 `(page N)` 页标（并收拢多余空格）；没有页标时原样返回（只收拢空白） */
+export function stripPageMarkers(text) {
+  return String(text ?? '').replace(PAGE_MARKER_RE, ' ').replace(/\s+/g, ' ').trim()
+}
+
 const normalizeLineKey = (text) => String(text ?? '').replace(/\s+/g, ' ').trim().toLowerCase()
 
 /** 行中心是否落在页边 ±10% 区（pdfjs y 轴向上：顶部 y 大、底部 y 小） */
@@ -183,7 +193,7 @@ export function cleanPageLines(pages) {
       seenPages.get(key).add(pi)
     }
   }
-  // 第二遍：删页码行与页边重复行（≥3 页）
+  // 第二遍：删页码行与页边重复行（≥3 页），并剥掉行内「(page N)」页标
   return list.map((p) => {
     const height = Number((p && p.height) || 0)
     const lines = (Array.isArray(p && p.lines) ? p.lines : []).filter((line) => {
@@ -194,7 +204,10 @@ export function cleanPageLines(pages) {
         if (key && (seenPages.get(key)?.size || 0) >= 3) return false
       }
       return true
-    })
+    }).map((line) => {
+      const text = stripPageMarkers(line.text)
+      return text ? { ...line, text } : null
+    }).filter(Boolean)
     return { lines }
   })
 }
@@ -263,13 +276,24 @@ export function pagesToChapters(pages, outline, options = {}) {
       const body = paras[0] === title ? paras.slice(1) : paras
       if (!body.length) return
       const finalTitle = title || `Chapter ${chapters.length + 1}`
+      // 内容复核：正文其实是目录页（书签把 CONTENTS 页误立成「Chapter One」这类）→ 归前置
+      const role = looksLikeContentsChapter(body) ? 'front' : classifyTitle(finalTitle)
       chapters.push({
         title: finalTitle,
-        role: classifyTitle(finalTitle),
+        role,
         source: 'outline',
         paragraphs: body,
       })
     })
+    // 目录页（按内容判出的 front）若在前部（≤5 章），它之前的章都是前置——
+    // 书名页／版权页／出版说明这类书签没有可分类的标题，按位置归前置（2026-12-27 真机书）。
+    // 放后面（如书末索引式目录）不触发，免得把正文误当前置。
+    const tocAt = chapters.findIndex((c) => c.role === 'front' && looksLikeContentsChapter(c.paragraphs))
+    if (tocAt > 0 && tocAt <= 5) {
+      for (let i = 0; i < tocAt; i++) {
+        if (chapters[i].role === 'body') chapters[i].role = 'front'
+      }
+    }
     if (chapters.length) return chapters
   }
 
@@ -403,6 +427,8 @@ export async function parsePdf(bytes, { pdfjs, onProgress, signal, title = '', o
         }
         paragraphs = merged.paragraphs
       }
+      // 段落级再剥一次「(page N)」页标：OCR 合并回来的段落也带（扫描页图像里就印着 page 标记）
+      paragraphs = paragraphs.map((p) => stripPageMarkers(p)).filter(Boolean)
       // vis/cov/verdict 记的是文字层口径（merge 输入），paragraphs 是合并后的最终段落
       pages.push({ paragraphs, vis, cov, verdict })
     }
