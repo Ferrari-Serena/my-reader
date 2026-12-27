@@ -58,6 +58,17 @@
       </template>
     </section>
 
+    <!-- 退出确认：紧贴账号块下方（旧版在页尾，点「退出登录」要拉到最底才看得到） -->
+    <div v-if="confirmingOut" class="confirm confirm-out" role="alertdialog" aria-label="确认退出登录">
+      <p class="confirm-text">退出这台设备？</p>
+      <div class="actions">
+        <button class="btn" type="button" :disabled="auth.busy.value" @click="confirmingOut = false">取消</button>
+        <button class="btn strong" type="button" :disabled="auth.busy.value" @click="doSignOut">
+          {{ auth.busy.value ? '退出中…' : '确认退出' }}
+        </button>
+      </div>
+    </div>
+
     <!-- ② 学习与同步（产品方案 v1 §3.1）：学习统计入口条所有账号状态可见；同步行只登录后 -->
     <div class="sec"><b>学习与同步</b></div>
     <div class="blk">
@@ -167,17 +178,6 @@
         <button class="btn" type="button" :disabled="exporting" @click="confirmingExport = false">取消</button>
         <button class="btn strong" type="button" :disabled="exporting" @click="doExport">
           {{ exporting ? '导出中…' : '继续导出' }}
-        </button>
-      </div>
-    </div>
-
-    <!-- 退出确认 -->
-    <div v-if="confirmingOut" class="confirm">
-      <p class="confirm-text">退出这台设备？</p>
-      <div class="actions">
-        <button class="btn" type="button" :disabled="auth.busy.value" @click="confirmingOut = false">取消</button>
-        <button class="btn strong" type="button" :disabled="auth.busy.value" @click="doSignOut">
-          {{ auth.busy.value ? '退出中…' : '确认退出' }}
         </button>
       </div>
     </div>
@@ -485,7 +485,14 @@ function forgetPending() {
   text-overflow: ellipsis;
 }
 .idmain .st { font-size: 12px; color: var(--muted); line-height: 1.5; }
-.login-btn { width: auto; flex: 0 0 auto; margin-top: 0; padding: 0 12px; }
+/* ⚠️ 本页下方 `.btn` 带 width:100%；这里必须用更高优先级压回 auto，否则未登录卡片的
+   文案被挤成一字一列、按钮冲出卡片（2026-12-27 手机实测）。窄屏上允许换行堆叠。 */
+.idrow .login-btn { width: auto; flex: 0 0 auto; margin-top: 0; padding: 0 12px; white-space: nowrap; }
+.idrow { flex-wrap: wrap; }
+.idrow .idmain { flex: 1 1 140px; }
+@media (max-width: 340px) {
+  .idrow .login-btn { flex: 1 1 100%; margin-left: 48px; min-height: 44px; }
+}
 
 .verify-row { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--faint); }
 
@@ -664,6 +671,11 @@ function forgetPending() {
   background: var(--surface);
   border-radius: var(--radius-card);
   padding: 10px;
+}
+.confirm-out {
+  margin-top: 8px;
+  border-color: var(--accent);
+  box-shadow: 0 4px 14px rgba(24, 32, 26, 0.08);
 }
 .confirm-text { margin: 0 0 8px; font-size: 12px; color: var(--ink); line-height: 1.6; }
 .actions { display: flex; gap: 8px; }
