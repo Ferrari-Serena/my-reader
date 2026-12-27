@@ -8,18 +8,29 @@
     <!-- 选文件 ＋ 版权勾选。完成/失败后这一块也留着，方便接着再来一本 -->
     <!-- 选文件（空闲／预检） -->
     <section class="card" v-if="step === IMPORT_STEP.IDLE">
+      <!-- 选文件：原生 input 透明覆盖在整个虚线框上（点哪都开选择器，不靠 JS `.click()`——
+           2026-12-27 手机实测：点按钮没反应/选完回来没动静；原生点击在各移动浏览器最稳） -->
       <div class="drop" v-if="!file">
         <div class="drop-big">选择文件</div>
         <div class="drop-sub">EPUB、PDF、TXT，一次一本</div>
-        <button class="btn primary" @click="pickFile">选择文件</button>
+        <span class="btn primary" aria-hidden="true">选择文件</span>
+        <input
+          class="file-cover"
+          type="file"
+          :accept="ACCEPT_ATTR"
+          @change="onPicked"
+          aria-label="选择文件"
+        />
       </div>
-
-      <input ref="fileInput" class="sr-only" type="file" :accept="ACCEPT_ATTR" @change="onPicked" aria-label="选择文件" />
 
       <p class="lead" v-if="!file">{{ copy.lead }}</p>
 
       <div class="frow" v-if="file">
         <span class="fname">{{ file.name }} · {{ sizeText }}</span>
+        <label class="link re-pick">
+          换一本
+          <input class="file-cover-sm" type="file" :accept="ACCEPT_ATTR" @change="onPicked" aria-label="换一本文件" />
+        </label>
         <button class="link" @click="removeFile">移除</button>
       </div>
 
@@ -138,8 +149,8 @@
         <p class="outcome-title" v-if="!isNoText">{{ error.message }}</p>
         <p class="hint" v-if="isNoText">这一类扫描页暂时不能识别。有文字层的页可以照常导入。</p>
         <p class="hint" v-else>{{ error.hint }}</p>
-        <button class="btn primary wide" v-if="!isNoText" @click="resetOutcome">换个文件试试</button>
-        <button class="btn ghost wide" v-if="isNoText" @click="resetOutcome">取消导入</button>
+        <button class="btn primary wide" v-if="!isNoText" @click="resetAll">换个文件试试</button>
+        <button class="btn ghost wide" v-if="isNoText" @click="resetAll">取消导入</button>
       </div>
     </section>
   </div>
@@ -174,7 +185,6 @@ import { useAuth } from '../composables/useAuth.js'
 const auth = useAuth()
 const copy = computed(() => importCopy(!!auth.user.value))
 
-const fileInput = ref(null)
 const consent = ref(false)
 const heavyConfirmed = ref(false)
 const file = ref(null)
@@ -242,10 +252,6 @@ const formatLabel = computed(() => {
 })
 
 const isNoText = computed(() => !!(error.value && error.value.code === 'PDF_NO_TEXT'))
-
-function pickFile() {
-  fileInput.value?.click()
-}
 
 function resetOutcome() {
   step.value = IMPORT_STEP.IDLE
@@ -393,19 +399,29 @@ function removeFile() {
 }
 
 function onPicked(event) {
-  const picked = event.target.files && event.target.files[0]
-  // 清空 value：否则连着选同一个文件不会再触发 change
-  event.target.value = ''
-  if (!picked) return
-  resetOutcome()
-  file.value = picked
-  heavyConfirmed.value = false
+  const input = event && event.target
+  const picked = input && input.files && input.files[0]
+  if (!picked) {
+    // 没选到文件（取消/选择器返回空）：把 value 清干净，下一次还能再选
+    try { if (input) input.value = '' } catch { /* ignore */ }
+    return
+  }
   try {
-    preflightFile(picked)
-    preflightError.value = null
+    resetOutcome()
+    file.value = picked
+    heavyConfirmed.value = false
+    try {
+      preflightFile(picked)
+      preflightError.value = null
+    } catch (e) {
+      preflightError.value = errorText(e)
+    }
   } catch (e) {
+    // 任何意外都要让用户看见原因，而不是「点了没反应」
     preflightError.value = errorText(e)
   }
+  // 清空 value：否则连着选同一个文件不会再触发 change（放在最后，且不让它影响上面的状态）
+  try { if (input) input.value = '' } catch { /* ignore */ }
 }
 
 async function start() {
@@ -535,6 +551,7 @@ function cancel() {
   border: 1px solid var(--faint);
   border-radius: var(--radius-btn);
   padding: 0 16px;
+  font-family: inherit;
   font-size: 14px;
   background: var(--bg);
   color: var(--text);
@@ -674,7 +691,29 @@ function cancel() {
 .step { flex: 1; font-size: 12px; text-align: center; padding: 4px 0; border: 1px solid var(--line); border-radius: 3px; color: var(--muted); }
 .step.on { border-color: var(--ink); color: var(--ink); font-weight: 600; }
 .step.done { border-color: var(--muted); color: var(--text); }
-.drop { border: 1px dashed var(--faint); border-radius: var(--radius-card); padding: 18px 12px; text-align: center; background: var(--card); }
+.drop { position: relative; border: 1px dashed var(--faint); border-radius: var(--radius-card); padding: 18px 12px; text-align: center; background: var(--card); }
+/* 选文件：透明原生 input 铺满虚线框 —— 点框内任意处都直接开系统选择器（不再用 JS .click()） */
+.file-cover {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  font-size: 0;
+  cursor: pointer;
+}
+.file-cover:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-card); }
+/* 已选文件后的「换一本」：同样的原生覆盖 input */
+.re-pick { position: relative; display: inline-flex; align-items: center; min-height: 44px; }
+.file-cover-sm {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  font-size: 0;
+  cursor: pointer;
+}
 .drop-big { font-size: 15px; font-weight: 600; color: var(--ink); }
 .drop-sub { font-size: 12px; color: var(--muted); margin: 4px 0 10px; }
 .frow { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 12px; padding: 8px; margin-top: 10px; font-size: 13px; }
