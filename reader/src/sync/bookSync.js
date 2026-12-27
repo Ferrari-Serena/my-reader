@@ -200,7 +200,8 @@ export const bookSyncState = reactive({
   prefetching: false, // 这一趟正在拉书（有活才为真 —— 书架据此把云书那几行画成「加载中」）
   queued: 0,          // 这一趟要拉的本数（账号里有、本机没有的）—— 同步卡据此显示「正在加载」
   revision: 0,        // 每往本机落盘一本 +1 —— 书架 watch 它重列
-  failedIds: []       // 上一趟没拉下来的 bookId（书架把这几行画成「重试」，不再和「没拉」同形）
+  failedIds: [],      // 上一趟没拉下来的 bookId（书架把这几行画成「重试」，不再和「没拉」同形）
+  missingIds: []      // 上一趟 404 的 bookId（账号里有元信息、云端却已经没有正文 —— 重试不会好，界面提示可移除）
 })
 
 // 切账号分区（§8.11）：书架/对账状态清零并催书架重列（新分区的书库是另一个库）
@@ -208,6 +209,7 @@ onNamespaceChange(() => {
   bookSyncState.prefetching = false
   bookSyncState.queued = 0
   bookSyncState.failedIds = []
+  bookSyncState.missingIds = []
   bookSyncState.revision++
 })
 
@@ -287,10 +289,14 @@ export async function fetchBookBody(bookId, {
  * （§12.6：会话过期 → 静默，下次登录补）。
  */
 export async function prefetchCloudBooks({ metas, localIds, retired, getBody = fetchBookBody, save, onSaved, getIndex = fetchCloudIndex, saveIndex = saveAudioIndex } = {}) {
-  const saved = [], failed = []
+  const saved = [], failed = [], missing = []
   for (const meta of planPrefetch(metas, localIds, retired)) {
     const r = await getBody(meta.bookId)
-    if (!r.ok || !r.record) { failed.push(meta.bookId); continue }
+    if (!r.ok || !r.record) {
+      failed.push(meta.bookId)
+      if (Number(r.status) === 404) missing.push(meta.bookId) // 云端没有正文：重试不会好（元信息是孤儿）
+      continue
+    }
     try {
       if (save) await save(r.record)
       saved.push(meta.bookId)
@@ -299,7 +305,7 @@ export async function prefetchCloudBooks({ metas, localIds, retired, getBody = f
       if (onSaved) onSaved(meta.bookId)
     } catch { failed.push(meta.bookId) }
   }
-  return { saved, failed }
+  return { saved, failed, missing }
 }
 
 /**
@@ -441,6 +447,7 @@ const _reconcileFlight = createSingleFlight(async () => {
     })
     if (currentNs() !== ns) return
     bookSyncState.failedIds = r.failed // 把没拉下来的**点名**记下来：界面据此画「重试」，不再和「没拉」同形
+    bookSyncState.missingIds = Array.isArray(r.missing) ? r.missing : [] // 404 的：重试不会好，界面提示可移除
     bookSyncState.queued = 0
     bookSyncState.prefetching = false
 

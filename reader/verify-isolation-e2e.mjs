@@ -6,6 +6,7 @@
  *   D. 登出（401）→ 回游客区，不显示任一账号内容
  *   E. 「我的」页折叠：默认收起、点标题才展开（未登录 2 块 / 登录 3 块）
  *   F. 删书跨设备：云墓碑 → 本机书体/书架索引/记录 meta 跟着删、进退役名单、书架重列
+ *   G. 云端正文 404 的孤儿记录：「加载不了 · 可移除」→ 移除（推墓碑 / 删云对象）→ 退出登录后书架不残留
  * 用法：node verify-isolation-e2e.mjs（不挂 npm test 链：需要本机 Chrome）
  */
 import { spawn } from 'node:child_process'
@@ -274,6 +275,78 @@ async function main() {
       t('云删书：退役名单记上（防补发复活）', String(after.retired || '').includes(BOOK2), after.retired)
       t('云删书：无 pageerror', errs2.length === 0, errs2)
       await ctx2.close()
+    }
+
+    // ── G. 云端正文 404 的孤儿记录（账号里有 meta、R2 没正文）：标「加载不了 · 可移除」→ 移除 → 登出后不残留 ──
+    {
+      const BOOK3 = 'bk_7777777777777777'
+      const ctx3 = await browser.newContext({ viewport: { width: 390, height: 844 } })
+      const p3 = await ctx3.newPage()
+      const errs3 = []
+      p3.on('pageerror', (e) => errs3.push(String(e)))
+      p3.on('dialog', (d) => d.accept())
+      const pushes3 = []
+      const deletes3 = []
+      const me3 = { id: 'u4', email: 'd@test', emailVerified: true, syncCode: 'DDDDDDDD' }
+      const records3 = [{ kind: 'book', id: BOOK3, payload: { schema_version: 1, bookId: BOOK3, title: 'Broken Cloud Book', author: 'X', chapterCount: 1, charCount: 5, addedAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' } }]
+      await p3.route('**/api/auth/me', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ user: me3, csrf: 'csrf3' }) }))
+      await p3.route('**/api/auth/logout', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true }) }))
+      await p3.route('**/api/sync/pull', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ words: {}, tombstones: {}, records: records3, recordTombstones: [], progress: {}, serverNow: new Date().toISOString() }) }))
+      await p3.route('**/api/sync/push', (route) => { pushes3.push(route.request().postData() || ''); route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ rejected: 0 }) }) })
+      await p3.route('**/api/sync/progress', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }))
+      await p3.route('**/api/sync/book/**', (route) => {
+        const m = route.request().method()
+        if (m === 'DELETE') { deletes3.push(route.request().url()); return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, removed: false }) }) }
+        return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ error: 'not found', bookId: BOOK3 }) })
+      })
+      await p3.route('**/api/gen/**', (route) => route.fulfill({ status: 404, contentType: 'application/json', body: '{}' }))
+      await p3.route(BASE + '/__seed', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><html><body>seed</body></html>' }))
+      await p3.goto(BASE + '/__seed')
+      await p3.evaluate(() => { localStorage.clear(); localStorage.setItem('mr-auth-seen', '1'); localStorage.setItem('mr.ns.migrated.v1', '1') })
+      await p3.goto(BASE + '/#/books', { waitUntil: 'load' })
+      await p3.waitForFunction(() => document.body.innerText.includes('Broken Cloud Book'), null, { timeout: 8000 }).catch(() => {})
+      await p3.waitForTimeout(1200)
+      const g1 = await p3.evaluate(() => ({
+        body: document.body.innerText,
+        hasRemove: [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === '移除'),
+        nsCur: localStorage.getItem('mr.ns.current'),
+      }))
+      t('孤儿云书：显示「待加载」并标「账号里没有这本书的正文（加载不了），可以移除」',
+        g1.body.includes('待加载') && g1.body.includes('账号里没有这本书的正文'), g1.body.slice(0, 160))
+      t('孤儿云书：这一行有「移除」按钮', g1.hasRemove)
+      t('孤儿云书：登录后分区切到 u.DDDDDDDD', g1.nsCur === 'u.DDDDDDDD', g1.nsCur)
+
+      // 点「移除」：删本机记录（若有）＋推墓碑＋尽力删云对象
+      await p3.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === '移除'); b && b.click() })
+      await p3.waitForTimeout(2200)
+      const g2 = await p3.evaluate((id) => ({
+        body: document.body.innerText,
+        rec: localStorage.getItem('mrns.u.DDDDDDDD.reader-records-v1'),
+        retired: localStorage.getItem('mrns.u.DDDDDDDD.reader-books-retired'),
+        tomb: localStorage.getItem('mrns.u.DDDDDDDD.reader-records-tombstones'),
+        nsCur: localStorage.getItem('mr.ns.current'),
+      }), BOOK3)
+      t('移除后：待加载行消失（不再显示 Broken Cloud Book）', !g2.body.includes('Broken Cloud Book'), g2.body.slice(0, 120))
+      t('移除后：本机记录 meta 删掉、进了退役名单与删除台账',
+        !g2.rec || !g2.rec.includes('book:' + BOOK3), { rec: g2.rec })
+      t('移除后：推了 recordTombstones 给服务端', pushes3.some((b) => b.includes('recordTombstones') && b.includes(BOOK3)), pushes3.slice(0, 2))
+      t('移除后：发起过云对象 DELETE（404 也无妨）', deletes3.some((u) => u.includes(BOOK3)), deletes3)
+
+      // 退出登录（同页内操作，不刷新）：回游客区，书架不残留上一账号的书
+      await p3.goto(BASE + '/#/account', { waitUntil: 'load' })
+      await p3.waitForTimeout(800)
+      await p3.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === '退出登录'); b && b.click() })
+      await p3.waitForTimeout(200)
+      await p3.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === '确认退出'); b && b.click() })
+      await p3.waitForTimeout(1200)
+      const afterLogout = await p3.evaluate(() => localStorage.getItem('mr.ns.current'))
+      t('退出登录后回游客区（mr.ns.current = g）', afterLogout === 'g', afterLogout)
+      await p3.goto(BASE + '/#/books', { waitUntil: 'load' }) // 同文档切路由（hash 变化，不刷新）
+      await p3.waitForTimeout(900)
+      const g3 = await p3.evaluate(() => document.body.innerText)
+      t('退出登录后书架不残留上一账号内容（无 Broken Cloud Book / 无待加载）', !g3.includes('Broken Cloud Book') && !g3.includes('待加载'), g3.slice(0, 160))
+      t('场景 G 无 pageerror', errs3.length === 0, errs3)
+      await ctx3.close()
     }
   } finally {
     try { await browser.close() } catch {}

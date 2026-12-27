@@ -521,6 +521,15 @@ console.log('\n[第 16.5 步块 4 — 预取 / 列「待接入」跳过退役]')
     getBody, save: async (rec) => { saved.push(rec.bookId) }
   })
   tEq('prefetchCloudBooks 也跳过退役的那本', [r.saved, saved], [[OTHER], [OTHER]])
+
+  // 404 = 账号里有元信息、云端没有正文（孤儿记录）→ 单独记进 missing（界面提示「加载不了 · 可移除」）
+  const r404 = await B.prefetchCloudBooks({
+    metas, localIds: [], retired: [],
+    getBody: async (id) => (id === ID ? { ok: false, status: 404 } : { ok: false, status: 500 }),
+    save: async () => {}
+  })
+  tEq('prefetchCloudBooks：404 进 missing（500 只进 failed）', [r404.missing, r404.failed], [[ID], [ID, OTHER]])
+  t('bookSyncState 有 missingIds 位（点名 404 的书）', Array.isArray(B.bookSyncState.missingIds))
 }
 console.log('\n[第 16.6 步 — 对账漏拍：单飞 ＋ 补跑（createSingleFlight）]')
 {

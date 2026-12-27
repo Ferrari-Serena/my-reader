@@ -163,7 +163,7 @@ export function groupByCategory(books) {
  * 账号里有 → `cloud: true`，这一行给「下载」；只有笔记 → 只能自己去导入那一本。
  * 并集而不是相加，是因为同一本书常常两边都有 —— 相加会让它出现两行。
  */
-export function notOnDeviceRows(noteGroups, cloudMetas, downloadingIds = [], failedIds = []) {
+export function notOnDeviceRows(noteGroups, cloudMetas, downloadingIds = [], failedIds = [], missingIds = []) {
   const blank = (id) => ({ bookId: id, title: '', noteCount: 0, cloud: false })
   const byId = new Map()
 
@@ -187,10 +187,13 @@ export function notOnDeviceRows(noteGroups, cloudMetas, downloadingIds = [], fai
 
   const downloading = new Set(downloadingIds || [])
   const failed = new Set(failedIds || [])
+  const missing = new Set(missingIds || [])
   return [...byId.values()].map((r) => ({
     ...r,
     downloading: downloading.has(r.bookId),
-    failed: failed.has(r.bookId)
+    failed: failed.has(r.bookId),
+    // 账号里有元信息、云端正文 404（孤儿记录）：重试不会好；界面提示可移除（cloud-only 才标）
+    broken: r.cloud && missing.has(r.bookId)
   }))
 }
 

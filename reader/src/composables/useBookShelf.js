@@ -47,10 +47,19 @@ export function useBookShelf({ indexUrl, store = bookStore, auth = null } = {}) 
   const cloudBooks = ref([])      // 账号里有、这台设备没有的书（第 16 步块 3）
   const downloading = ref([])     // 正在下载的 bookId（点了「下载」的那几本）
   const downloadFailed = ref([])  // 上一次没下来的（按钮改成「重试」，不弹错误框）
+  const downloadMissing = ref([]) // 手动重试里 404 的（云端没有正文：重试不会好）
   const prefetching = computed(() => bookSyncState.prefetching)
   // 上一趟对账**没拉下来**的那几本（第 16.6 步）：书架据此把缺书行画成「重试 →」，
   // 不再让「拉失败」和「根本没拉过」长得一模一样。
   const failedIds = computed(() => (Array.isArray(bookSyncState.failedIds) ? bookSyncState.failedIds : []))
+  // 云端正文 404（账号里只剩元信息、没有正文）：对账预取与手动重试两路都算 —— 界面上标「加载不了 · 可移除」
+  const missingBodyIds = computed(() => {
+    const all = new Set([
+      ...(Array.isArray(bookSyncState.missingIds) ? bookSyncState.missingIds : []),
+      ...downloadMissing.value
+    ])
+    return [...all]
+  })
 
   async function loadBuiltin() {
     try {
@@ -108,6 +117,14 @@ export function useBookShelf({ indexUrl, store = bookStore, auth = null } = {}) 
     try {
       const r = await downloadCloudBook(bookId, { save: (rec) => store.saveBook(rec) })
       if (!r.ok) downloadFailed.value = [...downloadFailed.value, bookId]
+      // 404 = 云端没有正文（账号里只剩孤儿元信息）→ 重试不会好；成功则清掉标记
+      if (!r.ok && Number(r.status) === 404) {
+        if (!downloadMissing.value.includes(bookId)) downloadMissing.value = [...downloadMissing.value, bookId]
+      } else if (r.ok) {
+        downloadMissing.value = downloadMissing.value.filter((id) => id !== bookId)
+        bookSyncState.missingIds = (bookSyncState.missingIds || []).filter((id) => id !== bookId)
+        bookSyncState.failedIds = (bookSyncState.failedIds || []).filter((id) => id !== bookId)
+      }
       return !!r.ok
     } finally {
       downloading.value = downloading.value.filter((id) => id !== bookId)
@@ -119,9 +136,14 @@ export function useBookShelf({ indexUrl, store = bookStore, auth = null } = {}) 
    * 删一本自带书（第 16 步块 4 / D14-c）：**本机 ＋ 云端一起删**，删完刷新列表。
    * 本机那半是确定的（记录 ＋ 台账 ＋ 正文/索引）；云端那半尽力（`cloud:false` 时如实回报 ——
    * 服务端墓碑由本机台账下一次推送带上，别的设备照样会跟着丢）。删完催一次推送。
+   * 缺书行（账号里有、本机没有）的「移除」也走这里：只删账号里的元信息/云对象（本机本来就没有）。
    */
   async function removeByoBook(bookId) {
     const r = await removeByoBookEverywhere(bookId, { deleteLocal: (id) => store.deleteBook(id) })
+    downloadFailed.value = downloadFailed.value.filter((id) => id !== bookId)
+    downloadMissing.value = downloadMissing.value.filter((id) => id !== bookId)
+    bookSyncState.failedIds = (bookSyncState.failedIds || []).filter((id) => id !== bookId)
+    bookSyncState.missingIds = (bookSyncState.missingIds || []).filter((id) => id !== bookId)
     sync.pushSoon()
     await refresh()
     return r
@@ -136,7 +158,7 @@ export function useBookShelf({ indexUrl, store = bookStore, auth = null } = {}) 
 
   return {
     publicBooks, myBooks, cloudBooks, loading, error, byoError, byoCount,
-    downloading, downloadFailed, prefetching, failedIds,
+    downloading, downloadFailed, prefetching, failedIds, missingBodyIds,
     refresh, removeByoBook, fetchCloudBook
   }
 }

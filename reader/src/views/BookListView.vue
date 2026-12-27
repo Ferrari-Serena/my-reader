@@ -67,13 +67,21 @@
       <div v-for="row in missingRows" :key="row.bookId" class="missing-row">
         <span class="missing-row-title">《{{ row.title || row.bookId }}》</span>
         <span class="missing-row-meta">{{ rowMeta(row) }}</span>
-        <button
-          v-if="row.cloud"
-          class="missing-row-go as-button"
-          :disabled="row.downloading"
-          @click="download(row.bookId)"
-        >{{ row.downloading ? '加载中…' : (row.failed ? '重试 →' : '加载 →') }}</button>
-        <router-link v-else class="missing-row-go" :to="'/reader/' + row.bookId">查看 →</router-link>
+        <span class="missing-row-actions">
+          <button
+            v-if="row.cloud"
+            class="missing-row-go as-button"
+            :disabled="row.downloading"
+            @click="download(row.bookId)"
+          >{{ row.downloading ? '加载中…' : (row.broken ? '重试' : (row.failed ? '重试 →' : '加载 →')) }}</button>
+          <router-link v-else class="missing-row-go" :to="'/reader/' + row.bookId">查看 →</router-link>
+          <button
+            v-if="row.cloud"
+            class="missing-row-del"
+            type="button"
+            @click="removeCloudRow(row)"
+          >移除</button>
+        </span>
       </div>
     </section>
   </div>
@@ -102,7 +110,7 @@ import { progressOfBook } from '../utils/readingProgress.js'
 // 合成与排序口径全在 utils/bookShelf.js，这里只负责画。
 const {
   publicBooks, myBooks, cloudBooks, loading, error, byoError,
-  downloading, downloadFailed, prefetching, failedIds, refresh, fetchCloudBook, removeByoBook
+  downloading, downloadFailed, prefetching, failedIds, missingBodyIds, refresh, fetchCloudBook, removeByoBook
 } = useBookShelf()
 
 // 公开书库栏已撤（PD-13）；死模板与英文错已删（产品方案 v1 §2.3）
@@ -131,13 +139,16 @@ const missingRows = computed(() => (
       cloudBooks.value,
       busyIds.value,
       // 手动重试失败的 ∪ 上一趟对账没拉下来的：两种都画成「重试 →」
-      [...downloadFailed.value, ...failedIds.value]
+      [...downloadFailed.value, ...failedIds.value],
+      // 云端正文 404（账号里只剩元信息）的：重试不会好，提示「可移除」
+      missingBodyIds.value
     )
 ))
 
 /** 一行说清「为什么它不在本机，以及下一步该干什么」 */
 function rowMeta(row) {
   const notes = row.noteCount ? `${row.noteCount} 条笔记 · ` : ''
+  if (row.broken) return `${notes}账号里没有这本书的正文（加载不了），可以移除`
   if (row.failed) return `${notes}上次没加载成功，点「重试 →」`
   return notes + (row.cloud ? '在你的账号里 · 本机没有' : '书不在本机')
 }
@@ -145,9 +156,24 @@ function rowMeta(row) {
 function download(bookId) { fetchCloudBook(bookId) }
 
 /**
+ * 从账号里移除一条「待加载」记录（缺书行上的「移除」）。
+ * 账号里只有元信息、云端正文已没有（或本机就是不要这本了）：删记录 + 推墓碑 + 尽力删云对象；
+ * 本机本来没有正文，deleteLocal 是幂等的。先确认再动（与 removeBook 同一姿态）。
+ */
+function removeCloudRow(row) {
+  const name = (row && (row.title || row.bookId)) || ''
+  const ok = window.confirm(
+    row && row.broken
+      ? `要从账号里移除《${name}》吗？\n\n账号里只有这本书的记录、没有可加载的正文。移除后这条记录会从账号里删掉，不再出现在书架上。`
+      : `要从账号里移除《${name}》吗？\n\n账号里的这份也会一起删除，其它设备同步后也会移除。删了就找不回来。`
+  )
+  if (ok) removeByoBook(row.bookId)
+}
+
+/**
  * 删一本自带书（第 16 步块 4 / D14-c）：本机 ＋ 账号一起删。**不可逆** —— 删完这台机器与
- * 账号里都没了（别的设备是各自那份的主人，不跟着删），所以先问一句再动手，与词表页「全清」
- * 同一姿态；用户点了取消就什么都不做。
+ * 账号里都没了（2026-12-27 裁 A：其它设备拉到云墓碑后本地副本也会跟着删，§8.11.3），所以先问
+ * 一句再动手，与词表页「全清」同一姿态；用户点了取消就什么都不做。
  */
 function removeBook(book) {
   const name = (book && (book.title || book.id)) || ''
@@ -570,7 +596,8 @@ onMounted(refresh)
 
 .missing-row-title { font-size: 14px; font-weight: 600; }
 .missing-row-meta { font-size: 12px; color: var(--muted); }
-.missing-row-go { margin-left: auto; font-size: 12px; color: var(--ink); }
+.missing-row-actions { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; flex: 0 0 auto; }
+.missing-row-go { font-size: 12px; color: var(--ink); }
 
 /* 同一个位置有时是「查看」链接、有时是「下载」按钮（账号里有正文）——按钮要清掉默认外观 */
 .missing-row-go.as-button {
@@ -578,6 +605,7 @@ onMounted(refresh)
   border-radius: 3px;
   background: var(--bg);
   padding: 4px 10px;
+  min-height: 44px;
   font: inherit;
   font-size: 12px;
   color: var(--ink);
@@ -585,6 +613,21 @@ onMounted(refresh)
 }
 
 .missing-row-go.as-button:disabled { opacity: 0.6; cursor: default; }
+
+/* 缺书行「移除」：账号里只剩记录 / 想从账号删掉这一本（§8.11 后补）——44px 触达区 */
+.missing-row-del {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
 .empty-state {
   padding-top: 88px;
 }

@@ -456,6 +456,16 @@ console.log('\n[utils/bookShelf.js — 「正文不在本机」的行（第 9 �
     notOnDeviceRows([], [{ bookId: FAILED }], [], [FAILED])[0].failed, true)
   tEq('被标下载中的那本，失败标记互不干扰',
     notOnDeviceRows([], [{ bookId: FROM_CLOUD }], [FROM_CLOUD], [FAILED])[0].failed, false)
+  // 云端正文 404（孤儿 meta）：只对 cloud 行标 broken（界面提示「加载不了 · 可移除」）
+  const brokenRows = notOnDeviceRows(
+    [{ bookId: NOTE_ONLY, bookTitle: 'Notes only', count: 1 }],
+    [{ bookId: FROM_CLOUD, title: 'From account' }],
+    [], [FROM_CLOUD], [FROM_CLOUD, NOTE_ONLY]
+  )
+  tEq('404 的 cloud 行标 broken', brokenRows.map(r => [r.bookId, r.broken]), [[NOTE_ONLY, false], [FROM_CLOUD, true]])
+  tEq('只有笔记的行不会被标 broken', notOnDeviceRows([{ bookId: NOTE_ONLY, bookTitle: 'N', count: 1 }], [], [], [], [NOTE_ONLY])[0].broken, false)
+  tEq('不传 missingIds（老调用）→ broken 一律 false',
+    notOnDeviceRows([], [{ bookId: FROM_CLOUD }], [], [])[0].broken, false)
 }
 
 console.log(`\n═══ 结果: ${pass} 通过, ${fail} 失败 ═══`)
