@@ -1,3 +1,4 @@
+# apply_ecdict_defs.py · 2026-12-27
 """
 apply_ecdict_defs.py — 把「无 senses」词组条目的 defs 换成 ECDICT（1.0.28, MIT）的中文释义。
 
