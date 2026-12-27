@@ -32,10 +32,13 @@ import { corsFor } from './cors.js'
 import { sessionTenant } from './syncgate.js'
 import { recordKey, SQL_TOMB_UPSERT } from './sync.js'
 // 块 E：删书连带清音频 —— 键布局与「按前缀清」在 bookaudio.js／audiostore.js，这里只调用
-import { purgeBookAudio } from './bookaudio.js'
+import { purgeBookAudio, INDEX_FILE } from './bookaudio.js'
 // 2026-10-08 D22：`books/` 前缀常量收编到 audiostore.js（authapi 不能引本文件，会成环），
 // 这里只 re-export，对外契约（BOOK_PREFIX）不变
-import { BOOK_BODY_PREFIX, bookBodyPrefixFor } from './audiostore.js'
+import { BOOK_BODY_PREFIX, bookBodyPrefixFor, audioObjectKey } from './audiostore.js'
+// 删书时把这本书的生成台账也作废（读表＋写表都在 audiogen；此 import 与 bookaudio→audiogen 同形，
+// 只在函体里用）
+import { purgeBookTasks } from './audiogen.js'
 
 export const ROUTE_PREFIX = '/api/sync/book/'
 /** R2 键前缀（与内置书音频的 `<bookId>/…` 分开，一眼看得出是 BYO 正文）；来源在 audiostore.js */
@@ -146,7 +149,22 @@ export async function handleBookSync(request, env) {
     // 块 E「删书连带清音频」：同一趟把 `user/<code>/<bookId>/` 也清掉 —— 客户端只发一个
     // DELETE，也不会「删了正文、忘了音频留下成孤儿对象」。恒不抛（清了 0 条也是正常的：
     // 这本书从没生成过音频）。
+    // 2026-12-27（真机：删后重导同一本 → 书架还写「已生成 x/y 章」、播放条还显示「云端音色」，
+    // 一点播 404）：清音频前先把这本书的**生成台账**作废（与 clearBookAudio 同一条规矩，D25-f），
+    // 再在清完前缀后回写一份**空索引**（清空音频同口径）。
+    let tasksPurged = 0
+    try {
+      const p = await purgeBookTasks(env, acct.code, bookId)
+      tasksPurged = Number(p && p.purged) || 0
+    } catch (e) { console.error('book delete purge tasks failed:', e && e.message) }
     const audioRemoved = await purgeBookAudio(env, acct.code, bookId)
+    let indexCleared = false
+    try {
+      await env.AUDIO.put(audioObjectKey(acct.code, bookId, INDEX_FILE),
+        JSON.stringify({ book: bookId, withAudio: [], missing: {} }),
+        { httpMetadata: { contentType: 'application/json' } })
+      indexCleared = true
+    } catch (e) { console.error('book delete empty index failed:', e && e.message) }
     const nowIso = new Date().toISOString()
     let tombstoned = false
     try {
@@ -156,7 +174,7 @@ export async function handleBookSync(request, env) {
     } catch (e) {
       console.error('book tombstone failed (对象已删):', e && e.message)
     }
-    return json(cors, { ok: true, bookId, removed: existed, tombstoned, audioRemoved })
+    return json(cors, { ok: true, bookId, removed: existed, tombstoned, audioRemoved, tasksPurged, indexCleared })
   } catch (e) {
     console.error('book delete failed:', e && e.message)
     return json(cors, { error: 'storage delete failed' }, 500)

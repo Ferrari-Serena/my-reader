@@ -351,7 +351,7 @@ import { normalizeTimings, sentenceAt, sentenceKeyOf } from '../utils/timings.js
 import { buildSentenceSegments } from '../utils/sentences.js'
 import { chapterAudioPath, chapterTimingsUrl, fetchCloudIndex, indexUsable } from '../utils/audioCloud.js'
 import { GEN_POLL_MS, fetchGenStatus, isChapterPending, chapterGenState, CH_STATE } from '../utils/genApi.js'
-import { loadAudioIndex, saveAudioIndex } from '../sync/audioIndexCache.js'
+import { loadAudioIndex, saveAudioIndex, clearAudioIndex } from '../sync/audioIndexCache.js'
 import { buildParagraphStarts } from '../utils/ttsChunks.js'
 import { useSync } from '../composables/useSync'
 import { useAuth } from '../composables/useAuth'
@@ -1792,6 +1792,11 @@ async function loadByoBook() {
   if (cloud.ok && indexUsable(cloud.index, bookId.value)) {
     audioIndex.value = cloud.index
     saveAudioIndex(bookId.value, cloud.index) // 这次拿到的更真：写回缓存，下次首帧用它
+  } else if (cloud.status === 404) {
+    // 404＝这本确实没有云端音频（从没生成过／删书又重导）。旧缓存若还说有音频，别让它继续
+    // 冒充「云端音色」→ 点播 404（2026-12-27 真机：删后重导同一本）。清掉索引与缓存。
+    audioIndex.value = null
+    clearAudioIndex(bookId.value)
   }
 }
 

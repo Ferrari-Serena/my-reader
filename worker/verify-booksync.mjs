@@ -247,11 +247,15 @@ console.log('\n[booksync — DELETE（对象 ＋ 元信息墓碑）]')
       VALUES (?, ?, 'book', ?, ?, NULL)`)
     .run(CODE_A, recordKey('book', BID), JSON.stringify({ bookId: BID, title: '自带的书' }), new Date(NOW).toISOString())
   await handleBookSync(req('PUT', bookPath(BID), { cookie: TOKEN_A, body: JSON.stringify(BOOK) }), env)
-  // 块 E「删书连带清音频」：这本书的两件派生对象 ＋ 同一账号另一本的一件 ＋ 另一个账号的一件
+  // 块 E「删书连带清音频」：这本书的三件派生对象（mp3／timings／索引）＋ 另一本的一件 ＋ 另一个账号的一件
   await audio.put(`user/${CODE_A}/${BID}/ch-01.mp3`, 'xxxx')
   await audio.put(`user/${CODE_A}/${BID}/ch-01.timings.json`, '{}')
+  await audio.put(`user/${CODE_A}/${BID}/audio-index.json`, JSON.stringify({ book: BID, withAudio: ['ch-01'], missing: {} }))
   await audio.put(`user/${CODE_A}/${BID2}/ch-01.mp3`, 'xxxx')
   await audio.put(`user/${CODE_B}/${BID}/ch-01.mp3`, 'xxxx')
+  // 2026-12-27：生成台账里有一行 done → 删书要把它作废（否则重导同一本还显示「已生成」）
+  db.prepare(`INSERT INTO audio_tasks (code, book_id, chapter_id, title, char_count, status, created_at, updated_at, bytes, audio_ms)
+      VALUES (?, ?, 'ch-01', '第一章', 100, 'done', ?, ?, 1234, 5678)`).run(CODE_A, BID, NOW, NOW)
 
   const del = await handleBookSync(req('DELETE', bookPath(BID), { cookie: TOKEN_A }), env)
   const delJson = await del.json()
@@ -262,7 +266,16 @@ console.log('\n[booksync — DELETE（对象 ＋ 元信息墓碑）]')
     !audio.raw(`user/${CODE_A}/${BID}/ch-01.mp3`) && !audio.raw(`user/${CODE_A}/${BID}/ch-01.timings.json`))
   t('块 E：同一账号**别的书**的音频不动（只清这一本的目录）', !!audio.raw(`user/${CODE_A}/${BID2}/ch-01.mp3`))
   t('块 E：**别的账号**的音频不动（租户边界没被越）', !!audio.raw(`user/${CODE_B}/${BID}/ch-01.mp3`))
-  t('DELETE 回执带 audioRemoved（真删了几件就报几件）', delJson.audioRemoved === 2)
+  t('DELETE 回执带 audioRemoved（真删了几件就报几件）', delJson.audioRemoved === 3)
+  {
+    const emptyIdx = audio.raw(`user/${CODE_A}/${BID}/audio-index.json`)
+    t('删书回写空音频索引（withAudio=[]，点播不再装「云端音色」）',
+      !!emptyIdx && Array.isArray(JSON.parse(emptyIdx.text).withAudio) && JSON.parse(emptyIdx.text).withAudio.length === 0)
+    const taskRow = db.prepare('SELECT status FROM audio_tasks WHERE code = ? AND book_id = ?').get(CODE_A, BID)
+    t('删书把生成台账作废（audio_tasks → purged，不再显示「已生成」）',
+      delJson.tasksPurged === 1 && !!taskRow && taskRow.status === 'purged')
+    t('DELETE 回执带 tasksPurged＝1 / indexCleared＝true', delJson.tasksPurged === 1 && delJson.indexCleared === true)
+  }
   const row = db.prepare('SELECT kind, payload, deleted_at FROM sync_data WHERE code = ? AND word = ?')
     .get(CODE_A, recordKey('book', BID))
   t('元信息被写成墓碑（payload=null、deleted_at 有值、kind 不变）',

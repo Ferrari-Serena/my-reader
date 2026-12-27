@@ -457,13 +457,25 @@ const _reconcileFlight = createSingleFlight(async () => {
     //    （别处重新建回来了）跳过：宁可留着数据，不删别人刚建的书。
     //    并发发出去、不逐本串等 —— 每本一个 DELETE，串等会把「一趟在对账」的窗口拉长，
     //    窗口越长，点 Sync 时撞车的机会越多（第 16.6 步修的就是这个）。
-    const recsNow = loadRecordsMap()
-    const wipe = new Set(loadRetiredBooks().filter((id) => !recsNow['book:' + id]))
-    for (const key of Object.keys(loadRecordTombstones())) {
-      const sp = splitRecordKey(key)
-      if (sp && sp.kind === 'book' && isByoBookId(sp.id)) wipe.add(sp.id)
+    // ⚠️ 2026-12-27（真机：删后重导同一本＋生成第一章音频，稍后另一台一开书架就「找不到音频」）：
+    //    退役名单是本机的**旧账** —— 别的设备可能已把同一 bookId 重新导入（记录通道 meta 已回云）。
+    //    不拉就盲删，会把新传的书连音频一起 DELETE 掉（服务端删书连带清音频）。
+    //    所以退役名单非空时**先拉一次**：pull 的 mergeRecords→addRecords 会把已复活的从退役名单
+    //    清掉（recordStore.syncBookRetire）再算该删谁；拉失败（离线）这一趟就不删（别盲删）。
+    let pulledOk = true
+    if (loadRetiredBooks().length) {
+      try { pulledOk = await sync.pull() } catch { pulledOk = false }
+      if (currentNs() !== ns) return
     }
-    await Promise.all([...wipe].map((id) => deleteCloudBookBody(id)))
+    if (pulledOk) {
+      const recsNow = loadRecordsMap()
+      const wipe = new Set(loadRetiredBooks().filter((id) => !recsNow['book:' + id]))
+      for (const key of Object.keys(loadRecordTombstones())) {
+        const sp = splitRecordKey(key)
+        if (sp && sp.kind === 'book' && isByoBookId(sp.id)) wipe.add(sp.id)
+      }
+      await Promise.all([...wipe].map((id) => deleteCloudBookBody(id)))
+    }
   } catch { /* 对账失败不影响本机阅读：下次登录 / 下次开书架再来 */ } finally {
     if (currentNs() === ns) {
       bookSyncState.prefetching = false
