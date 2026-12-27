@@ -15,6 +15,7 @@ import { recordKey, splitRecordKey, sanitizeRecord, newRecordId, recordTime } fr
 import { isBookId } from '../utils/bookId.js'
 import { markBookRetired, clearBookRetired } from './bookRetire.js'
 import { nsKey } from '../storage/namespace.js'
+import { nowIso } from './clock.js'
 
 const KEY = 'reader-records-v1'
 const TOMB_KEY = 'reader-records-tombstones'
@@ -175,8 +176,12 @@ export function removeRecord(kind, id, { record = true, dirty = true } = {}) {
   delete records[key]
   writeMap(KEY, records)
   if (record) {
+    // 删除时刻必须用**校时后的钟**（nowIso）：新记录（书 meta 等）的 updatedAt 走同一只钟。
+    // 用裸 new Date() 时，本机钟比服务器快 ≤5 分钟（服务端 CLOCK_SLACK_MS 容许）就会写下
+    // 一颗「未来的墓碑」→ 删完马上重新导入同一本（同 bookId）的新记录永远比它旧、被拒收，
+    // 推完一轮 pull 还会把这条新记录按墓碑删掉并进退役名单（2026-12-27 真机：删后重传同步不到）。
     const tombs = readMap(TOMB_KEY)
-    tombs[key] = new Date().toISOString()
+    tombs[key] = nowIso()
     writeMap(TOMB_KEY, tombs)
   }
   if (dirty) markRecordDirty([key])
