@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>文件选择器测试</title>
+<style>
+  body { font-family: system-ui, -apple-system, "PingFang SC", sans-serif; padding: 14px; margin: 0 auto; max-width: 560px; line-height: 1.5; }
+  h1 { font-size: 18px; margin: 4px 0 8px; }
+  p.lead { font-size: 13px; color: #555; margin: 0 0 10px; }
+  #env { font-size: 12px; color: #333; background: #f2f2f2; border-radius: 8px; padding: 8px 10px; word-break: break-all; white-space: pre-wrap; }
+  fieldset { border: 1px solid #bbb; border-radius: 10px; padding: 8px 12px 12px; margin: 10px 0; }
+  legend { font-size: 13px; font-weight: 600; padding: 0 4px; }
+  .drop { position: relative; border: 1px dashed #888; border-radius: 10px; padding: 14px 10px; text-align: center; background: #fafafa; }
+  .cover { position: absolute; inset: 0; margin: 0; padding: 0; opacity: 0; font-size: 0; cursor: pointer; }
+  label.btn { display: inline-block; border: 1px solid #888; border-radius: 8px; padding: 10px 16px; background: #fff; }
+  .hide { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; margin: 0; padding: 0; border: 0; }
+  input[type=file] { font-size: 15px; max-width: 100%; }
+  #log { list-style: none; padding: 0; margin: 10px 0 0; font-size: 13px; }
+  #log li { border-bottom: 1px solid #eee; padding: 5px 2px; word-break: break-all; }
+  #log li b { font-family: ui-monospace, Menlo, monospace; }
+  .t { color: #888; font-family: ui-monospace, Menlo, monospace; }
+  button.reset { margin-top: 10px; padding: 8px 14px; font-size: 14px; }
+</style>
+</head>
+<body>
+<h1>文件选择器测试</h1>
+<p class="lead">每个按钮点一次，看看会不会弹出系统文件选择器；下面的记录会实时写出事件。把整页记录截图或复制给 Claudian。</p>
+<div id="env">读取环境…</div>
+
+<fieldset>
+  <legend>A. 可见原生 input（不带 accept）</legend>
+  <input id="a" type="file" aria-label="A">
+</fieldset>
+
+<fieldset>
+  <legend>B. 可见原生 input（accept=.epub,.pdf,.txt）</legend>
+  <input id="b" type="file" accept=".epub,.pdf,.txt" aria-label="B">
+</fieldset>
+
+<fieldset>
+  <legend>C. label for ＋ 隐藏 input</legend>
+  <label class="btn" for="c">选择文件（label）</label>
+  <input id="c" class="hide" type="file" aria-label="C">
+</fieldset>
+
+<fieldset>
+  <legend>D. 透明覆盖 input（导入页同款）</legend>
+  <div class="drop">
+    <span>选择文件（点这里）</span>
+    <input id="d" class="cover" type="file" aria-label="D">
+  </div>
+</fieldset>
+
+<h2 style="font-size:15px;margin:14px 0 4px">事件记录（新在上）</h2>
+<ol id="log"></ol>
+<button class="reset" onclick="document.getElementById('log').innerHTML=''; log('—— 已清空 ——')">清空记录</button>
+
+<script>
+const envEl = document.getElementById('env');
+const logEl = document.getElementById('log');
+const t0 = Date.now();
+
+function log(msg) {
+  const s = ((Date.now() - t0) / 1000).toFixed(2) + 's';
+  const li = document.createElement('li');
+  const t = document.createElement('span'); t.className = 't'; t.textContent = s + ' ';
+  const b = document.createElement('b'); b.textContent = msg;
+  li.appendChild(t); li.appendChild(b);
+  logEl.prepend(li);
+}
+
+function envLine() {
+  const dm = matchMedia('(display-mode: standalone)').matches ? 'standalone（已安装的 App）' : 'browser（浏览器标签页）';
+  return [
+    'UA: ' + navigator.userAgent,
+    'display-mode: ' + dm,
+    'visibility: ' + document.visibilityState,
+    'showOpenFilePicker: ' + (typeof window.showOpenFilePicker),
+    '网址: ' + location.href
+  ].join('\n');
+}
+
+async function fillEnv() {
+  let lines = envLine();
+  try {
+    if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+      const v = await navigator.userAgentData.getHighEntropyValues(['fullVersionList', 'platform', 'platformVersion', 'model']);
+      const chrome = (v.fullVersionList || []).find(x => /chrome|edge|samsung/i.test(x.brand));
+      lines = 'fullVersion: ' + (v.fullVersionList || []).map(x => x.brand + ' ' + x.version).join(' / ') +
+        '\nmodel: ' + (v.model || '-') + ' / platform: ' + (v.platform || '-') + ' ' + (v.platformVersion || '') +
+        '\n' + lines;
+      void chrome;
+    }
+  } catch (e) { lines = 'UA-CH 读不到: ' + e + '\n' + lines; }
+  envEl.textContent = lines;
+}
+fillEnv();
+
+const LABEL = { a: 'A', b: 'B', c: 'C', d: 'D' };
+for (const id of Object.keys(LABEL)) {
+  const el = document.getElementById(id);
+  el.addEventListener('click', () => log(LABEL[id] + '：click 事件（点到 input 了）'));
+  el.addEventListener('cancel', () => log(LABEL[id] + '：cancel 事件（选择器开了又关掉 / 被系统取消）'));
+  el.addEventListener('change', () => {
+    const f = el.files && el.files[0];
+    log(LABEL[id] + '：change 事件 → ' + (f ? f.name + '（' + f.size + ' 字节）' : '（没有文件）'));
+  });
+  el.addEventListener('input', () => log(LABEL[id] + '：input 事件'));
+}
+
+document.addEventListener('visibilitychange', () => log('页面 visibility: ' + document.visibilityState));
+window.addEventListener('blur', () => log('window blur（窗口失焦）'));
+window.addEventListener('focus', () => log('window focus（窗口回来）'));
+window.addEventListener('pagehide', () => log('pagehide'));
+
+log('页面就绪');
+</script>
+</body>
+</html>
