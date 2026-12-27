@@ -181,7 +181,7 @@ export function removeRecord(kind, id, { record = true, dirty = true } = {}) {
     // 一颗「未来的墓碑」→ 删完马上重新导入同一本（同 bookId）的新记录永远比它旧、被拒收，
     // 推完一轮 pull 还会把这条新记录按墓碑删掉并进退役名单（2026-12-27 真机：删后重传同步不到）。
     const tombs = readMap(TOMB_KEY)
-    tombs[key] = nowIso()
+    tombs[key] = nowIso() // 与记录 updatedAt 同一只校时后的钟（见 sync/clock.js）
     writeMap(TOMB_KEY, tombs)
   }
   if (dirty) markRecordDirty([key])
