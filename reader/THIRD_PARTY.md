@@ -94,3 +94,16 @@ SOFTWARE.
   `translation` split by line (commas → `；`). Total: **58,283** words.
 - Rebuilt `manifest.json` (shards/totals + `source.extend`); rebuild with
   `node tools/build-zh-dict-extend.mjs --db <cdictfull.db>`.
+
+## Phrase `defs` swapped to ECDICT (2026-12-27)
+
+- Ferrari decision (2026-12-27): the 2,977 phrase entries without `senses`
+  each carried a flat `defs` from an unverified external SAT list
+  ("provenance pending"). ECDICT (MIT) covers 2,906 of them → replace;
+  the 71 misses stay as-is (still provenance-pending). The 320 entries with
+  `senses` are untouched.
+- Source: same ECDICT 1.0.28 sqlite as above (`cdict_query@1.0.2`
+  `db/cdictfull.db`, sha256 `dc2035e4…beaceb4f`). Lookup `word COLLATE NOCASE`;
+  `translation` → strip leading `[..]` domain tags, split on `;`/`；`, dedupe,
+  cap 4 → `defs` array. Result: **2,906** replaced / **71** kept.
+- Rebuild: `python generator/apply_ecdict_defs.py --db <cdictfull.db> --phrases reader/public/data/phrases.json`.
