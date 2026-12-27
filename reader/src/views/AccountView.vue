@@ -69,28 +69,32 @@
       </div>
     </div>
 
-    <!-- ② 学习与同步（产品方案 v1 §3.1）：学习统计入口条所有账号状态可见；同步行只登录后 -->
-    <div class="sec"><b>学习与同步</b></div>
-    <div class="blk">
-      <router-link class="entry-strip" to="/stats" aria-label="学习统计">
-        <span class="entry-label">学习统计</span>
-        <span class="entry-text">{{ entryText }}</span>
-      </router-link>
-      <template v-if="auth.user.value">
-        <div class="sync-line">
-          <span class="sync-text">{{ syncText }}</span>
-          <button class="lnk lnk-tap" type="button" :disabled="syncing" @click="sync.syncNow()">
-            {{ syncing ? '同步中…' : '立即同步' }}
-          </button>
-        </div>
-        <p v-if="sync.error.value" class="error">{{ sync.error.value }}</p>
-      </template>
-    </div>
+    <!-- ② 学习与同步（产品方案 v1 §3.1）：学习统计入口条所有账号状态可见；同步行只登录后
+         「我的」页折叠（2026-12-27 裁 · §8.11.4）：点标题项才展开详情（默认收起） -->
+    <details class="fold">
+      <summary class="sec"><b>学习与同步</b><span class="fold-mark" aria-hidden="true">›</span></summary>
+      <div class="blk">
+        <router-link class="entry-strip" to="/stats" aria-label="学习统计">
+          <span class="entry-label">学习统计</span>
+          <span class="entry-text">{{ entryText }}</span>
+        </router-link>
+        <template v-if="auth.user.value">
+          <div class="sync-line">
+            <span class="sync-text">{{ syncText }}</span>
+            <button class="lnk lnk-tap" type="button" :disabled="syncing" @click="sync.syncNow()">
+              {{ syncing ? '同步中…' : '立即同步' }}
+            </button>
+          </div>
+          <p v-if="sync.error.value" class="error">{{ sync.error.value }}</p>
+        </template>
+      </div>
+    </details>
 
     <template v-if="auth.user.value">
       <!-- ③ 音频额度与任务 -->
-      <div class="sec"><b>音频额度与任务</b></div>
-      <div class="blk">
+      <details class="fold">
+        <summary class="sec"><b>音频额度与任务</b><span class="fold-mark" aria-hidden="true">›</span></summary>
+        <div class="blk">
         <p v-if="partialText" class="sub warn">{{ partialText }}</p>
 
         <template v-if="quota.known">
@@ -137,37 +141,40 @@
           </div>
         </template>
         <p v-if="retryError" class="error">{{ retryError }}</p>
-      </div>
+        </div>
+      </details>
     </template>
 
     <!-- ④ 数据与帮助：导出文件／法律与隐私／发送反馈／注销账号 -->
-    <div class="sec"><b>数据与帮助</b></div>
-    <div class="blk">
-      <template v-if="auth.user.value">
-        <div class="krow">
-          <span>笔记与卡片</span>
-          <button class="lnk lnk-tap" type="button" :disabled="exportEmpty || exporting" @click="confirmingExport = true">
-            {{ exporting ? '导出中…' : '导出文件' }}
-          </button>
-        </div>
-        <div class="sub">
-          {{ exportEmpty ? '暂无可导出的笔记或卡片。' : exportCountsText({ counts: exportCounts }) }}
-        </div>
-        <div class="sub">
-          {{ lastExport ? '上次导出：' + formatWhen(lastExport) : '尚未导出过。文件含笔记与卡片，不含音频。' }}
-        </div>
-        <p v-if="exportError" class="error">{{ exportError }}</p>
-      </template>
-      <div class="more">
-        <router-link to="/legal">法律与隐私</router-link>
-        <span>·</span>
-        <router-link to="/feedback">发送反馈</router-link>
+    <details class="fold">
+      <summary class="sec"><b>数据与帮助</b><span class="fold-mark" aria-hidden="true">›</span></summary>
+      <div class="blk">
         <template v-if="auth.user.value">
-          <span>·</span>
-          <button class="lnk lnk-tap" type="button" @click="openDelete">注销账号</button>
+          <div class="krow">
+            <span>笔记与卡片</span>
+            <button class="lnk lnk-tap" type="button" :disabled="exportEmpty || exporting" @click="confirmingExport = true">
+              {{ exporting ? '导出中…' : '导出文件' }}
+            </button>
+          </div>
+          <div class="sub">
+            {{ exportEmpty ? '暂无可导出的笔记或卡片。' : exportCountsText({ counts: exportCounts }) }}
+          </div>
+          <div class="sub">
+            {{ lastExport ? '上次导出：' + formatWhen(lastExport) : '尚未导出过。文件含笔记与卡片，不含音频。' }}
+          </div>
+          <p v-if="exportError" class="error">{{ exportError }}</p>
         </template>
+        <div class="more">
+          <router-link to="/legal">法律与隐私</router-link>
+          <span>·</span>
+          <router-link to="/feedback">发送反馈</router-link>
+          <template v-if="auth.user.value">
+            <span>·</span>
+            <button class="lnk lnk-tap" type="button" @click="openDelete">注销账号</button>
+          </template>
+        </div>
       </div>
-    </div>
+    </details>
 
     <!-- 导出前提示（W-07 律师文案，原样使用） -->
     <div v-if="confirmingExport" class="confirm">
@@ -212,6 +219,7 @@ import { useNotes } from '../composables/useNotes.js'
 import { loadVocabulary } from '../storage/index.js'
 import { readStatSources, statsFromSources, entryStripText } from '../utils/studyStats.js'
 import { bookSyncState } from '../sync/bookSync.js'
+import { nsKey } from '../storage/namespace.js'
 import {
   fetchGenStatus, submitGenChapters, submitErrorText, campaignStatusLabel,
 } from '../utils/genApi.js'
@@ -350,7 +358,7 @@ async function refreshExportMeta() {
   } catch {
     exportCounts.value = { notes: 0, cards: 0 }
   }
-  try { lastExport.value = localStorage.getItem(LAST_EXPORT_KEY) || '' } catch { lastExport.value = '' }
+  try { lastExport.value = localStorage.getItem(nsKey(LAST_EXPORT_KEY)) || '' } catch { lastExport.value = '' }
 }
 
 async function doExport() {
@@ -366,7 +374,7 @@ async function doExport() {
     }
     if (!downloadJson(exportFileName(data.exportedAt), data)) throw new Error('download-unavailable')
     exportCounts.value = data.counts
-    try { localStorage.setItem(LAST_EXPORT_KEY, data.exportedAt) } catch { /* 私密模式：不记时间也不影响文件 */ }
+    try { localStorage.setItem(nsKey(LAST_EXPORT_KEY), data.exportedAt) } catch { /* 私密模式：不记时间也不影响文件 */ }
     lastExport.value = data.exportedAt
   } catch {
     exportError.value = '导出失败，请稍后再试。'
@@ -377,6 +385,8 @@ async function doExport() {
 
 watch(() => auth.user.value, loadAccountData, { immediate: true })
 watch(() => auth.user.value, refreshExportMeta, { immediate: true })
+// 切账号分区（§8.11）后 recordRevision 自增：学习统计入口条与导出元信息按新分区重读
+watch(() => sync.recordRevision.value, () => { loadEntryStats(); refreshExportMeta() })
 
 async function retryTask(row) {
   retrying.value = row.chapterId
@@ -533,6 +543,28 @@ function forgetPending() {
   color: var(--muted);
 }
 .sec b { font-size: 12px; color: var(--ink); font-weight: 600; }
+
+/* 折叠块（§8.11.4）：标题行即开关，点开才展开详情；44px 触达区 */
+.fold { margin: 16px 0 0; }
+.fold > summary.sec {
+  margin: 0;
+  min-height: 44px;
+  align-items: center;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.fold > summary.sec::-webkit-details-marker { display: none; }
+.fold > summary.sec:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+.fold-mark {
+  font-size: 14px;
+  line-height: 1;
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+.fold[open] > summary .fold-mark { transform: rotate(90deg); }
+.fold > .blk { margin-top: 2px; }
 
 .blk {
   border: 1px solid var(--line);

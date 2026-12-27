@@ -14,6 +14,7 @@
 import { recordKey, splitRecordKey, sanitizeRecord, newRecordId, recordTime } from './records.js'
 import { isBookId } from '../utils/bookId.js'
 import { markBookRetired, clearBookRetired } from './bookRetire.js'
+import { nsKey } from '../storage/namespace.js'
 
 const KEY = 'reader-records-v1'
 const TOMB_KEY = 'reader-records-tombstones'
@@ -34,7 +35,7 @@ function syncBookRetire(kind, id, present) {
 
 function readMap(key) {
   try {
-    const raw = localStorage.getItem(key)
+    const raw = localStorage.getItem(nsKey(key))
     const obj = raw ? JSON.parse(raw) : null
     return obj && typeof obj === 'object' && !Array.isArray(obj) ? obj : {}
   } catch {
@@ -44,15 +45,15 @@ function readMap(key) {
 
 function writeMap(key, map) {
   try {
-    if (Object.keys(map).length) localStorage.setItem(key, JSON.stringify(map))
-    else localStorage.removeItem(key) // 空表不留 `{}` 垃圾
+    if (Object.keys(map).length) localStorage.setItem(nsKey(key), JSON.stringify(map))
+    else localStorage.removeItem(nsKey(key)) // 空表不留 `{}` 垃圾
     return true
   } catch {
     return false // 配额满 / 私有模式：退回「只活在内存里」的旧行为
   }
 }
 
-/** 本地记录表 {'kind:id': payload}（只读快照） */
+/** 本地记录表 {'kind:id': payload}（只读快照；按当前账号分区） */
 export function loadRecordsMap() { return readMap(KEY) }
 
 /** 本地还没推出去的删除台账 */
@@ -71,7 +72,7 @@ export function clearRecordTombstones(keys) {
 // ── 待推送脏集合（与生词本的 reader-vocab-dirty 同口径：推送成功才清账）──
 export function loadRecordDirty() {
   try {
-    const raw = localStorage.getItem(DIRTY_KEY)
+    const raw = localStorage.getItem(nsKey(DIRTY_KEY))
     const arr = raw ? JSON.parse(raw) : null
     return Array.isArray(arr) ? arr.filter(k => typeof k === 'string' && k) : []
   } catch {
@@ -86,8 +87,8 @@ export function saveRecordDirty(keys) {
 function writeMapArray(keys) {
   try {
     const arr = [...new Set((keys || []).filter(k => typeof k === 'string' && k))]
-    if (arr.length) localStorage.setItem(DIRTY_KEY, JSON.stringify(arr))
-    else localStorage.removeItem(DIRTY_KEY)
+    if (arr.length) localStorage.setItem(nsKey(DIRTY_KEY), JSON.stringify(arr))
+    else localStorage.removeItem(nsKey(DIRTY_KEY))
     return true
   } catch {
     return false

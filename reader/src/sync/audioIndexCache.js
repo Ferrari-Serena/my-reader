@@ -12,13 +12,15 @@
  * 形状：一个 bookId 一份；上限 MAX_CACHED_BOOKS 本，按写入顺序淘汰最老的（防无界增长）。
  * 恒不抛（私有模式／配额满 → 退化成「没缓存」，不影响阅读；姿态同 `sync/bookSync.js`）。
  */
+import { nsKey } from '../storage/namespace.js'
+
 const CACHE_KEY = 'reader-audio-index'
 export const MAX_CACHED_BOOKS = 40
 
 function readAll() {
   try {
     const ls = globalThis.localStorage
-    const raw = ls ? ls.getItem(CACHE_KEY) : null
+    const raw = ls ? ls.getItem(nsKey(CACHE_KEY)) : null
     const obj = raw ? JSON.parse(raw) : null
     return obj && typeof obj === 'object' && !Array.isArray(obj) ? obj : {}
   } catch { return {} }
@@ -27,7 +29,7 @@ function readAll() {
 function writeAll(map) {
   try {
     const ls = globalThis.localStorage
-    if (ls) ls.setItem(CACHE_KEY, JSON.stringify(map))
+    if (ls) ls.setItem(nsKey(CACHE_KEY), JSON.stringify(map))
   } catch { /* 配额满／私有模式：不缓存也不影响阅读 */ }
 }
 

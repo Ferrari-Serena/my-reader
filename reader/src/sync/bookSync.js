@@ -22,11 +22,12 @@
 
 import { reactive } from 'vue'
 import { putRecord, removeRecord, loadRecordsMap, loadRecordTombstones } from './recordStore.js'
-import { splitRecordKey } from './records.js'
+import { splitRecordKey, recordTime } from './records.js'
 import { nowIso } from './clock.js'
-import { loadRetiredBooks, clearBookRetired } from './bookRetire.js'
+import { loadRetiredBooks, clearBookRetired, markBookRetired } from './bookRetire.js'
 import { fetchCloudIndex, indexUsable } from '../utils/audioCloud.js'
 import { saveAudioIndex, clearAudioIndex } from './audioIndexCache.js'
+import { nsKey, currentNs, nsOfCode, onNamespaceChange } from '../storage/namespace.js'
 
 export const BOOK_ROUTE = '/api/sync/book/'
 /** 书体可达 8 MB，同步通道那档 8 s 不够用 */
@@ -43,7 +44,7 @@ const PENDING_PUBLISH_KEY = 'reader-books-to-publish'
 
 export function loadPendingPublish() {
   try {
-    const raw = localStorage.getItem(PENDING_PUBLISH_KEY)
+    const raw = localStorage.getItem(nsKey(PENDING_PUBLISH_KEY))
     const arr = raw ? JSON.parse(raw) : null
     return Array.isArray(arr) ? arr.filter((v) => isByoBookId(v)) : []
   } catch {
@@ -54,8 +55,8 @@ export function loadPendingPublish() {
 function writePendingPublish(list) {
   try {
     const arr = [...new Set((list || []).filter((v) => isByoBookId(v)))]
-    if (arr.length) localStorage.setItem(PENDING_PUBLISH_KEY, JSON.stringify(arr))
-    else localStorage.removeItem(PENDING_PUBLISH_KEY) // 空表不留 `[]` 垃圾
+    if (arr.length) localStorage.setItem(nsKey(PENDING_PUBLISH_KEY), JSON.stringify(arr))
+    else localStorage.removeItem(nsKey(PENDING_PUBLISH_KEY)) // 空表不留 `[]` 垃圾
   } catch { /* 配额满：不记也不影响本机阅读 */ }
 }
 
@@ -168,14 +169,17 @@ export function publishByoBookInBackground(bookId) {
   void (async () => {
     try {
       if (!isByoBookId(bookId)) return
+      const ns = currentNs() // 发起时分区：中途切账号就不再把旧分区的书推出去（§8.11）
       const [{ loadBook }, { useAuth }, { useSync }] = await Promise.all([
         import('../storage/index.js'),
         import('../composables/useAuth.js'),
         import('../composables/useSync.js')
       ])
+      if (currentNs() !== ns) return
       const auth = useAuth()
       const sync = useSync()
       const record = await loadBook(bookId)
+      if (currentNs() !== ns) return
       const r = await publishByoBook(record, {
         accountCode: auth.user.value && auth.user.value.syncCode,
         localCode: sync.code.value
@@ -197,6 +201,14 @@ export const bookSyncState = reactive({
   queued: 0,          // 这一趟要拉的本数（账号里有、本机没有的）—— 同步卡据此显示「正在加载」
   revision: 0,        // 每往本机落盘一本 +1 —— 书架 watch 它重列
   failedIds: []       // 上一趟没拉下来的 bookId（书架把这几行画成「重试」，不再和「没拉」同形）
+})
+
+// 切账号分区（§8.11）：书架/对账状态清零并催书架重列（新分区的书库是另一个库）
+onNamespaceChange(() => {
+  bookSyncState.prefetching = false
+  bookSyncState.queued = 0
+  bookSyncState.failedIds = []
+  bookSyncState.revision++
 })
 
 /** 记录通道里属于账号的书（kind='book'）：跳过墓碑、跳过形状坏的 —— 纯函数 */
@@ -366,12 +378,14 @@ export function reconcileBooksInBackground() {
  * （书体同步是附加动作，不该卡住登录或书架）。
  */
 const _reconcileFlight = createSingleFlight(async () => {
+  const ns = currentNs() // 发起时分区（§8.11）：回包/写入前逐处核对，切了账号就不动新分区
   try {
     const [{ useAuth }, { useSync }, storage] = await Promise.all([
       import('../composables/useAuth.js'),
       import('../composables/useSync.js'),
       import('../storage/index.js')
     ])
+    if (currentNs() !== ns) return
     const { loadBook, listByoBooks, saveBook } = storage
     const auth = useAuth()
     const sync = useSync()
@@ -379,12 +393,17 @@ const _reconcileFlight = createSingleFlight(async () => {
     if (!user) return // 边界＝账号（D14-b）：没登录就没有「账号里的书」
     const accountCode = user.syncCode
     const localCode = sync.code.value
+    // 只有「当前分区就是该账号」才对账：认领/接管还没切区时先不做（避免把别区数据当本账号补发）
+    if (!accountCode || currentNs() !== nsOfCode(accountCode)) return
 
     const localIds = (await listByoBooks()).map((m) => m.id)
+    if (currentNs() !== ns) return
 
     // ② 本机 → 账号：补发。候选 = 台账欠着的 ∪ 本机有、账号没有的（功能上线前导入的书），
     //    减退役名单（删过的书不许复活）。判据见 planLocalPublish —— 单看「记录通道里没有
     //    meta」不够：删除只留墓碑、不留 meta，那会把已删的书又发回账号（删了又活）。
+    //    分区后：localIds/records/tombstones/pending/retired 全在当前账号分区里，
+    //    不会补发上一账号的书（§8.11.1）。
     let published = 0
     for (const bookId of planLocalPublish({
       localIds,
@@ -393,7 +412,9 @@ const _reconcileFlight = createSingleFlight(async () => {
       pending: loadPendingPublish(),
       retired: loadRetiredBooks()
     })) {
+      if (currentNs() !== ns) return
       const record = await loadBook(bookId)
+      if (currentNs() !== ns) return
       if (!record) { clearPendingPublish(bookId); continue } // 本机也没了 -> 台账清掉
       const r = await publishByoBook(record, { accountCode, localCode })
       if (r.ok) published++
@@ -402,6 +423,7 @@ const _reconcileFlight = createSingleFlight(async () => {
 
     // ① 账号 → 本机：预取整本（D14-a）。候选先算出来 —— 同步卡要显示「正在加载几本」，书架
     //    要据此把这几行画成「加载中」；退役名单上的不拉（判据见 planPrefetch）。
+    if (currentNs() !== ns) return
     const metas = cloudBookMetas(loadRecordsMap(), loadRecordTombstones())
     const retiredNow = loadRetiredBooks()
     const candidates = planPrefetch(metas, localIds, retiredNow)
@@ -411,9 +433,13 @@ const _reconcileFlight = createSingleFlight(async () => {
       metas: candidates,
       localIds,
       retired: retiredNow,
-      save: (rec) => saveBook(rec),
-      onSaved: () => { bookSyncState.revision++ }
+      save: (rec) => {
+        if (currentNs() !== ns) throw new Error('namespace-changed')
+        return saveBook(rec)
+      },
+      onSaved: () => { if (currentNs() === ns) bookSyncState.revision++ }
     })
+    if (currentNs() !== ns) return
     bookSyncState.failedIds = r.failed // 把没拉下来的**点名**记下来：界面据此画「重试」，不再和「没拉」同形
     bookSyncState.queued = 0
     bookSyncState.prefetching = false
@@ -432,10 +458,63 @@ const _reconcileFlight = createSingleFlight(async () => {
     }
     await Promise.all([...wipe].map((id) => deleteCloudBookBody(id)))
   } catch { /* 对账失败不影响本机阅读：下次登录 / 下次开书架再来 */ } finally {
-    bookSyncState.prefetching = false
-    bookSyncState.queued = 0
+    if (currentNs() === ns) {
+      bookSyncState.prefetching = false
+      bookSyncState.queued = 0
+    }
   }
 })
+
+/**
+ * 云端删书 → 本机副本跟着删（2026-12-27 Ferrari 裁 A/A · §8.11.3）。
+ *
+ * 设备 A 删书后墓碑推上云；设备 B 拉到云墓碑（pull → planRecordMerge.remove 已把本机
+ * `book:<id>` 元信息删掉并记入退役名单）后，这里把 B 的本地书体/书架索引也删掉 —— 旧版
+ * 「删书不动别台本地正文」，B 的书架上一直挂着清空前的书。
+ *
+ * 「本地未改过时」判据：本机记录（元信息 updatedAt 或书体 updatedAt）≤ 墓碑 deletedAt → 删；
+ * 本机更新（删后重新导入/改过）→ 保留（planRecordMerge 已把它放进 repush 回推复活）。
+ *
+ * @param {Array<{id:string, deletedAt:string}>} list 云端墓碑（kind='book'）
+ * @param {object} [opts] deleteLocal 只为测试留缝（默认 storage.deleteBook）
+ * @returns {Promise<{deleted:string[], kept:string[]}>} 恒不抛
+ */
+export async function purgeLocallyDeletedBooks(list, { deleteLocal = null } = {}) {
+  const deleted = []
+  const kept = []
+  const items = (Array.isArray(list) ? list : [])
+    .filter((x) => x && isByoBookId(String(x.id || '')))
+    .map((x) => ({ id: String(x.id), deletedAt: String(x.deletedAt || '') }))
+  if (!items.length) return { deleted, kept }
+  const ns = currentNs()
+  let storage = null
+  if (!deleteLocal) {
+    try { storage = await import('../storage/index.js') } catch { storage = null }
+  }
+  if (currentNs() !== ns) return { deleted, kept } // 中途切区：不把旧分区的删除落到新分区
+  const del = deleteLocal || (storage && storage.deleteBook)
+  for (const { id, deletedAt } of items) {
+    try {
+      const rec = loadRecordsMap()['book:' + id]
+      let localTime = rec ? recordTime(rec) : ''
+      if (!localTime && storage && typeof storage.loadBook === 'function') {
+        const local = await storage.loadBook(id)
+        if (currentNs() !== ns) return { deleted, kept }
+        localTime = local && typeof local.updatedAt === 'string' ? local.updatedAt : ''
+      }
+      if (localTime && deletedAt && localTime > deletedAt) { kept.push(id); continue }
+      let didDelete = false
+      if (typeof del === 'function') didDelete = !!(await del(id))
+      clearAudioIndex(id)
+      clearPendingPublish(id)
+      markBookRetired(id) // 防「本机有、账号没有」补发复活（退役名单不被同步协议清掉）
+      if (didDelete) deleted.push(id)
+      else kept.push(id) // 本机本来就没有正文：不算删（元信息/退役已处理）
+    } catch { kept.push(id) }
+  }
+  if (deleted.length) bookSyncState.revision++
+  return { deleted, kept }
+}
 
 /** DELETE 云端书体（第 16 步块 4）。恒不抛；URL 里同样不带 code。 */
 export async function deleteCloudBookBody(bookId, {
@@ -466,8 +545,8 @@ export async function deleteCloudBookBody(bookId, {
  *   ② 本机正文与书架索引（IndexedDB）；
  *   ③ 云端对象**尽力**删（失败不假装成功：`cloud:false` 如实回报 —— 残留最多 8 MB，
  *      看不见也读不到，账号那边已经没有这本书了）。
- * 只做 ①②③，**不动别的设备的本地正文**：别的设备是「本机那份」的主人，删不删由它自己决定
- * （这一条是保守选择，等 Ferrari 裁）。
+ * 只做 ①②③。别的设备的本地正文不在这里动：**2026-12-27 Ferrari 裁 A（§8.11.3）** ——
+ * 那一台拉到云墓碑后由 `purgeLocallyDeletedBooks` 把自己的副本跟着删（本地未改过时）。
  * @returns {{ok:boolean, reason?:string, cloud?:boolean, cloudStatus?:number, localDeleted?:boolean}}
  */
 export async function removeByoBookEverywhere(bookId, { fetchImpl = globalThis.fetch, deleteLocal = null } = {}) {

@@ -6,6 +6,8 @@
  * 不发请求的判定（是否要问云端）也放在这里，便于直接断言。
  */
 
+import { scopedStorage } from '../storage/namespace.js'
+
 export const CLOUD_PATH = '/api/phrase/resolve'
 export const CLOUD_CONFIG_PATH = '/api/phrase/config'
 // 2026-12-25：Worker 上游超时 15s（thinking），前端留余量 20s（要能等到 Worker 回 503/uncertain）。
@@ -173,7 +175,7 @@ export async function fetchCloudVersions(opts = {}) {
   }
   if (memoryVersions) return { ...memoryVersions }
 
-  const storage = opts.storage || (typeof localStorage !== 'undefined' ? localStorage : null)
+  const storage = opts.storage || scopedStorage()
   try {
     const rec = JSON.parse((storage && storage.getItem(CLOUD_VERSIONS_STORAGE_KEY)) || 'null')
     const cached = normalizeVersions(rec && rec.versions)
@@ -309,7 +311,7 @@ export function pruneCloudCache(storage) {
 }
 
 /** P1 设置内「清除已保存的句义判断记录」：清掉本机全部当前版本缓存（mr.phrase.cloud.v4.*）＋本地纠正，返回清除条数。 */
-export function clearCloudCache(storage = globalThis.localStorage) {
+export function clearCloudCache(storage = scopedStorage()) {
   resetCloudVersionsCache()
   if (!storage || typeof storage.key !== 'function' || typeof storage.removeItem !== 'function') return 0
   const keys = []
@@ -471,7 +473,7 @@ export async function resolveCloudSense(input, opts = {}) {
   if (!payload) return { status: 'invalid', rank: null }
 
   const versions = await fetchCloudVersions(opts)
-  const storage = opts.storage || (typeof localStorage !== 'undefined' ? localStorage : null)
+  const storage = opts.storage || scopedStorage()
   const cached = readCloudCache(storage, payload, versions)
   if (cached !== undefined) return { status: 'cloud', rank: cached, source: 'cache', cached: true }
 

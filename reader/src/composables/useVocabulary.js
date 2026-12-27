@@ -8,6 +8,7 @@ import * as storage from '../storage/index.js'
 import { SCHEMA_VERSION, CARD_SCHEMA_VERSION, migrate } from '../storage/schema.js'
 import { nowIso } from '../sync/clock.js'
 import { applyRemoteProgress } from '../sync/progress.js'
+import { onNamespaceChange, currentNs } from '../storage/namespace.js'
 import {
   EXPORT_KIND,
   EXPORT_VERSION,
@@ -88,6 +89,19 @@ function pendingDirty() {
   return [..._dirty]
 }
 
+// 切账号分区（§8.11）：词表/脏集/加载状态全部清零，按新分区重载（内存态不得跨账号残留）
+onNamespaceChange(() => {
+  state.words = {}
+  state.loaded = false
+  state.loadError = ''
+  state.persistFailed = false
+  _dirty = new Set()
+  _dirtyLoaded = false
+  _initPromise = null
+  state.dirtyRev++
+  init().catch(() => { /* 读不到时视图会给重试；这里不抛 */ })
+})
+
 /** 把当前所有词标脏（新建同步码时用：本机数据对远程来说全是新的） */
 function markAllDirty() {
   ensureDirtyLoaded()
@@ -101,9 +115,11 @@ async function init() {
   if (state.loaded) return
   if (_initPromise) return _initPromise
   state.loadError = ''
+  const ns = currentNs() // 发起时分区：读完若已切区，结果作废（新分区的 listener 会重新 init）
   _initPromise = (async () => {
     try {
       const doc = await storage.loadVocabulary()
+      if (currentNs() !== ns) return
       // 浅拷贝切断与 adapter 内存文档的共享引用：
       // 若直接引用同一对象，adapter 先原始写入会让后续 proxy 写被 Vue 误判为 SET/无效 DELETE，
       // savedSet/count 等依赖 Object.keys 迭代的 computed 全部收不到通知

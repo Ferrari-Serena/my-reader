@@ -24,6 +24,8 @@
  * 这条契约在 Node 里测不到（Node 没有 IndexedDB），由浏览器实测覆盖。
  */
 
+import { bookDbNameFor, whenDbMigrationDone, onNamespaceChange } from './namespace.js'
+
 export const BOOK_DB_NAME = 'my-reader-books'
 export const BOOK_DB_VERSION = 1
 export const STORE_BOOKS = 'books'
@@ -48,49 +50,64 @@ export function idbFactory() {
   }
 }
 
-let _dbPromise = null
+// 连接缓存按「分区库名」分家（§8.11）：游客区＝ BOOK_DB_NAME；账号区＝ my-reader-books:u.<CODE>
+const _dbPromises = new Map()
 
 /**
- * 打开（必要时建）书库。连接在模块级缓存，全应用只开一次。
- * @param {{factory?: IDBFactory|null}} [opts] 只为测试留缝：显式传 null 可模拟「没有 IndexedDB」
+ * 打开（必要时建）当前账号分区的书库。同一库名只开一次连接。
+ * @param {{factory?: IDBFactory|null, name?: string}} [opts] 只为测试留缝：显式传 null 可模拟「没有 IndexedDB」
  */
 export function openBookDb(opts = {}) {
   const factory = 'factory' in opts ? opts.factory : idbFactory()
   if (!factory) return Promise.reject(new BookStoreError('UNAVAILABLE'))
-  if (_dbPromise) return _dbPromise
-  _dbPromise = new Promise((resolve, reject) => {
-    let req
-    try {
-      req = factory.open(BOOK_DB_NAME, BOOK_DB_VERSION)
-    } catch (e) {
-      reject(new BookStoreError('OPEN_FAILED', e))
-      return
-    }
-    req.onupgradeneeded = () => {
-      const db = req.result
-      if (!db.objectStoreNames.contains(STORE_BOOKS)) db.createObjectStore(STORE_BOOKS, { keyPath: 'bookId' })
-      if (!db.objectStoreNames.contains(STORE_SHELF)) db.createObjectStore(STORE_SHELF, { keyPath: 'id' })
-    }
-    req.onsuccess = () => resolve(req.result)
-    req.onerror = () => reject(new BookStoreError('OPEN_FAILED', req.error))
-    // 另一个标签页卡着旧版本升级：不静默挂起，报出来
-    req.onblocked = () => reject(new BookStoreError('BLOCKED'))
-  })
+  const name = String(opts.name || bookDbNameFor())
+  if (_dbPromises.has(name)) return _dbPromises.get(name)
+  const p = (async () => {
+    // 首次迁移（若旧库归某账号）先搬完再开，避免新旧库各读一半
+    try { await whenDbMigrationDone() } catch { /* 搬迁失败不阻断打开 */ }
+    return await new Promise((resolve, reject) => {
+      let req
+      try {
+        req = factory.open(name, BOOK_DB_VERSION)
+      } catch (e) {
+        reject(new BookStoreError('OPEN_FAILED', e))
+        return
+      }
+      req.onupgradeneeded = () => {
+        const db = req.result
+        if (!db.objectStoreNames.contains(STORE_BOOKS)) db.createObjectStore(STORE_BOOKS, { keyPath: 'bookId' })
+        if (!db.objectStoreNames.contains(STORE_SHELF)) db.createObjectStore(STORE_SHELF, { keyPath: 'id' })
+      }
+      req.onsuccess = () => resolve(req.result)
+      req.onerror = () => reject(new BookStoreError('OPEN_FAILED', req.error))
+      // 另一个标签页卡着旧版本升级：不静默挂起，报出来
+      req.onblocked = () => reject(new BookStoreError('BLOCKED'))
+    })
+  })()
+  _dbPromises.set(name, p)
   // 失败不缓存：一次瞬时失败（如首次被拒绝授权）不该把整个会话锁死
-  _dbPromise.catch(() => { _dbPromise = null })
-  return _dbPromise
+  p.catch(() => { if (_dbPromises.get(name) === p) _dbPromises.delete(name) })
+  return p
 }
 
-/** 关掉并清空缓存的连接（测试 / 换库用） */
-export async function closeBookDb() {
-  const p = _dbPromise
-  _dbPromise = null
-  if (!p) return
-  try {
-    const db = await p
-    if (db && typeof db.close === 'function') db.close()
-  } catch { /* 打开本来就失败了，没什么可关 */ }
+/** 关掉并清空缓存的连接（测试 / 换库用）；不传 name = 关掉全部（含各账号分区） */
+export async function closeBookDb(name = null) {
+  const names = name ? [String(name)] : [..._dbPromises.keys()]
+  const pending = names.map((n) => {
+    const p = _dbPromises.get(n)
+    _dbPromises.delete(n)
+    return p
+  })
+  await Promise.all(pending.map(async (p) => {
+    try {
+      const db = await p
+      if (db && typeof db.close === 'function') db.close()
+    } catch { /* 打开本来就失败了，没什么可关 */ }
+  }))
 }
+
+// 切账号分区（§8.11）：旧分区的连接立刻关掉、缓存清空；下一次访问按新分区库名重开
+onNamespaceChange(() => { closeBookDb().catch(() => { /* ignore */ }) })
 
 function asPromise(request) {
   return new Promise((resolve, reject) => {

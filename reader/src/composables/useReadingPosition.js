@@ -8,6 +8,7 @@
 
 import { readingStorageKey } from '../sync/progress.js'
 import { nowIso } from '../sync/clock.js'
+import { nsKey } from '../storage/namespace.js'
 
 // 懒加载 useSync：进度是「保存即要同步」的数据，但阅读页不该被同步栈的初始化拖住。
 // 失败保持 undefined，下次保存还能重试。
@@ -35,14 +36,14 @@ export function savePosition(bookId, chapterId, paragraphIndex, paraChar = null)
     const value = { chapterId, paragraphIndex, updatedAt: nowIso() }
     // §8.4.3：可选 paraChar（段内字符偏移）——分页恢复精确到页；老客户端忽略此字段
     if (typeof paraChar === 'number' && Number.isFinite(paraChar) && paraChar >= 0) value.paraChar = Math.trunc(paraChar)
-    localStorage.setItem(readingStorageKey(bookId), JSON.stringify(value))
+    localStorage.setItem(nsKey(readingStorageKey(bookId)), JSON.stringify(value))
     notifySync()
   } catch { /* quota full / private mode — silently ignore */ }
 }
 
 export function loadPosition(bookId) {
   try {
-    const raw = localStorage.getItem(readingStorageKey(bookId))
+    const raw = localStorage.getItem(nsKey(readingStorageKey(bookId)))
     if (!raw) return null
     const data = JSON.parse(raw)
     // 形状校验：防止脏数据导致后续 findIndex 异常

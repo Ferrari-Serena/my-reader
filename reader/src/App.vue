@@ -70,7 +70,8 @@ import { computed, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useSync } from './composables/useSync'
 import { useAuth } from './composables/useAuth'
-import { reconcileTenant } from './sync/tenant.js'
+import { reconcileTenant, leaveAccountNamespace } from './sync/tenant.js'
+import { initNamespace } from './storage/namespace.js'
 import { migrateAudioPositions } from './sync/progressMigrate.js'
 import { swUpdateReady, applySwUpdate, SW_UPDATE_MSG, SW_UPDATE_ACTION } from './utils/swUpdate.js'
 import { isOffline, OFFLINE_MSG, offlinePendingMsg } from './utils/offline.js'
@@ -78,6 +79,10 @@ import { authGateDecision, hasLocalFootprint, wasAuthSeen } from './utils/authGa
 
 const router = useRouter()
 const route = useRoute()
+
+// 账号分区（§8.11）：main.js 的第一个 import 已调过 initNamespace()（早于任何 localStorage 读取）；
+// 这里再调一次是幂等的保险（万一入口换了）。
+initNamespace()
 
 // 一次性迁移必须跑在 useSync() 之前：同步一启动就会采集进度载荷，
 // 而旧格式的续播位置（裸秒数、无 updatedAt）在采集时是直接被跳过的。
@@ -92,10 +97,18 @@ const sync = useSync()
 // 失败一律吞（见 useAuth.js）：没登录 / 离线都不该影响读书。
 const auth = useAuth()
 
-// 登录 ↔ 数据（第 3 步）：账号一出现就把本机租户键对到账号上
-// （首次＝认领本机游客码；之后＝接管账号主码）。
+// 登录 ↔ 数据（第 3 步）＋账号分区（§8.11）：
+//   · 账号出现 → 对账（首次＝认领游客区；之后＝切到账号自己的分区并接管主码）；
+//   · 确认未登录（在线 401 / 登出）→ 切回游客区（不显示上一账号的内容）；
+//   · 离线 `/me` 失败（authUnknown）**不算登出**：保持上次会话的分区，离线照常读。
 // 放在这里而不是 useAuth / useSync 里：这是「身份」与「同步」两个模块的接缝，谁都不该 import 对方。
-watch(() => auth.user.value, (u) => { if (u) reconcileTenant(auth) })
+watch(() => auth.user.value, (u) => {
+  if (u) reconcileTenant(auth)
+  else if (auth.ready.value && !auth.authUnknown.value) leaveAccountNamespace()
+})
+watch(() => auth.ready.value, (ready) => {
+  if (ready && !auth.user.value && !auth.authUnknown.value) leaveAccountNamespace()
+})
 
 // UI-09 三态登录守卫：authenticated 放行；unknown（加载中/网络失败）放行本机阅读；
 // 只有「在线、未登录、无本机足迹、未引导过」才去 /register。宁少弹一次，不误锁人。
@@ -118,7 +131,12 @@ watch(
   [() => auth.ready.value, () => auth.user.value, () => auth.authUnknown.value],
   evalAuthGate
 )
-if (typeof window !== 'undefined') window.addEventListener('online', evalAuthGate)
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', evalAuthGate)
+  // 离线启动时 /me 失败（authUnknown）→ 网络恢复后重问一次「我是谁」：
+  // 登录了就切到账号分区、没登录就切回游客区（§8.11）。
+  window.addEventListener('online', () => { auth.loadMe() })
+}
 
 // 断网提示的第二行：待上传条数（0 条时 offlinePendingMsg 回空串 ⇒ 整行不出现）
 const offlinePendingLine = computed(() => offlinePendingMsg(sync.pending.value))

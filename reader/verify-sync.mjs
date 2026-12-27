@@ -618,6 +618,7 @@ console.log('\n[第 3 步 — reconcileTenant：把「认领」与「换键」�
     return jsonRes({})
   }
   const { reconcileTenant } = await import('./src/sync/tenant.js')
+  const NS = await import('./src/storage/namespace.js')
   const tick = (ms) => new Promise(r => setTimeout(r, ms))
 
   const claimCalls = [], notices = []
@@ -649,7 +650,8 @@ console.log('\n[第 3 步 — reconcileTenant：把「认领」与「换键」�
   const r2 = await reconcileTenant(fake)
   t('账号没主码 -> 动作是 claim', r2 && r2.action === 'claim' && r2.claimed === true)
   t('认领时把本机码交了上去', claimCalls.length === 1)
-  t('认领成功后本身也换了键', r2.code === 'MAINCODE' && store.get('reader-sync-code') === 'MAINCODE')
+  t('认领成功后本身也换了键（账号分区 u.MAINCODE 内的 reader-sync-code）',
+    r2.code === 'MAINCODE' && NS.currentNs() === 'u.MAINCODE' && store.get(NS.nsKey('reader-sync-code')) === 'MAINCODE')
   t('真认领才提一句「已并入账号」', notices.length === 1 && /part of this account/.test(notices[0]))
 
   // 对账完了再来一次：两边一样，不白跑
@@ -658,6 +660,8 @@ console.log('\n[第 3 步 — reconcileTenant：把「认领」与「换键」�
   const r3 = await reconcileTenant(fake)
   t('已对齐后再调 -> none（不重复认领/重复提醒）', r3 && r3.action === 'none' && claimCalls.length === 0 && notices.length === 0)
 
+  // 清场：切回游客区，后面几组用例（记录通道 / M2 / D16）都按默认分区跑（§8.11）
+  NS.setNamespace('')
   globalThis.fetch = realFetch
   await tick(5)
 }

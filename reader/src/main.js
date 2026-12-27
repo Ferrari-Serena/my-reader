@@ -1,3 +1,6 @@
+// 账号分区启动（§8.11）：必须排在第一个 import —— 它会一次性迁移老键/老书库并定下当前分区，
+// 早于任何模块（尤其 useSync 读 reader-sync-code）碰 localStorage。
+import './sync/namespaceBoot.js'
 import { createApp } from 'vue'
 import App from './App.vue'
 import router from './router'

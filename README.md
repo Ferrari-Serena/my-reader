@@ -29,6 +29,7 @@ cd worker && npm test
 - `reader/verify-vueimports.mjs` — 组件卫生闸：`src/**` 里调用的 Vue API 必须在本文件 import 过（0823b05 白屏事故的防复发闸）
 - `reader/verify-sync.mjs` — 同步合并、keepalive 预算裁剪、进度迁移、脏词持久化
 - `reader/verify-booksync.mjs` — BYO 书体上云的前端一半（租户闸 / 原文 / 元信息 / 发布编排）
+- `reader/verify-isolation.mjs` — 账号隔离：本机同步态与 BYO 书按账号分区（未登录＝游客区）、老数据迁移归属、删书跨设备（云墓碑删本机副本、防补发复活）
 - `reader/verify-import.mjs` — BYO 导入解析层（错误口径 / 格式识别 / 编号 / 出口净化）
 - `reader/verify-books.mjs` — BYO 书库与书架聚合（聚合口径 / 入库净化 / 删除）
 - `reader/verify-importui.mjs` — 导入界面层纯逻辑（先验检查 / 进度换算 / 按钮门）

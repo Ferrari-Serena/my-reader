@@ -15,6 +15,7 @@
  */
 
 import { AUDIO_POS_PREFIX, audioStorageKey } from './progress.js'
+import { currentNs, nsKey, toLocalKey } from '../storage/namespace.js'
 
 /** 旧键里那段 …/books/<bookId>/audio/<chapterId>.mp3（BASE_URL 前缀可有可无，域名也可能在） */
 const LEGACY_AUDIO_RE = /\/books\/([^/?#]+)\/audio\/([^/?#]+)\.mp3$/
@@ -41,22 +42,27 @@ export function migrateAudioPositions(store = (typeof localStorage === 'undefine
   const result = { migrated: 0, removed: 0, skipped: 0 }
   if (!store) return result
 
-  // 先把键全部收集好：边遍历边 removeItem 会让位置漂移
+  // 先把键全部收集好：边遍历边 removeItem 会让位置漂移。
+  // 只处理当前账号分区的键（§8.11）：账号区带前缀，先映射回本地键再认形状。
+  const ns = currentNs()
   let keys = []
   try {
     for (let i = 0; i < store.length; i++) {
-      const k = store.key(i)
-      if (k && k.startsWith(AUDIO_POS_PREFIX)) keys.push(k)
+      const full = store.key(i)
+      if (!full) continue
+      const local = toLocalKey(full, ns)
+      if (!local || !local.startsWith(AUDIO_POS_PREFIX)) continue
+      keys.push({ full, local })
     }
   } catch { return result } // 存储不可用（私有模式）：当作没有旧键
 
-  for (const oldKey of keys) {
-    const m = LEGACY_AUDIO_RE.exec(oldKey.slice(AUDIO_POS_PREFIX.length))
+  for (const { full: oldKey, local: localKey } of keys) {
+    const m = LEGACY_AUDIO_RE.exec(localKey.slice(AUDIO_POS_PREFIX.length))
     if (!m) continue // 已是新格式的键，或认不出的形状：一律不动
     const seconds = readLegacySeconds(store, oldKey)
     try {
       if (Number.isFinite(seconds) && seconds > 0) {
-        const newKey = audioStorageKey(m[1], m[2])
+        const newKey = nsKey(audioStorageKey(m[1], m[2]), ns)
         // 已有新键就不覆盖：新键一定比旧键新（旧键是上一版的写法）
         if (!store.getItem(newKey)) {
           store.setItem(newKey, JSON.stringify({ seconds, updatedAt: MIGRATED_AT }))

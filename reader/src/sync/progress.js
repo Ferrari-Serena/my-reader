@@ -12,6 +12,8 @@
  * 值为什么是对象而不是光秃的秒数：LWW 需要时间戳，纯数字没法比新旧。
  */
 
+import { nsKey, toLocalKey } from '../storage/namespace.js'
+
 export const READING_POS_PREFIX = 'reader-reading-pos:'
 export const AUDIO_POS_PREFIX = 'reader-audio-pos:'
 
@@ -56,11 +58,14 @@ export function collectLocalProgress() {
   const all = []
   try {
     for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i)
+      const fullKey = localStorage.key(i)
+      if (!fullKey) continue
+      // 只收当前账号分区的进度（§8.11）：账号区键带前缀，去前缀后再认进度键
+      const key = toLocalKey(fullKey)
       if (!key) continue
       const syncKey = toSyncKey(key)
       if (!syncKey) continue
-      const raw = localStorage.getItem(key)
+      const raw = localStorage.getItem(fullKey)
       if (!raw) continue
       const value = JSON.parse(raw)
       if (!value || typeof value !== 'object') continue
@@ -90,12 +95,13 @@ export function applyRemoteProgress(progress) {
     if (!key || !payload || typeof payload !== 'object') continue
     const remoteTs = payload.updatedAt
     if (typeof remoteTs !== 'string' || !remoteTs) continue
+    const fullKey = nsKey(key)
     try {
-      const cur = JSON.parse(localStorage.getItem(key) || 'null')
+      const cur = JSON.parse(localStorage.getItem(fullKey) || 'null')
       const curTs = (cur && typeof cur.updatedAt === 'string') ? cur.updatedAt : ''
       // 并列不写：同刻说明内容一致，少动一次少一分竞态
       if (remoteTs > curTs) {
-        localStorage.setItem(key, JSON.stringify(payload))
+        localStorage.setItem(fullKey, JSON.stringify(payload))
         written.push(key)
       }
     } catch { /* 单条失败不影响其余 */ }

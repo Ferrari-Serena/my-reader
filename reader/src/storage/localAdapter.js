@@ -4,16 +4,23 @@
  */
 
 import { emptyVocab, migrate, sanitizeEntry } from './schema.js'
+import { nsKey, currentNs, onNamespaceChange } from './namespace.js'
 
 const KEY = 'reader-vocab-v1'
 const TOMB_KEY = 'reader-vocab-tombstones'
 
 let doc = null // 内存文档，首次 load 时填充
+let docNs = null // 这份内存文档属于哪个分区（§8.11 切区即失效）
+
+// 切账号分区：丢掉内存文档，下次 loadVocabulary 从新分区读（useVocabulary 同步重载）
+onNamespaceChange(() => { doc = null; docNs = null })
 
 function persist() {
+  // 切区后内存文档已失效（或还没按当前分区载入）：宁可不写，也不把旧账号词表写进新分区
+  if (!doc || docNs !== currentNs()) return false
   doc.updatedAt = new Date().toISOString()
   try {
-    localStorage.setItem(KEY, JSON.stringify(doc))
+    localStorage.setItem(nsKey(KEY), JSON.stringify(doc))
     return true
   } catch {
     return false // 配额满 / 私有模式；调用方决定是否提示
@@ -27,7 +34,7 @@ function persist() {
 
 function readTombstones() {
   try {
-    const raw = localStorage.getItem(TOMB_KEY)
+    const raw = localStorage.getItem(nsKey(TOMB_KEY))
     const obj = raw ? JSON.parse(raw) : null
     return obj && typeof obj === 'object' && !Array.isArray(obj) ? obj : {}
   } catch {
@@ -37,7 +44,7 @@ function readTombstones() {
 
 function writeTombstones(map) {
   try {
-    localStorage.setItem(TOMB_KEY, JSON.stringify(map))
+    localStorage.setItem(nsKey(TOMB_KEY), JSON.stringify(map))
     return true
   } catch {
     return false
@@ -96,7 +103,7 @@ const DIRTY_KEY = 'reader-vocab-dirty'
 /** 恢复上次没推出去的脏词（小写、去重已在写入侧保证） */
 export function loadDirtyWords() {
   try {
-    const raw = localStorage.getItem(DIRTY_KEY)
+    const raw = localStorage.getItem(nsKey(DIRTY_KEY))
     const arr = raw ? JSON.parse(raw) : null
     return Array.isArray(arr) ? arr.filter(w => typeof w === 'string' && w) : []
   } catch {
@@ -108,8 +115,8 @@ export function loadDirtyWords() {
 export function saveDirtyWords(words) {
   try {
     const arr = [...new Set((words || []).map(w => (w + '').toLowerCase()).filter(Boolean))]
-    if (arr.length) localStorage.setItem(DIRTY_KEY, JSON.stringify(arr))
-    else localStorage.removeItem(DIRTY_KEY)
+    if (arr.length) localStorage.setItem(nsKey(DIRTY_KEY), JSON.stringify(arr))
+    else localStorage.removeItem(nsKey(DIRTY_KEY))
     return true
   } catch {
     return false // 配额满 / 私有模式：退回「只活在内存里」的旧行为，不影响主流程
@@ -117,9 +124,11 @@ export function saveDirtyWords(words) {
 }
 
 export async function loadVocabulary() {
-  if (doc) return doc
+  const ns = currentNs()
+  if (doc && docNs === ns) return doc
+  docNs = ns
   try {
-    const raw = localStorage.getItem(KEY)
+    const raw = localStorage.getItem(nsKey(KEY, ns))
     doc = raw ? (migrate(JSON.parse(raw)) || emptyVocab()) : emptyVocab()
   } catch {
     doc = emptyVocab() // JSON 损坏等一律回退空结构，不抛给上层

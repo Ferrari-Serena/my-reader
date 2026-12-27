@@ -337,6 +337,7 @@ import {
   phraseAnchor,
 } from '../utils/phraseSolve.js'
 import { cloudNeeded, createCloudRequestPool, clearCloudCache, readCorrection, writeCorrection } from '../utils/phraseCloud.js'
+import { scopedStorage } from '../storage/namespace.js'
 import { buildDictAlias, resolveDictKey, addEntryForms } from '../utils/dictIndex.js'
 import { lookup as lookupZh, normalizeWord } from '../utils/zhDict.js'
 import { beginWordLookup, beginPhraseLookup, resolveZhOutcome, resolveOnlineOutcome, deadlineOutcome } from '../utils/zhState.js'
@@ -1525,7 +1526,7 @@ async function openWordLookup(word, paraId, tokenIdx) {
         senses: entry.senses,
       }
       // Wave 2：本地纠正优先（只读本机 localStorage，不上报）；有纠正就不再发云端。
-      const correctedRank = readCorrection(globalThis.localStorage, payload)
+      const correctedRank = readCorrection(scopedStorage(), payload)
       const resolution = correctedRank === null
         ? localResolution
         : { state: 'cloud', rank: correctedRank, hits: [], cloudStatus: 'cloud', cloudSource: 'corrected', cloudReason: '' }
@@ -1715,7 +1716,7 @@ function onCorrectSense(rank) {
   const senses = selectedPhrase.value.senses || []
   if (!Number.isInteger(rank) || !senses.some(s => s.rank === rank)) return
   const payload = selectedPhrase.value.cloudPayload
-  if (payload && typeof localStorage !== 'undefined') writeCorrection(localStorage, payload, rank)
+  if (payload && typeof localStorage !== 'undefined') writeCorrection(scopedStorage(), payload, rank)
   selectedPhrase.value = {
     ...selectedPhrase.value,
     resolution: {

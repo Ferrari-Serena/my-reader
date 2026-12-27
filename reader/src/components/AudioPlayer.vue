@@ -54,6 +54,7 @@
 <script setup>
 import { ref, watch, onMounted, onUnmounted, computed } from 'vue'
 import { audioStorageKey } from '../sync/progress.js'
+import { nsKey } from '../storage/namespace.js'
 import { nowIso } from '../sync/clock.js'
 import { noAudioTooltip, isNonBodyReason } from '../utils/audioIndex.js'
 import { chunkOffsets, paragraphIdAt } from '../utils/ttsChunks.js'
@@ -380,7 +381,7 @@ function notifySync() {
 function saveAt(bookId, chapterId, seconds, notify) {
   if (!bookId || !chapterId) return
   try {
-    localStorage.setItem(audioStorageKey(bookId, chapterId),
+    localStorage.setItem(nsKey(audioStorageKey(bookId, chapterId)),
       JSON.stringify({ seconds, updatedAt: nowIso() }))
     if (notify) notifySync()
   } catch { /* quota/private mode */ }
@@ -393,7 +394,7 @@ function savePosition(seconds, notify = false) {
 function savedPosition() {
   if (!props.bookId || !props.chapterId) return 0
   try {
-    const raw = localStorage.getItem(audioStorageKey(props.bookId, props.chapterId))
+    const raw = localStorage.getItem(nsKey(audioStorageKey(props.bookId, props.chapterId)))
     if (!raw) return 0
     const v = JSON.parse(raw)
     // 旧格式是裸秒数（JSON.parse 出来是 number）→ 当 0 处理。

@@ -337,10 +337,11 @@ console.log('\n[Wave 2 失败态文案／缺义提示／纠正]')
     popup.includes('pickCorrection') && popup.includes("emit('correct-sense'") &&
     popup.includes("source === 'corrected'") && popup.includes('已纠正'))
   const rv = read('src/views/ReaderView.vue')
-  t('ReaderView 接纠正事件（本地优先读纠正、写本机、不发云端）',
+  t('ReaderView 接纠正事件（本地优先读纠正、写本机、不发云端；按账号分区 scopedStorage）',
     rv.includes('@correct-sense="onCorrectSense"') &&
-    rv.includes('readCorrection(globalThis.localStorage, payload)') &&
-    rv.includes('writeCorrection(localStorage, payload, rank)') &&
+    rv.includes('scopedStorage') &&
+    rv.includes('readCorrection(scopedStorage(), payload)') &&
+    rv.includes('writeCorrection(scopedStorage(), payload, rank)') &&
     rv.includes("correctedRank === null &&") &&
     rv.includes("cloudSource === 'corrected'"))
 }

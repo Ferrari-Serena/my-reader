@@ -18,6 +18,8 @@
  *   · 生词总量：|vocab.words|；笔记数：记录表里 `note:*` 的条数
  */
 
+import { nsKey } from '../storage/namespace.js'
+
 const DAY_MS = 864e5
 const pad2 = (n) => String(n).padStart(2, '0')
 
@@ -94,9 +96,10 @@ export const VOCAB_KEY = 'reader-vocab-v1'
 export const RECORDS_KEY = 'reader-records-v1'
 
 export function readStatSources(storage = globalThis.localStorage) {
+  // 按当前账号分区读（§8.11）：游客区不加前缀（与旧键逐字一致），账号区带 mrns.<ns>. 前缀
   const out = { vocabOk: false, recordsOk: false, words: [], records: {} }
   try {
-    const raw = storage.getItem(VOCAB_KEY)
+    const raw = storage.getItem(nsKey(VOCAB_KEY))
     const doc = raw ? JSON.parse(raw) : {}
     const words = doc && typeof doc === 'object' && doc.words && typeof doc.words === 'object' && !Array.isArray(doc.words)
       ? doc.words
@@ -105,7 +108,7 @@ export function readStatSources(storage = globalThis.localStorage) {
     out.vocabOk = true
   } catch { out.vocabOk = false }
   try {
-    const raw = storage.getItem(RECORDS_KEY)
+    const raw = storage.getItem(nsKey(RECORDS_KEY))
     const map = raw ? JSON.parse(raw) : {}
     if (!map || typeof map !== 'object' || Array.isArray(map)) throw new Error('bad records')
     out.records = map

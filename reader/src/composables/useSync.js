@@ -24,7 +24,8 @@ import { budgetKeepaliveParts } from '../sync/budget.js'
 import { nextRetryDelay, RETRY_BASE_MS } from '../sync/retry.js'
 import { planRecordMerge, splitRecordKey } from '../sync/records.js'
 import * as recordStore from '../sync/recordStore.js'
-import { loadPendingPublish, reconcileBooksNow } from '../sync/bookSync.js'
+import { loadPendingPublish, reconcileBooksNow, purgeLocallyDeletedBooks, isByoBookId } from '../sync/bookSync.js'
+import { nsKey, currentNs, onNamespaceChange } from '../storage/namespace.js'
 
 const SYNC_BASE = '/api/sync'
 const SYNC_CODE_KEY = 'reader-sync-code'
@@ -47,36 +48,69 @@ const state = reactive({
   conflicts: []    // 最近的同步事件（被远端覆盖 / 被远端删除 / 回推合并），面板可查
 })
 
-// 恢复持久化的同步码
-try { state.code = localStorage.getItem(SYNC_CODE_KEY) || '' } catch { state.code = '' }
+// 恢复持久化的同步码（按当前账号分区，§8.11：游客区无前缀 / 账号区带 mrns.<ns>.）
+try { state.code = localStorage.getItem(nsKey(SYNC_CODE_KEY)) || '' } catch { state.code = '' }
 
 // ── 同步事件小账本（M2 · 4.4「冲突记录可查」）──
 // 只留最近 MAX_CONFLICTS 条；持久化，关页也不丢（否则「昨天被谁覆盖了」永远查不到）。
 const CONFLICTS_KEY = 'reader-sync-conflicts'
 const MAX_CONFLICTS = 20
-try {
-  const raw = localStorage.getItem(CONFLICTS_KEY)
-  const arr = raw ? JSON.parse(raw) : null
-  if (Array.isArray(arr)) state.conflicts = arr.filter(e => e && typeof e === 'object').slice(0, MAX_CONFLICTS)
-} catch { state.conflicts = [] }
+function readStoredConflicts() {
+  try {
+    const raw = localStorage.getItem(nsKey(CONFLICTS_KEY))
+    const arr = raw ? JSON.parse(raw) : null
+    return Array.isArray(arr) ? arr.filter(e => e && typeof e === 'object').slice(0, MAX_CONFLICTS) : []
+  } catch { return [] }
+}
+state.conflicts = readStoredConflicts()
 
 function pushConflict(entry) {
   state.conflicts = [{ at: new Date().toISOString(), ...entry }, ...state.conflicts].slice(0, MAX_CONFLICTS)
-  try { localStorage.setItem(CONFLICTS_KEY, JSON.stringify(state.conflicts)) } catch { /* quota */ }
+  try { localStorage.setItem(nsKey(CONFLICTS_KEY), JSON.stringify(state.conflicts)) } catch { /* quota */ }
 }
 
 /** 清空事件账本（面板上的「Clear」） */
 function clearConflicts() {
   state.conflicts = []
-  try { localStorage.removeItem(CONFLICTS_KEY) } catch { /* ignore */ }
+  try { localStorage.removeItem(nsKey(CONFLICTS_KEY)) } catch { /* ignore */ }
 }
 
 let _autoPulled = false
 let _pushTimer = null
 let _inFlight = false      // 推送防重入
+let _inFlightNs = ''       // 在途推送所属分区（§8.11：切区后回包不得落进新分区）
 let _flushAgain = false    // 推送进行中又来了新变更
 let _flushKeepalive = false // 那次补推是页面卸载触发的（不能靠定时器续跑）
 let _retryDelay = RETRY_BASE_MS // 离线补推的下次等待（M3 · 4.5）；推送成功即复位
+// 账号分区必须经 /me 确认属于当前登录账号后才允许联网同步（§8.11）：
+// 服务端按**会话 cookie** 反推租户，若启动时缓存分区是上一账号而 cookie 已是另一账号，
+// 未确认就 pull/push 会把别人的数据拉进这个分区 / 把本分区数据推给别人。
+let _confirmedNs = ''
+
+/**
+ * 切账号分区（§8.11）：把本模块的内存态换成新分区的——
+ * 同步码 / 冲突账本从新分区读，配对/错误/计数归零，催笔记与设置（recordRev）重读；
+ * 新分区有码就把自动拉取重放一次（不立即发请求：等 useSync 被调用或手动同步）。
+ */
+onNamespaceChange(() => {
+  if (_pushTimer) { clearTimeout(_pushTimer); _pushTimer = null }
+  _confirmedNs = '' // 新分区要先经 /me 确认（tenant 调 confirmAccount）才联网
+  _autoPulled = false
+  _flushAgain = false
+  _flushKeepalive = false
+  _retryDelay = RETRY_BASE_MS
+  try { state.code = localStorage.getItem(nsKey(SYNC_CODE_KEY)) || '' } catch { state.code = '' }
+  state.paired = false
+  state.rejected = 0
+  state.error = ''
+  state.lastSync = null
+  state.pending = 0
+  state.conflicts = readStoredConflicts()
+  state.recordRev++
+  state.progressRev++
+  scheduleRefreshPending()
+  autoPullOnce()
+})
 
 async function storage() {
   return import('../storage/index.js')
@@ -133,15 +167,21 @@ async function apiFetch(path, options = {}) {
   }
 }
 
-/** 远程状态合并进本地。remoteWords 与 remoteTombstones 必须分开传——见 merge.js 的说明 */
-export async function mergeAndApply(vocab, remoteWords, remoteTombstones) {
+/**
+ * 远程状态合并进本地。remoteWords 与 remoteTombstones 必须分开传——见 merge.js 的说明。
+ * opts.keepNs：调用方发起时的账号分区（§8.11）；中途切区就放弃落盘（不把旧账号的词表写进新分区）。
+ */
+export async function mergeAndApply(vocab, remoteWords, remoteTombstones, opts = {}) {
+  const ns = opts && opts.keepNs ? opts.keepNs : currentNs()
   const st = await storage()
+  if (currentNs() !== ns) return { apply: [], remove: [], repush: [] }
   // 第四个参数是本地未推出去的删除台账：远程存活写不得覆盖一条更新的本地删除
   const plan = planMerge(vocab.words.value, remoteWords, remoteTombstones, st.loadTombstones())
 
   // 批量落盘：一次 persist 而不是每条一次（逐条会把整张词表反复 JSON.stringify，合起来是 O(N²)）。
   // 响应式状态放的是**净化后**的那份，否则内存与磁盘口径分叉。
   const applied = await st.addWords(plan.apply.map(p => p.entry))
+  if (currentNs() !== ns) return plan
   for (const [word, entry] of Object.entries(applied)) vocab.words.value[word] = entry
 
   if (plan.remove.length) {
@@ -194,17 +234,59 @@ function markAllRecordsDirty() {
   if (keys.length) recordStore.markRecordDirty(keys)
 }
 
+/**
+ * 云端墓碑里的「账号删书」→ 本机副本跟着删（§8.11.3）。
+ * 只认 kind='book' 且 bk_ 指纹；恒不抛。
+ */
+async function purgeRemoteBookDeletes(remoteTombstones) {
+  const list = (Array.isArray(remoteTombstones) ? remoteTombstones : [])
+    .filter((t) => t && t.kind === 'book' && isByoBookId(String(t.id || '')))
+    .map((t) => ({ id: String(t.id), deletedAt: String(t.deletedAt || '') }))
+  if (!list.length) return
+  try { await purgeLocallyDeletedBooks(list) } catch { /* 删本地副本失败不影响其余同步 */ }
+}
+
+/** 账号分区是否已确认属于当前登录账号（游客区无需确认） */
+function nsConfirmed() {
+  const ns = currentNs()
+  return !ns || _confirmedNs === ns
+}
+
+/**
+ * 确认当前账号分区属于刚登录的账号（tenant 在核对 user.syncCode === 分区码之后调）。
+ * 确认后补放一次启动时被挡住的自动拉取（boot 时分区来自本地缓存，未确认不联网）。
+ */
+function confirmAccount(rawCode, { autoPull = true } = {}) {
+  const clean = (rawCode + '').toUpperCase().replace(/[^A-Z0-9]/g, '')
+  if (clean.length !== CODE_LEN) return false
+  const target = nsKeyTarget(clean)
+  if (!target || target !== currentNs()) return false
+  _confirmedNs = target
+  if (autoPull) autoPullOnce()
+  return true
+}
+
+// 与 storage/namespace.js 的 nsOfCode 同形（8 位主码 → 'u.<CODE>'）；不直接 import 表是为了少一层耦合
+function nsKeyTarget(code) { return code ? 'u.' + code : '' }
+
 /** 拉取 + 合并。返回是否成功（供 autoPullOnce 决定要不要重试） */
 async function pullOnce() {
   if (!state.code) return false
+  if (!nsConfirmed()) return false // 账号分区未经 /me 确认：不拉（防止把别账号数据写进本分区）
+  const ns = currentNs() // 发起时分区（§8.11）：切了账号，回包一律丢弃
   state.pulling = true
   try {
     const data = await apiFetch('/pull')
-    if (!data) return false
+    if (!data || currentNs() !== ns) return false
     const vocab = useVocabulary()
     await vocab.init()
-    const plan = await mergeAndApply(vocab, data.words || {}, data.tombstones || {})
+    if (currentNs() !== ns) return false
+    const plan = await mergeAndApply(vocab, data.words || {}, data.tombstones || {}, { keepNs: ns })
+    if (currentNs() !== ns) return false
     const rplan = mergeRecords(data.records, data.recordTombstones)
+    // 账号删书跨设备（A）：云墓碑 → 把本机副本跟着删（本地未改过时）；已删的进退役名单防复活
+    await purgeRemoteBookDeletes(data.recordTombstones)
+    if (currentNs() !== ns) return false
     if (applyRemoteProgress(data.progress || {}).length) state.progressRev++
     state.lastSync = new Date()
     state.paired = true
@@ -230,17 +312,30 @@ async function pullOnce() {
 
 async function pushNow(options = {}) {
   if (!state.code) return
+  if (!nsConfirmed()) return // 账号分区未经 /me 确认：不推（防止本分区数据推给当前会话账号）
+  const ns = currentNs() // 发起时分区（§8.11）：切了账号，清账/回包不得落到新分区
   if (_inFlight) {
-    _flushAgain = true
-    // 记下这次是不是「页面正在消失」触发的：那种情况下没人再等定时器了
-    if (options.keepalive) _flushKeepalive = true
+    // 在途的是另一分区的推送：不排队补推（别把新分区的数据推出去）
+    if (_inFlightNs === ns) {
+      _flushAgain = true
+      // 记下这次是不是「页面正在消失」触发的：那种情况下没人再等定时器了
+      if (options.keepalive) _flushKeepalive = true
+    }
     return
   }
   _inFlight = true
+  _inFlightNs = ns
   state.pushing = true
 
   const vocab = useVocabulary()
   await vocab.init()
+  if (currentNs() !== ns) {
+    // 中途切区：这一趟作废（别把旧分区的脏词清掉，也别把状态写进新分区）
+    _inFlight = false
+    _inFlightNs = ''
+    state.pushing = false
+    return
+  }
   // 只读不取走：清账要等推送成功（clearDirty），否则关页打断推送时欠推记录会连盘一起丢
   const dirtyKeys = vocab.pendingDirty()
   const st = await storage()
@@ -313,6 +408,7 @@ async function pushNow(options = {}) {
         keepalive: !!options.keepalive,
         body: JSON.stringify(body)
       })
+      if (currentNs() !== ns) return // 中途切区：不把回执/清账落进新分区
       state.lastSync = new Date()
       state.paired = true
       _retryDelay = RETRY_BASE_MS // 推到服务端了 → 退避复位
@@ -352,6 +448,7 @@ async function pushNow(options = {}) {
         keepalive: !!options.keepalive,
         body: JSON.stringify({ entries: pushProgress })
       })
+      if (currentNs() !== ns) return
       state.lastSync = new Date()
     }
   } catch (e) {
@@ -361,7 +458,7 @@ async function pushNow(options = {}) {
     // （它本该只表示「本地版本旧了」）。
     // D16：401（没会话）/403（账号还没认领主码）＝「登录还没就位」，落进下面的有界退避
     // **安静重试**，不当错误（不写 state.error）。服务端不再按未知码回 404，404 分支已撤。
-    if (state.code) {
+    if (state.code && currentNs() === ns) {
       // 4.5 离线队列：网络/5xx 失败不是终点 —— 排一次**有界退避**重试。
       // 已知离线（navigator.onLine === false）时只等 'online' 事件，不空转定时器。
       if (!(typeof navigator !== 'undefined' && navigator.onLine === false)) {
@@ -371,10 +468,11 @@ async function pushNow(options = {}) {
     }
   } finally {
     _inFlight = false
+    _inFlightNs = ''
     state.pushing = false
-    // 只有拿到「推送成功」这一事实才落账；页面在推送途中被销毁时这里根本不会执行，
-    // 脏词因此留在盘上，留给下次冷启动补推（这正是 0.1 要修的场景）
-    if (doneKeys) vocab.clearDirty(doneKeys)
+    // 只有拿到「推送成功」这一事实才落账（且仍在同一分区）；页面在推送途中被销毁时这里根本
+    // 不会执行，脏词因此留在盘上，留给下次冷启动补推（这正是 0.1 要修的场景）
+    if (doneKeys && currentNs() === ns) vocab.clearDirty(doneKeys)
     scheduleRefreshPending()
     if (_flushAgain) {
       _flushAgain = false
@@ -431,6 +529,7 @@ function flushNow() {
  */
 function autoPullOnce() {
   if (_autoPulled || !state.code) return
+  if (!nsConfirmed()) return // 未确认的账号分区：等 confirmAccount 再拉（不提前消耗 _autoPulled）
   _autoPulled = true
   pullOnce().then(ok => {
     if (!ok) { _autoPulled = false; return }
@@ -464,16 +563,13 @@ if (typeof window !== 'undefined') {
 /**
  * 把本机缓存的租户码对齐到账号主码（登录认领 / 接管后由 sync/tenant.js 调）。
  *
- * D16 起本机这份码**只是缓存**（权威在服务端的 `users.sync_code`，客户端永不传码）。
- * 两件事，顺序有讲究：
- *   1) 换缓存 ＋ 本机词表整体标脏：本机生词是**一份全局词表**（不按码分家），
- *      换键后它在服务端属于「新码下还没有的」。不标脏就不会被推上去，
- *      账号那边也就永远看不到这台机器上攒的内容。
- *   2) 先拉后推（与 pullOnce/pushNow 既有姿态一致）：先把新键已有的内容合并进来，
- *      再让本机内容按时间戳去竞争，避免本机旧值把账号里的新值盖掉。
- *
- * 不再留「旧码备份位」（`reader-sync-code-previous`）：那是给「人工输码回退」准备的，
- * 而配对凭据已随 D16 整体退场 —— 留着只是一串再也用不上的码。
+ * 2026-12-27 账号分区（§8.11）后：
+ *   · **认领（claim）**：tenant 先把游客区数据搬进新账号分区并切区，再调本函数 ——
+ *     「本机数据对新账号全是新的」→ 整表标脏推上去（老规矩①）。
+ *   · **接管已有账号（adopt）**：tenant 只切分区（`setNamespace('u.<码>')`），分区内原本就
+ *     有自己的同步码/脏集合；码缺失时走 `attachCode`（**不**整表标脏）—— 不能把别区数据推给本账号。
+ *   · 先拉后推（与 pullOnce/pushNow 既有姿态一致）：先把远端内容合并进来再按时间戳竞争。
+ *   · 不再留「旧码备份位」（`reader-sync-code-previous`）—— 配对凭据随 D16 整体退场。
  */
 async function adoptCode(rawCode) {
   const clean = (rawCode + '').toUpperCase().replace(/[^A-Z0-9]/g, '')
@@ -484,7 +580,7 @@ async function adoptCode(rawCode) {
   state.paired = false
   state.rejected = 0
   state.error = ''
-  try { localStorage.setItem(SYNC_CODE_KEY, clean) } catch { /* quota */ }
+  try { localStorage.setItem(nsKey(SYNC_CODE_KEY), clean) } catch { /* quota */ }
 
   const vocab = useVocabulary()
   await vocab.init()
@@ -493,6 +589,28 @@ async function adoptCode(rawCode) {
   scheduleRefreshPending()
   const ok = await pullOnce()
   // 这次已经拉过了；拉失败就别把标志置真，留给 autoPullOnce 下次重试
+  _autoPulled = ok
+  pushSoon(0)
+  return true
+}
+
+/**
+ * 进入一个「已有主码」的账号分区时绑定缓存码（不整表标脏；只拉一次再把该分区已有的脏条目推出去）。
+ * 分区是新的（从未在本机登录过）时用它把码落盘；分区里早已有码（老会话）时同码直接返回 true。
+ */
+async function attachCode(rawCode) {
+  const clean = (rawCode + '').toUpperCase().replace(/[^A-Z0-9]/g, '')
+  if (clean.length !== CODE_LEN) return false
+  if (clean === state.code) return true
+
+  state.code = clean
+  state.paired = false
+  state.rejected = 0
+  state.error = ''
+  try { localStorage.setItem(nsKey(SYNC_CODE_KEY), clean) } catch { /* quota */ }
+  scheduleRefreshPending()
+  _autoPulled = false
+  const ok = await pullOnce()
   _autoPulled = ok
   pushSoon(0)
   return true
@@ -516,6 +634,8 @@ export function useSync() {
     refreshPending,
     clearConflicts,
     adoptCode,
+    attachCode,
+    confirmAccount,
     syncNow,
     push: pushNow,
     pushSoon,

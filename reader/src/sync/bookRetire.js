@@ -19,12 +19,13 @@
  */
 
 import { isBookId } from '../utils/bookId.js'
+import { nsKey } from '../storage/namespace.js'
 
 const RETIRED_KEY = 'reader-books-retired'
 
 export function loadRetiredBooks() {
   try {
-    const raw = localStorage.getItem(RETIRED_KEY)
+    const raw = localStorage.getItem(nsKey(RETIRED_KEY))
     const arr = raw ? JSON.parse(raw) : null
     return Array.isArray(arr) ? [...new Set(arr.filter((v) => isBookId(v)))] : []
   } catch {
@@ -35,8 +36,8 @@ export function loadRetiredBooks() {
 function writeRetiredBooks(list) {
   try {
     const arr = [...new Set((list || []).filter((v) => isBookId(v)))]
-    if (arr.length) localStorage.setItem(RETIRED_KEY, JSON.stringify(arr))
-    else localStorage.removeItem(RETIRED_KEY) // 空表不留垃圾
+    if (arr.length) localStorage.setItem(nsKey(RETIRED_KEY), JSON.stringify(arr))
+    else localStorage.removeItem(nsKey(RETIRED_KEY)) // 空表不留垃圾
   } catch { /* 配额满：不记也不影响本机阅读 */ }
 }
 

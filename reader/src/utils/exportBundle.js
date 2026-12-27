@@ -14,6 +14,7 @@
 
 import { migrate } from '../storage/schema.js'
 import { READING_POS_PREFIX, AUDIO_POS_PREFIX } from '../sync/progress.js'
+import { scopedStorage } from '../storage/namespace.js'
 
 export const EXPORT_KIND = 'my-reader-backup'
 export const EXPORT_VERSION = 1
@@ -42,7 +43,8 @@ export function progressSyncKey(storageKey) {
  */
 export function collectProgress(store) {
   const out = {}
-  const s = store || (typeof localStorage !== 'undefined' ? localStorage : null)
+  // 默认读当前账号分区（§8.11）：游客区原样；账号区只看该分区前缀下的进度键
+  const s = store || scopedStorage()
   if (!s) return out
   try {
     const n = Number(s.length) || 0
