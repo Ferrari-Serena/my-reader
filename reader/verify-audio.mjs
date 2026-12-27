@@ -197,9 +197,14 @@ console.log('\n[audioCloud — D25 清空音频后的读侧口径：正文仍可
   t('stopAll 先取 wasPlaying 快照再 stopBrowserTTS，存盘判据认 wasPlaying',
     /const wasPlaying = isElementPlaying\([\s\S]{0,300}stopBrowserTTS\(\)[\s\S]{0,700}shouldPersistOnStop\(\{[\s\S]{0,200}wasPlaying/.test(apSrc))
   const rvFollow = readFileSync(new URL('./src/views/ReaderView.vue', import.meta.url), 'utf8')
-  t('滚动跟随用「程序滚动进行中」标记 beginProgScroll',
-    rvFollow.includes('function beginProgScroll') && /beginProgScroll\(\)[\s\S]{0,160}scrollIntoView\(\{ block: 'nearest', behavior: 'smooth' \}\)/.test(rvFollow))
+  t('跟读自动翻页（P3）：followNow 走 pagination.followToElement（按当前句起点页翻页，不再 scrollIntoView）',
+    rvFollow.includes('function followNow()') && rvFollow.includes('pagination.followToElement(el)') &&
+    /watch\(\[currentSentenceKey, playingParaId\], followNow\)/.test(rvFollow) &&
+    !rvFollow.includes('beginProgScroll') && !rvFollow.includes('scrollIntoView'))
   t('不再用 programmaticScrollAt 固定时间窗', !rvFollow.includes('programmaticScrollAt'))
+  t('翻页手势 / 键盘 / 边距 / 重排 收口在 usePagination（composable 独立文件）',
+    rvFollow.includes("from '../composables/usePagination.js'") && rvFollow.includes('usePagination({') &&
+    rvFollow.includes('onManualTurn: () => { following.value = false }'))
 }
 
 // ═══ 阅读器 v2 P2′（方案台账 §8.5.3）：状态不变量单测化 ＋ rAF 时钟 ＋ pendingSeek ═══
@@ -346,9 +351,9 @@ console.log('\n[audioCloud — D25 清空音频后的读侧口径：正文仍可
     rv.includes("'playing-para': !hasSentenceTimings && para.id === playingParaId") &&
     rv.includes('function isPlayingSentence('))
   t('句级高亮 CSS 有 .sentence.playing-sentence', /\.sentence\.playing-sentence\s*\{/.test(rv))
-  t('emit(time) 驱动的 playingParaId 仍保留（v1/滚动跟随）',
+  t('emit(time) 驱动的 playingParaId 仍保留（v1 段落级兜底）',
     rv.includes('const playingParaId = computed') && rv.includes('audioTime.value = t') &&
-    /watch\(playingParaId,/.test(rv))
+    rv.includes('watch([currentSentenceKey, playingParaId], followNow)') && rv.includes('followTargetEl'))
 }
 
 console.log(`\n═══ 结果: ${pass} 通过, ${fail} 失败 ═══`)

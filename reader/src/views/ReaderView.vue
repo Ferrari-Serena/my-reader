@@ -108,15 +108,15 @@
 
     <!-- Reader -->
     <template v-else-if="currentChapter">
-      <article
-        class="chapter-content"
-        @click="onChapterClick"
-        @mouseup="onTextMouseUp"
-        @touchstart.passive="onTouchStart"
-        @touchend.passive="onTouchEnd"
-      >
-        <!-- Image mode -->
-        <template v-if="isImageBook">
+      <!-- 图片书：1 图 1 页；保留滚动 ＋ 章节翻页（滑动手势沿用 onTouch*） -->
+      <div v-if="isImageBook" class="page-stage image-stage">
+        <article
+          class="chapter-content"
+          @click="onChapterClick"
+          @mouseup="onTextMouseUp"
+          @touchstart.passive="onTouchStart"
+          @touchend.passive="onTouchEnd"
+        >
           <div class="image-page" ref="imageContainerRef">
             <img
               :src="imageUrl"
@@ -152,56 +152,73 @@
             <span class="jumper-label">/ {{ totalPages }}</span>
             <button @click="nextChapter" :disabled="currentChapterIndex >= chapters.length - 1" class="jumper-btn">&rarr;</button>
           </div>
-        </template>
+        </article>
+        <!-- 正文末章节切换（产品方案 v1 §3.3）：图片书保留；文本模式由翻页条取代 -->
+        <nav class="chapter-switch" aria-label="章节切换">
+          <button
+            type="button"
+            class="chapter-switch-btn"
+            :disabled="currentChapterIndex <= 0"
+            @click="prevChapter"
+          >← 上一章</button>
+          <button
+            type="button"
+            class="chapter-switch-btn"
+            :disabled="currentChapterIndex >= chapters.length - 1"
+            @click="nextChapter"
+          >下一章 →</button>
+        </nav>
+      </div>
 
-        <!-- Text mode (existing, unchanged) -->
-        <template v-else>
-          <h2 class="chapter-title">{{ currentChapter.title }}</h2>
-          <p
-            v-for="para in currentChapter.paragraphs"
-            :key="para.id"
-            :id="'para-' + para.id"
-            :class="['paragraph', { 'playing-para': !hasSentenceTimings && para.id === playingParaId, 'flash-para': para.id === flashParaId, 'note-lost': !!paraLostNotes(para.id) }]"
-            :title="paraLostTitle(para.id)"
-          >
-            <button
-              v-if="paraStart(para.id) !== null"
-              class="para-play"
-              title="从这里播放"
-              @click.stop="playFromPara(para.id)"
-            >&#x25b6;</button>
-            <template v-for="seg in paraSegments(para)" :key="para.id + ':' + seg.key">
-              <span class="sentence" :class="{ 'playing-sentence': isPlayingSentence(para.id, seg) }">
-                <span
-                  v-for="tok in seg.tokens" :key="para.id + '-' + tok.wi"
-                  :class="['word', noteMarkClass(para.id, tok.wi), Object.fromEntries(
-                    [...(paraWordTags[para.id]?.get(tok.wi) || [])].map(t => [t, true])
-                  )]"
-                  :data-word="tok.word.replace(/^[^a-zA-Z]+|[^a-zA-Z]+$/g, '').toLowerCase()"
-                  :data-para="para.id"
-                  :data-idx="tok.wi"
-                >{{ tok.word }}</span>
-              </span>
-            </template>
-          </p>
-        </template>
-      </article>
-
-      <!-- 正文末章节切换（产品方案 v1 §3.3）：页面只此一处章节切换行；目录只走顶栏「目录」。 -->
-      <nav class="chapter-switch" aria-label="章节切换">
-        <button
-          type="button"
-          class="chapter-switch-btn"
-          :disabled="currentChapterIndex <= 0"
-          @click="prevChapter"
-        >← 上一章</button>
-        <button
-          type="button"
-          class="chapter-switch-btn"
-          :disabled="currentChapterIndex >= chapters.length - 1"
-          @click="nextChapter"
-        >下一章 →</button>
-      </nav>
+      <!-- 文本模式（阅读器 v2 P3 · §8.5.5）：一屏一页 · CSS multicol 分页 -->
+      <div v-else class="page-stage">
+        <div ref="pageViewportRef" class="page-viewport">
+          <div ref="pageClipRef" class="page-clip">
+            <article
+              ref="pageFlowRef"
+              class="chapter-content page-flow"
+              @click="onChapterClick"
+              @mouseup="onTextMouseUp"
+              @touchend.passive="onTextTouchEnd"
+            >
+              <h2 class="chapter-title">{{ currentChapter.title }}</h2>
+              <p
+                v-for="para in currentChapter.paragraphs"
+                :key="para.id"
+                :id="'para-' + para.id"
+                :class="['paragraph', { 'playing-para': !hasSentenceTimings && para.id === playingParaId, 'flash-para': para.id === flashParaId, 'note-lost': !!paraLostNotes(para.id) }]"
+                :title="paraLostTitle(para.id)"
+              >
+                <button
+                  v-if="paraStart(para.id) !== null"
+                  class="para-play"
+                  title="从这里播放"
+                  @click.stop="playFromPara(para.id)"
+                >&#x25b6;</button>
+                <template v-for="seg in paraSegments(para)" :key="para.id + ':' + seg.key">
+                  <span class="sentence" :data-seg="seg.key" :class="{ 'playing-sentence': isPlayingSentence(para.id, seg) }">
+                    <span
+                      v-for="tok in seg.tokens" :key="para.id + '-' + tok.wi"
+                      :class="['word', noteMarkClass(para.id, tok.wi), Object.fromEntries(
+                        [...(paraWordTags[para.id]?.get(tok.wi) || [])].map(t => [t, true])
+                      )]"
+                      :data-word="tok.word.replace(/^[^a-zA-Z]+|[^a-zA-Z]+$/g, '').toLowerCase()"
+                      :data-para="para.id"
+                      :data-idx="tok.wi"
+                    >{{ tok.word }}</span>
+                  </span>
+                </template>
+              </p>
+            </article>
+          </div>
+        </div>
+        <!-- 翻页条（底部页码/按钮）：左右滑动 · 键盘 · 空白边距点按见 usePagination -->
+        <nav class="page-bar" aria-label="翻页">
+          <button type="button" class="page-btn page-prev" :disabled="pageAtStart" @click="turnPage(-1)" aria-label="上一页">‹</button>
+          <span class="page-label" data-page-label>{{ pageLabel }}</span>
+          <button type="button" class="page-btn page-next" :disabled="pageAtEnd" @click="turnPage(1)" aria-label="下一页">›</button>
+        </nav>
+      </div>
 
       <!-- 底部停靠区（2026-10-07 Ferrari 裁 A；2026-10-08 第 17 步块 D-1 收窄）：只剩播放器条 ——
            章内生成入口与生成面板都**撤出阅读器**（D21-b：入口只在 My Books 页）。容器高度由
@@ -327,6 +344,8 @@ import { setHashWord, zhEnter, zhLookup, zhShown, zhAction } from '../utils/zhEv
 import { isOffline } from '../utils/offline.js'
 import { chapterHasAudio, noAudioReason, tocMissingAudio, effectiveRole } from '../utils/audioIndex.js'
 import { shouldReadTitle } from '../utils/chapterTitle.js'
+import { usePagination } from '../composables/usePagination.js'
+import { pageLabelText } from '../utils/pagination.js'
 import { normalizeTimings, sentenceAt, sentenceKeyOf } from '../utils/timings.js'
 import { buildSentenceSegments } from '../utils/sentences.js'
 import { chapterAudioPath, chapterTimingsUrl, fetchCloudIndex, indexUsable } from '../utils/audioCloud.js'
@@ -405,8 +424,21 @@ const {
   set: setReaderSetting,
   reset: resetReaderSettings,
 } = useReaderSettings()
-function onChangeSetting({ key, value }) { setReaderSetting(key, value) }
-function onResetSettings() { resetReaderSettings() }
+function onChangeSetting({ key, value }) {
+  // 字号/行距/字体/页宽会改排版：先记当前页首词，改完重排停在同一词
+  if (key === 'fontSize' || key === 'lineHeight' || key === 'fontFamily' || key === 'pageWidth') {
+    const anchor = pagination.captureAnchorEl()
+    setReaderSetting(key, value)
+    nextTick(() => pagination.relayoutWithAnchor(anchor))
+    return
+  }
+  setReaderSetting(key, value)
+}
+function onResetSettings() {
+  const anchor = pagination.captureAnchorEl()
+  resetReaderSettings()
+  nextTick(() => pagination.relayoutWithAnchor(anchor))
+}
 
 // ── 划线笔记（第 9 步 9.1 / 9.2）────────────────────────────────────
 // 锚点 = {paraId, charStart, charEnd}（段内字符偏移），存进 note 记录。
@@ -599,19 +631,22 @@ const notesPanelGroups = computed(() =>
 function openNotesPanel() { notesPanelOpen.value = true }
 function closeNotesPanel() { notesPanelOpen.value = false }
 
-/** 跳转：换到该笔记所属章（若不同章）再滚到那一段并闪一下 */
+/** 跳转：换到该笔记所属章（若不同章）再翻到那一段所在页并闪一下 */
 function jumpToNote(n) {
   closeNotesPanel()
   const idx = chapters.value.findIndex(c => c.id === n.chapterId)
   if (idx < 0) return
   if (idx !== currentChapterIndex.value) setChapter(idx)
   nextTick(() => {
-    const el = document.getElementById('para-' + n.paraId)
-    if (!el) return
-    el.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    flashParaId.value = n.paraId
-    if (flashTimer) clearTimeout(flashTimer)
-    flashTimer = setTimeout(() => { flashParaId.value = null }, 1500)
+    requestAnimationFrame(() => {
+      const el = document.getElementById('para-' + n.paraId)
+      if (!el) return
+      pagination.relayout()
+      pagination.goToElement(el, { manual: false })
+      flashParaId.value = n.paraId
+      if (flashTimer) clearTimeout(flashTimer)
+      flashTimer = setTimeout(() => { flashParaId.value = null }, 1500)
+    })
   })
 }
 
@@ -988,33 +1023,43 @@ watch(bottomDockRef, (el) => {
 onBeforeUnmount(() => { if (dockRO) dockRO.disconnect() })
 
 const following = ref(true)
-const FOLLOW_STOP_EVENTS = ['wheel', 'touchmove', 'keydown']
-// 程序滚动（scrollIntoView）的识别：滚轮/触屏滑动/键盘直接停跟随；滚动条拖动只有 scroll 事件，
-// 用「程序滚动进行中」标记区分——程序滚动期间及其后 400ms 静默内的 scroll 不算用户滚动。
-// 旧写法「距上次程序滚动 1200ms 内的 scroll 忽略」在平滑滚动较长/回前台系统补发 scroll 时
-// 会把 following 误关（高亮在走、屏幕不动）。
-let progScroll = false
-let progStartTimer = 0
-let progQuietTimer = 0
-let ignoreScrollUntil = 0
-function beginProgScroll() {
-  progScroll = true
-  clearTimeout(progStartTimer)
-  clearTimeout(progQuietTimer)
-  progStartTimer = setTimeout(() => { progScroll = false }, 500)
-}
-function stopFollowing() { following.value = false }
-function onFollowScroll() {
-  if (progScroll) {
-    clearTimeout(progStartTimer)
-    clearTimeout(progQuietTimer)
-    progQuietTimer = setTimeout(() => { progScroll = false }, 400)
-    return
-  }
-  if (document.visibilityState !== 'visible') return
-  if (Date.now() < ignoreScrollUntil) return
-  following.value = false
-}
+
+// ---- 分页阅读（阅读器 v2 P3 · §8.5.5）：一屏一页；跟读自动翻页；翻页条/滑动/键盘/边距 ----
+const pageViewportRef = ref(null)
+const pageClipRef = ref(null)
+const pageFlowRef = ref(null)
+let pendingLastPage = false // 章首往回翻（跨章）→ 新章落到最后一页
+const pagination = usePagination({
+  viewportRef: pageViewportRef,
+  clipRef: pageClipRef,
+  flowRef: pageFlowRef,
+  enabled: () => !isImageBook.value && !!currentChapter.value,
+  chapterKey: computed(() => currentChapter.value?.id || ''),
+  // 用户主动翻页 → 停跟随（起播 / 点段落 ▶ / 回前台恢复跟随时再打开）
+  onManualTurn: () => { following.value = false },
+  // 章首/章末翻不动 → 跨章 (§8.5.5「章内分页，章首/章末可跨章」)
+  onBoundaryTurn: (delta) => {
+    if (delta > 0) nextChapter()
+    else { pendingLastPage = true; prevChapter() }
+  },
+})
+const pageAtStart = computed(() => pagination.page.value <= 0 && currentChapterIndex.value <= 0)
+const pageAtEnd = computed(() => pagination.page.value >= pagination.pages.value - 1 && currentChapterIndex.value >= chapters.value.length - 1)
+const pageLabel = computed(() => pageLabelText(pagination.page.value, pagination.pages.value))
+function turnPage(delta) { pagination.requestTurn(delta, { manual: true }) }
+
+// 切章后（新 DOM 就位）：先按新章重排到第 0 页；若上一动作是「章首往回翻」→ 落最后一页
+watch(() => currentChapter.value?.id, () => {
+  nextTick(() => {
+    requestAnimationFrame(() => {
+      pagination.relayout()
+      if (pendingLastPage) {
+        pendingLastPage = false
+        pagination.goTo(pagination.pages.value - 1, { manual: false })
+      }
+    })
+  })
+})
 
 function paraStart(paraId) {
   const t = audioTimings.value?.paragraphs
@@ -1089,56 +1134,56 @@ function isPlayingSentence(paraId, seg) {
   return currentSentenceKey.value !== '' && currentSentenceKey.value === `${paraId}:${seg.charStart}:${seg.charEnd}`
 }
 
-// 高亮段落变化时滚动跟随——用户滚动或按键后暂停跟随，
-// 点段落 ▶ 或重新起播后恢复。
-watch(playingParaId, (id) => {
-  if (!id || !following.value) return
-  const el = document.getElementById('para-' + id)
-  if (!el) return
-  beginProgScroll()
-  el.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-})
+// 跟读自动翻页（§8.5.5）：跟随开着且正在放 → 「当前句起点所在页」≠ 当前页就翻过去。
+// 句级（timings v2）按句起点；v1 兜底按段落起点。跨页句：按句起点所在页（下一句起点落新页再翻）。
+function followTargetEl() {
+  if (hasSentenceTimings.value && currentSentence.value) {
+    const s = currentSentence.value
+    const paraEl = document.getElementById('para-' + s.paraId)
+    if (!paraEl) return null
+    return paraEl.querySelector(`.sentence[data-seg="${s.charStart}:${s.charEnd}"]`) || paraEl
+  }
+  if (playingParaId.value) return document.getElementById('para-' + playingParaId.value)
+  return null
+}
+function followNow() {
+  if (!following.value || audioTime.value < 0) return
+  const el = followTargetEl()
+  if (el) pagination.followToElement(el)
+}
+watch([currentSentenceKey, playingParaId], followNow)
+watch(following, (on) => { if (on) followNow() })
 
 // ---- 阅读进度持久化 ----
 
-/** 当前视口内第一个可见段落的 index（用于保存阅读位置）。图片模式返回 0。 */
+/** 当前页第一个可见段落的 index（保存阅读位置用；分页版）。图片模式返回 0。 */
 function getCurrentParagraphIndex() {
   if (isImageBook.value) return 0
-  const paras = document.querySelectorAll('.paragraph')
-  for (let i = 0; i < paras.length; i++) {
-    const rect = paras[i].getBoundingClientRect()
-    if (rect.bottom > 0) return i  // 第一个尚未滚出视口的段落
-  }
-  // 所有段落都在视口上方（已滚过章末）→ 返回最后一段
-  return Math.max(0, paras.length - 1)
+  return pagination.currentParagraphIndex()
 }
 
 function saveCurrentPosition() {
   if (!currentChapter.value) return
-  savePosition(bookId.value, currentChapter.value.id, getCurrentParagraphIndex())
+  const pos = pagination.currentPosition()
+  savePosition(bookId.value, currentChapter.value.id, pos.paragraphIndex, pos.paraChar)
 }
 
-/** 等这一章渲染完，滚到第 n 段 */
-function scrollToParagraph(chapterIndex, paragraphIndex) {
-  if (isImageBook.value || paragraphIndex <= 0) return
+/** 等这一章渲染/分页完，翻到第 n 段（＋可选段内字符偏移）所在页（分页版） */
+function scrollToParagraph(chapterIndex, paragraphIndex, paraChar = null) {
+  if (isImageBook.value) return
+  if (paragraphIndex <= 0 && !(typeof paraChar === 'number' && paraChar > 0)) return
   nextTick(() => {
     requestAnimationFrame(() => {
-      const paraId = chapters.value[chapterIndex]?.paragraphs?.[paragraphIndex]?.id
-      if (paraId) {
-        beginProgScroll()
-        document.getElementById('para-' + paraId)?.scrollIntoView({ block: 'nearest' })
-      }
+      pagination.relayout()
+      pagination.goToParagraphIndex(paragraphIndex, { manual: false, paraChar })
     })
   })
 }
 
 function onVisibilityChange() {
   if (document.visibilityState === 'hidden') saveCurrentPosition()
-  else {
-    // 回前台：浏览器恢复视口/地址栏伸缩会补发 scroll，先忽略一段窗口；正在听就恢复跟随
-    ignoreScrollUntil = Date.now() + 1200
-    if (audioTime.value >= 0) following.value = true
-  }
+  // 回前台：正在听就恢复跟随（跟读自动翻页立即对到当前句所在页）
+  else if (audioTime.value >= 0) following.value = true
 }
 
 // ---- 远程阅读位置（别的设备读到哪了）----
@@ -1165,7 +1210,7 @@ watch(() => sync.progressRevision.value, () => {
   // record:false —— 这次跳转是远程位置驱动的。照常记录会拿本地旧位置打上「现在」
   // 的时间戳，等于把刚落地的远程位置立刻盖掉再回推，两边都跟着错。
   setChapter(idx, { record: false })
-  scrollToParagraph(idx, saved.paragraphIndex)
+  scrollToParagraph(idx, saved.paragraphIndex, saved.paraChar)
 })
 
 // ---- 生词本 ----
@@ -1333,6 +1378,10 @@ function onTouchEnd(e) {
     return
   }
   // 手机没有 mouseup：长按选中后由这条把浮条带出来（等系统把 selection 定下来）
+  setTimeout(pickSelection, 180)
+}
+// 文本模式（分页）：翻页手势在 usePagination 里；touchend 只负责把选字浮条带出来
+function onTextTouchEnd() {
   setTimeout(pickSelection, 180)
 }
 
@@ -1780,7 +1829,7 @@ async function loadBook() {
     // 从存档恢复 → 等 DOM 渲染完成后滚动到目标段落（图片模式跳过）
     if (!chapterId.value) {
       const saved = loadPosition(bookId.value)
-      if (saved) scrollToParagraph(targetIndex, saved.paragraphIndex)
+      if (saved) scrollToParagraph(targetIndex, saved.paragraphIndex, saved.paraChar)
     }
   } catch (e) {
     error.value = e.message
@@ -1801,7 +1850,8 @@ function setChapter(index, { record = true } = {}) {
   if (index >= 0 && index < chapters.value.length) {
     // 切章前保存旧章位置（首次加载时 currentChapter 为 null，跳过避免写垃圾数据）
     if (record && currentChapter.value) {
-      savePosition(bookId.value, currentChapter.value.id, getCurrentParagraphIndex())
+      const pos = pagination.currentPosition()
+      savePosition(bookId.value, currentChapter.value.id, pos.paragraphIndex, pos.paraChar)
     }
     currentChapterIndex.value = index
     currentChapter.value = chapters.value[index]
@@ -1893,11 +1943,7 @@ onMounted(() => {
   for (const ev of TOUCH_EVENTS) {
     window.addEventListener(ev, markTouched, { passive: true, once: true })
   }
-  // 用户主动滚动或按键 → 暂停自动跟随；scroll 兜住滚动条拖动等没有 wheel/touchmove 的情况
-  for (const ev of FOLLOW_STOP_EVENTS) {
-    window.addEventListener(ev, stopFollowing, { passive: true })
-  }
-  window.addEventListener('scroll', onFollowScroll, { passive: true })
+  // 用户主动翻页（滑动/按钮/键盘/边距）→ 停跟随：由 usePagination 的 onManualTurn 统一触发
 })
 
 onBeforeUnmount(() => {
@@ -1909,8 +1955,6 @@ onBeforeUnmount(() => {
   window.removeEventListener('scroll', hideNoteBar, true)
   document.removeEventListener('click', onDocClickHideBar)
   for (const ev of TOUCH_EVENTS) window.removeEventListener(ev, markTouched)
-  for (const ev of FOLLOW_STOP_EVENTS) window.removeEventListener(ev, stopFollowing)
-  window.removeEventListener('scroll', onFollowScroll)
 })
 </script>
 
@@ -1918,19 +1962,19 @@ onBeforeUnmount(() => {
 .reader-view {
   max-width: var(--reader-width, 760px);
   margin: 0 auto;
-  /* 底部留白跟着停靠区的**实测**高度走（--dock-h 由 ReaderView 的 ResizeObserver 写）：
-     播放器条的高度随状态文案换行而变，这里就跟着让位，最后几行不会被压在条底下。
-     ⚠️ 底部口径只此一处（--dock-pad）：下面三个断点只改左右内边距 ——
-     2026-10-07 实测：断点里写死底部 88px 会盖掉这里，条一变高正文就被压住。 */
-  --dock-pad: calc(var(--dock-h, 88px) + 16px);
-  padding: 0 16px var(--dock-pad);
+  /* 阅读器 v2 P3（§8.5.5）：分页布局——一屏一页、整页固定高度；顶栏 / 舞台 / 停靠区纵向 flex。
+     舞台高度由 flex 让出（不再靠滚动底部留白 --dock-pad）；左右留白统一走 --page-x。 */
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  --page-x: 16px;
 }
 
-/* 一行顶栏（线框 v0.2 · 屏 2）：阅读页自己的返回条 + 章名，四个兜底分支共用。
-   外壳 App.vue 在 Reader 路由不再重复画顶栏，所以这里 sticky 住，滚动时退路一直在。 */
+/* 一行顶栏（线框 v0.2 · 屏 2）：阅读页自己的返回条 + 章名，四个兜底分支共用。 */
 .reader-topbar {
-  position: sticky;
-  top: 0;
+  flex: 0 0 auto;
+  padding: 0 8px;
   z-index: 90;
   display: flex;
   align-items: center;
@@ -2128,14 +2172,84 @@ onBeforeUnmount(() => {
   cursor: pointer;
 }
 
-/* 底部停靠区（2026-10-07 裁 A；2026-10-08 块 D-1 收窄）：只剩播放器条，仍是 fixed 栈 */
+/* 底部停靠区（2026-10-07 裁 A；2026-10-08 块 D-1 收窄）：只剩播放器条。
+   P3 分页起是 .reader-view 纵向 flex 的最后一块（不再 fixed：舞台高度由 flex 让出） */
 .bottom-dock {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
+  flex: 0 0 auto;
+  position: relative;
   z-index: 150;
   background: var(--paper);
+}
+
+/* ---- 分页（阅读器 v2 P3 · §8.5.5）：一屏一页 · CSS multicol + translateX ---- */
+.page-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.image-stage {
+  display: block;
+  overflow-y: auto;
+  padding: 0 var(--page-x);
+}
+.page-viewport {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 8px var(--page-x);
+  display: flex;
+  overflow: hidden;
+}
+.page-clip {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  /* 横向手势归翻页（usePagination）；纵向留给列表 / 长按选字 */
+  touch-action: pan-y;
+}
+.chapter-content.page-flow {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  column-gap: 0;
+  column-fill: auto;
+  border: 0;
+  transform: translateX(0);
+  transition: transform 180ms cubic-bezier(0.2, 0, 0, 1);
+  will-change: transform;
+}
+.chapter-content.page-flow.no-anim { transition: none; }
+.page-flow .chapter-title { break-after: avoid; }
+.page-flow .paragraph { orphans: 2; widows: 2; }
+.page-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 2px 0 4px;
+  border-top: 1px solid var(--paper-line);
+}
+.page-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--paper-line);
+  border-radius: var(--radius-btn);
+  background: transparent;
+  color: var(--paper-text);
+  font-size: 16px;
+  cursor: pointer;
+}
+.page-btn:disabled { opacity: 0.35; cursor: default; }
+.page-label {
+  min-width: 64px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--paper-muted);
+  font-variant-numeric: tabular-nums;
 }
 .loading-state,
 .error-state {
@@ -2260,7 +2374,7 @@ onBeforeUnmount(() => {
 /* Mobile */
 @media (max-width: 480px) {
   .reader-view {
-    padding: 0 12px var(--dock-pad);
+    --page-x: 12px;
   }
   .paragraph {
     font-size: var(--reader-font-size, 16px);
@@ -2274,7 +2388,7 @@ onBeforeUnmount(() => {
 /* Tablet */
 @media (min-width: 768px) {
   .reader-view {
-    padding: 0 24px var(--dock-pad);
+    --page-x: 24px;
     max-width: var(--reader-width, 720px);
   }
 }
@@ -2282,7 +2396,7 @@ onBeforeUnmount(() => {
 /* Desktop */
 @media (min-width: 1024px) {
   .reader-view {
-    padding: 0 32px var(--dock-pad);
+    --page-x: 32px;
     max-width: var(--reader-width, 760px);
   }
 }

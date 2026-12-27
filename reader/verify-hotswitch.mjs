@@ -258,15 +258,20 @@ console.log('\n[第 17 步块 E — 索引缓存：预取垫首帧 / 拉回写�
   // 2026-10-07 真机实测踩过：留白口径只写在基础规则里，三个断点又各写死一个底部值 →
   // 桌面宽度下媒体查询盖掉它，面板展开时正文被压住。所以这里**逐个 .reader-view 块**查：
   // 每一条 padding 的底值都必须走 --dock-pad，谁写死一个 px 就红。
-  const dockBlocks = view.match(/\.reader-view \{[^}]*\}/g) || []
-  const dockBottoms = dockBlocks.flatMap((b) =>
-    [...b.matchAll(/padding:\s*([^;]+);/g)].map((m) => m[1].trim().split(/\s+/).pop()))
-  t('正文底部留白口径只有一处（各断点不许再写死底部值）',
-    dockBottoms.length >= 2 &&
-    dockBottoms.every((v) => v.includes('var(--dock-pad)')) &&
-    /--dock-pad:\s*calc\(var\(--dock-h, 88px\) \+ 16px\);/.test(view),
-    JSON.stringify({ blocks: dockBlocks.length, bottoms: dockBottoms }))
-  t('正文底部按停靠区实测高度留白（面板展开不会被压住）',
+  // P3 分页（§8.5.5）：不再滚动 → 正文不再靠 --dock-pad 底部留白；改为 .reader-view 纵向 flex
+  // （顶栏 / 舞台 / 翻页条 / 停靠区），舞台 flex:1 min-height:0 自动让出停靠区高度。
+  const readerBlocks = view.match(/\.reader-view \{[^}]*\}/g) || []
+  t('分页布局：.reader-view 固定 100dvh 纵向 flex、无滚动留白 padding（各断点只改 --page-x/max-width）',
+    readerBlocks.length >= 1 &&
+    readerBlocks.every((b) => !/padding:\s*[^;]*--dock-pad/.test(b)) &&
+    /height:\s*100dvh;/.test(readerBlocks[0]) && /flex-direction:\s*column;/.test(readerBlocks[0]) &&
+    /--page-x:\s*12px;/.test(view) && /--page-x:\s*24px;/.test(view) && /--page-x:\s*32px;/.test(view))
+  t('停靠区不再是 fixed（.reader-view flex 的末块）',
+    /\.bottom-dock \{[^}]*flex:\s*0 0 auto;[^}]*position:\s*relative;/.test(view) && !/\.bottom-dock \{[^}]*position:\s*fixed/.test(view))
+  t('舞台让出停靠区高度（.page-stage flex:1 + min-height:0；clip 承接分页）',
+    /\.page-stage \{[^}]*flex:\s*1 1 auto;[^}]*min-height:\s*0;/.test(view) &&
+    /\.page-clip \{[^}]*overflow:\s*hidden;/.test(view))
+  t('停靠区高度实测仍挂在 ResizeObserver（--dock-h 供播放器条自身/测试）',
     /new ResizeObserver\(\(\) => \{[^}]*dockH\.value = el\.offsetHeight/.test(view))
   t('播放器不再自己 fixed（定位交给停靠区）',
     !/\.audio-player \{[\s\S]{0,400}position:\s*fixed/.test(player))

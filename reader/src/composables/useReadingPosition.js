@@ -29,14 +29,13 @@ function notifySync() {
   }
 }
 
-export function savePosition(bookId, chapterId, paragraphIndex) {
+export function savePosition(bookId, chapterId, paragraphIndex, paraChar = null) {
   if (!bookId) return
   try {
-    localStorage.setItem(readingStorageKey(bookId), JSON.stringify({
-      chapterId,
-      paragraphIndex,
-      updatedAt: nowIso()
-    }))
+    const value = { chapterId, paragraphIndex, updatedAt: nowIso() }
+    // §8.4.3：可选 paraChar（段内字符偏移）——分页恢复精确到页；老客户端忽略此字段
+    if (typeof paraChar === 'number' && Number.isFinite(paraChar) && paraChar >= 0) value.paraChar = Math.trunc(paraChar)
+    localStorage.setItem(readingStorageKey(bookId), JSON.stringify(value))
     notifySync()
   } catch { /* quota full / private mode — silently ignore */ }
 }
@@ -48,7 +47,9 @@ export function loadPosition(bookId) {
     const data = JSON.parse(raw)
     // 形状校验：防止脏数据导致后续 findIndex 异常
     if (data && typeof data.chapterId === 'string' && typeof data.paragraphIndex === 'number') {
-      return { chapterId: data.chapterId, paragraphIndex: data.paragraphIndex }
+      const out = { chapterId: data.chapterId, paragraphIndex: data.paragraphIndex }
+      if (typeof data.paraChar === 'number' && Number.isFinite(data.paraChar) && data.paraChar >= 0) out.paraChar = data.paraChar
+      return out
     }
     return null
   } catch { return null }
