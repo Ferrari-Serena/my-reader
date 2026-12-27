@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>my-reader · 分页阅读手机原型（P3）</title>
+<style>
+  /* 阅读器 v2 P3 分页手机原型（§8.5.5）—— 不进主包；只用 dev 服务根 .html。
+     目的：验证「翻页 vs 查词」无冲突＋手机上调阈值/动画；不是最终引擎。 */
+  :root {
+    --paper: #fbf7ec;
+    --paper-ink: #1e2a22;
+    --paper-text: #33443a;
+    --paper-muted: #5f6f63;
+    --paper-line: #DED7C7;
+    --pine: #2f5d46;
+    --highlight-bg: #fff3cd;
+    --text-primary: #1d1d1f;
+    --font-display: 'Source Serif 4', Georgia, 'Noto Serif SC', 'Songti SC', serif;
+    --font-reading: 'Source Serif 4', Georgia, 'Noto Serif SC', 'Songti SC', serif;
+    --reader-font-size: 17px;
+    --reader-line-height: 1.75;
+    --page-x: 24px;
+    --anim-ms: 180ms;
+    --ease: cubic-bezier(0.2, 0, 0, 1);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #1e1a15;
+      --paper-ink: #eae2d2;
+      --paper-text: #E8E4D8;
+      --paper-muted: #B7B1A6;
+      --paper-line: #4a4136;
+      --pine: #7fa88f;
+      --highlight-bg: #3d3520;
+      --text-primary: #f5f5f7;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--paper); color: var(--paper-ink); }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans SC', sans-serif; }
+
+  .proto {
+    height: 100dvh;
+    max-width: 760px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    background: var(--paper);
+    overflow: hidden;
+  }
+  .topbar {
+    flex: 0 0 auto;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 10px;
+    border-bottom: 1px solid var(--paper-line);
+  }
+  .topbar .back { color: var(--pine); font-size: 14px; white-space: nowrap; }
+  .topbar .title {
+    flex: 1; min-width: 0; text-align: center;
+    font-family: var(--font-display); font-size: 14px; font-weight: 600;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .topbar .btn {
+    min-width: 44px; min-height: 36px; padding: 0 6px; border: none; background: none;
+    color: var(--pine); font-size: 13px; cursor: pointer;
+  }
+
+  /* 分页舞台：viewport 的左右内边距＝「纸张空白边距」（点子=翻页）；中间 clip 才是正文页 */
+  .stage { flex: 1 1 auto; min-height: 0; position: relative; overflow: hidden; }
+  .viewport {
+    position: absolute; inset: 0;
+    padding: 8px var(--page-x);
+    display: flex;
+  }
+  .clip {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    /* 禁用浏览器自己的横向滚动/手势；纵向留给长按选区 */
+    touch-action: pan-y;
+  }
+  .paged-flow {
+    width: 100%;
+    height: 100%;
+    column-gap: 0;
+    column-fill: auto;
+    border: 0;
+    font-family: var(--font-reading);
+    font-size: var(--reader-font-size);
+    line-height: var(--reader-line-height);
+    color: var(--text-primary);
+    transform: translateX(0);
+    transition: transform var(--anim-ms) var(--ease);
+    will-change: transform;
+  }
+  .paged-flow.no-anim { transition: none; }
+  .chapter-title {
+    font-family: var(--font-display);
+    font-size: calc(var(--reader-font-size) + 5px);
+    font-weight: 700;
+    line-height: 1.3;
+    margin: 0 0 18px;
+    break-after: avoid;
+  }
+  .paragraph {
+    margin: 0 0 16px;
+    text-align: justify;
+    hyphens: auto;
+    orphans: 2;
+    widows: 2;
+  }
+  .word { cursor: pointer; }
+  .word.looked { background: var(--highlight-bg); border-radius: 3px; }
+
+  /* 底部：固定高度播放器条（模拟 --dock-h）＋翻页条 */
+  .dock { flex: 0 0 auto; border-top: 1px solid var(--paper-line); background: var(--paper); }
+  .player {
+    min-height: 52px; display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; padding: 0 14px; font-size: 13px; color: var(--paper-muted);
+  }
+  .player .play { color: var(--pine); font-size: 15px; font-weight: 600; }
+  .pager {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    padding: 2px 0 8px;
+  }
+  .pager button {
+    min-width: 48px; min-height: 40px; border: 1px solid var(--paper-line);
+    border-radius: 999px; background: transparent; color: var(--paper-text);
+    font-size: 16px; cursor: pointer;
+  }
+  .pager button:disabled { opacity: 0.35; }
+  .pager .page-label { min-width: 64px; text-align: center; font-size: 13px; color: var(--paper-muted); font-variant-numeric: tabular-nums; }
+
+  /* 查词弹层（原型假数据，只验「点词不翻页」） */
+  .lookup {
+    position: fixed; left: 12px; right: 12px; bottom: 112px; z-index: 30;
+    max-width: 736px; margin: 0 auto;
+    background: var(--paper); border: 1px solid var(--paper-line); border-radius: 14px;
+    box-shadow: 0 10px 30px rgba(20, 26, 21, 0.18);
+    padding: 12px 14px;
+  }
+  .lookup .lw { font-family: var(--font-display); font-size: 18px; font-weight: 700; }
+  .lookup .ld { margin-top: 4px; font-size: 13.5px; color: var(--paper-text); line-height: 1.6; }
+  .lookup .la { margin-top: 8px; display: flex; gap: 8px; }
+  .lookup .la button {
+    border: 1px solid var(--paper-line); background: transparent; color: var(--pine);
+    border-radius: 999px; padding: 6px 12px; font-size: 13px; cursor: pointer;
+  }
+
+  /* 调参 / 读数（原型专用） */
+  .debug {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 40;
+    max-width: 760px; margin: 0 auto;
+    background: rgba(20, 26, 21, 0.88); color: #fff;
+    font: 12px/1.6 ui-monospace, Consolas, monospace;
+    padding: 10px 12px;
+    display: none;
+  }
+  .debug.open { display: block; }
+  .debug .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .debug label { display: inline-flex; align-items: center; gap: 6px; }
+  .debug input[type=range] { width: 110px; }
+  .debug .fs-btn {
+    border: 1px solid rgba(255,255,255,0.4); background: transparent; color: #fff;
+    border-radius: 6px; padding: 2px 8px; font-size: 12px; cursor: pointer;
+  }
+  .debug .fs-btn.on { background: #fff; color: #111; }
+  .debug .last { color: #ffd98a; margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="proto" id="proto">
+  <header class="topbar">
+    <span class="back">← 书架</span>
+    <span class="title">Chapter One · The Harbour Light</span>
+    <button class="btn" id="aaBtn" title="原型调参">Aa</button>
+  </header>
+
+  <main class="stage">
+    <div class="viewport" id="viewport">
+      <div class="clip" id="clip">
+        <div class="paged-flow" id="flow"></div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="dock">
+    <div class="player">
+      <span class="play">▶ 播放</span>
+      <span id="playerHint">原型：播放条占位（固定高度）</span>
+    </div>
+    <div class="pager">
+      <button id="prevBtn" aria-label="上一页">‹</button>
+      <span class="page-label" id="pageLabel">1 / 1</span>
+      <button id="nextBtn" aria-label="下一页">›</button>
+    </div>
+  </footer>
+</div>
+
+<div class="lookup" id="lookup" hidden>
+  <div class="lw" id="lookupWord"></div>
+  <div class="ld" id="lookupDef"></div>
+  <div class="la">
+    <button type="button" id="lookupClose">关闭</button>
+    <button type="button">🔊 发音</button>
+    <button type="button">＋ 生词本</button>
+  </div>
+</div>
+
+<div class="debug" id="debug">
+  <div class="row"><span id="dbgStats">…</span></div>
+  <div class="row" style="margin-top:6px">
+    <label>滑动阈值 <input type="range" id="thr" min="20" max="120" step="5" value="40"><span id="thrVal">40px</span></label>
+    <label>动画 <input type="range" id="anim" min="0" max="400" step="20" value="180"><span id="animVal">180ms</span></label>
+  </div>
+  <div class="row" style="margin-top:6px">
+    <span>字号</span>
+    <button class="fs-btn" data-fs="15">S</button>
+    <button class="fs-btn on" data-fs="17">M</button>
+    <button class="fs-btn" data-fs="19">L</button>
+    <span style="opacity:.65">（换字号应停在同一段/词）</span>
+  </div>
+  <div class="last" id="dbgLast">最近操作：—</div>
+</div>
+
+<script type="module">
+// ── 原型正文（自写文本，仅用于分页/交互验证）────────────────────────────────
+const CHAPTER_TITLE = 'Chapter One · The Harbour Light'
+const PARAGRAPHS = [
+  'The morning ferry left the pier before the gulls had finished their first quarrel over the nets. Mira stood by the rail with her ticket folded into a neat square, counting the white houses on the far shore as if they might rearrange themselves when she looked away.',
+  'Halfway across the bay the fog lifted all at once, and the harbour opened beneath it like a page. Boats knocked softly against the quay; a man in a yellow coat waved a rope at nobody in particular; the baker\'s shutters came up with a rattle that carried cleanly over the water.',
+  '"You will need more than that," said the captain, without turning his head. He was a small, weathered man with a voice like a door hinge. "A ticket gets you across. It does not get you back." Mira smiled at the horizon and did not answer him.',
+  'The lighthouse stood on the point where the two breakwaters met, white as a candle and just as patient. Her grandmother had kept its lamp for thirty years, and the keeper\'s house still smelled of lamp oil and lavender. In the bottom drawer of the sideboard there was a brass key that fit a lock nobody remembered.',
+  '码头上的人渐渐多了起来，海风把晾在绳上的蓝布吹得鼓鼓的，像一面没有文字的旗。她想起父亲说过的话：慢一点，先看清潮水往哪儿去。于是她在石阶上坐下来，把鞋带重新系了一遍，又系了一遍。',
+  'By noon the market square was full. A woman in a blue coat sold small jars of honey arranged in rows of seven, and a boy with a wooden cart rattled past with apples piled so high that one rolled off every few steps. Nobody minded. An apple was a fair price for a little excitement.',
+  'Mr. Avery, the postmaster, kept a list of every ship that had ever come into the harbour. The list filled nine notebooks and the tenth was half done. He said that a town remembers itself through what it writes down, and that the sea takes care of the rest.',
+  'When the bell rang the square went quiet for a moment, as if the whole town had drawn breath together. Then the doors opened and the street filled with voices again. Mira put her ticket in her pocket, picked up her bag, and walked toward the lighthouse road.',
+  'The road climbed in a long curve between low stone walls. Blackberries grew over the walls in tangled heaps, and somewhere behind them a dog barked twice and gave up. At the top of the hill the keeper\'s house leaned into the wind like a ship at anchor.',
+  'Inside, nothing had changed and everything had. The table was in the same place, the window still looked out over the bay, and the stairs still creaked on the third step from the top. Mira opened the drawer that used to be locked. The brass key turned in her hand with a small, satisfied click.',
+  'There were no letters in the drawer, only a folded chart of the bay with a pencil line drawn along the outer edge of the reef. Someone had written a date in the corner and underlined it twice. Mira held the paper up to the window, and the afternoon light came through it as if the whole town were holding its breath.',
+  'She climbed the spiral stairs to the lamp room. The glass was clean and the brass rail was warm from the sun. From up there the harbour looked small enough to hold in two hands: the ferry turning at the pier, the market umbrellas, the long grey line of the breakwater.',
+  'When the sun went down she lit the lamp the way her grandmother had taught her, slowly and without hurry. The beam swung out over the water, found the ferry\'s lights, and followed them home. Mira sat in the keeper\'s chair and watched until the first stars came out above the bay.',
+]
+
+// 假词典（原型用；只验点击）
+const FAKE_DEFS = {
+  harbour: 'n. 港口；海港（原型假数据）',
+  harbour2: 'n. 港口；海港（原型假数据）',
+  lighthouse: 'n. 灯塔',
+  ferry: 'n. 渡船；渡轮',
+  pier: 'n. 码头',
+  fog: 'n. 雾',
+  quay: 'n. 码头；驳岸',
+  captain: 'n. 船长',
+  ticket: 'n. 票；入场券',
+  postmaster: 'n. 邮政局长',
+  lighthouse2: 'n. 灯塔',
+}
+const fakeDefOf = (w) => {
+  const k = String(w || '').toLowerCase().replace(/[^a-z]/g, '')
+  if (FAKE_DEFS[k]) return FAKE_DEFS[k]
+  if (k.endsWith('s') && FAKE_DEFS[k.slice(0, -1)]) return FAKE_DEFS[k.slice(0, -1)]
+  return '（原型假数据：这里接真实查词弹窗）'
+}
+
+// ── DOM ────────────────────────────────────────────────────────────────────
+const flow = document.getElementById('flow')
+const clip = document.getElementById('clip')
+const viewport = document.getElementById('viewport')
+const pageLabel = document.getElementById('pageLabel')
+const prevBtn = document.getElementById('prevBtn')
+const nextBtn = document.getElementById('nextBtn')
+const lookup = document.getElementById('lookup')
+const lookupWord = document.getElementById('lookupWord')
+const lookupDef = document.getElementById('lookupDef')
+const dbg = document.getElementById('debug')
+const dbgStats = document.getElementById('dbgStats')
+const dbgLast = document.getElementById('dbgLast')
+const thrEl = document.getElementById('thr')
+const thrVal = document.getElementById('thrVal')
+const animEl = document.getElementById('anim')
+const animVal = document.getElementById('animVal')
+
+// 段落 → <p><span class="sentence"><span class="word" data-idx>…</span></span></p>
+// （DOM 形状对齐 ReaderView 的 .sentence > .word＋data-idx；原型每段当一句，够验点词/选区）
+function buildFlow() {
+  flow.innerHTML = ''
+  const h = document.createElement('h2')
+  h.className = 'chapter-title'
+  h.textContent = CHAPTER_TITLE
+  flow.appendChild(h)
+  for (const text of PARAGRAPHS) {
+    const p = document.createElement('p')
+    p.className = 'paragraph'
+    const sentence = document.createElement('span')
+    sentence.className = 'sentence'
+    const parts = text.split(/(\s+)/)
+    for (let wi = 0; wi < parts.length; wi++) {
+      if (parts[wi] === '') continue
+      const w = document.createElement('span')
+      w.className = 'word'
+      w.dataset.idx = String(wi)
+      w.textContent = parts[wi]
+      sentence.appendChild(w)
+    }
+    p.appendChild(sentence)
+    flow.appendChild(p)
+  }
+}
+
+// ── 分页状态 ────────────────────────────────────────────────────────────────
+const state = {
+  page: 0,
+  pages: 1,
+  pageW: 0,
+  pageH: 0,
+  swipeThreshold: 40,
+  animMs: 180,
+  fontSize: 17,
+  drag: null,
+  longPress: false,
+  suppressClickUntil: 0,
+  lastAction: '—',
+  lookedEl: null,
+  anchorEl: null,
+}
+
+const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n))
+const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now())
+
+function setLast(msg) {
+  state.lastAction = msg
+  dbgLast.textContent = '最近操作：' + msg
+  refreshHud()
+}
+function refreshHud() {
+  dbgStats.textContent = `页 ${state.page + 1}/${state.pages} · 页框 ${state.pageW}×${state.pageH} · 字号 ${state.fontSize}px · 阈值 ${state.swipeThreshold}px · 动画 ${state.animMs}ms`
+  pageLabel.textContent = `${state.page + 1} / ${state.pages}`
+  prevBtn.disabled = state.page <= 0
+  nextBtn.disabled = state.page >= state.pages - 1
+}
+
+function applyTransform(animate = true) {
+  flow.classList.toggle('no-anim', !animate)
+  flow.style.transform = `translateX(${-(state.page * state.pageW)}px)`
+  if (!animate) {
+    // 强制回流后再恢复 transition，避免下一帧仍按无动画走
+    void flow.offsetWidth
+    state.anchorEl = captureAnchor()
+  }
+  refreshHud()
+}
+// 翻页动画结束后刷新「当前页首词」锚点（换字号 / resize 重排时用）
+flow.addEventListener('transitionend', (e) => {
+  if (e.propertyName === 'transform') state.anchorEl = captureAnchor()
+})
+
+/** 测量总页数：用最后一个词的右边界相对 flow 原点的偏移（不依赖 scrollWidth 在各内核的差异） */
+function measurePages() {
+  const words = flow.querySelectorAll('.word')
+  const fr = flow.getBoundingClientRect()
+  let maxRight = 0
+  if (words.length) {
+    const last = words[words.length - 1]
+    const lr = last.getBoundingClientRect()
+    maxRight = lr.right - fr.left
+  }
+  const byScroll = flow.scrollWidth
+  const byLast = maxRight + (maxRight > 0 ? 0 : 0)
+  const w = state.pageW || 1
+  const p1 = Math.ceil(byScroll / w)
+  const p2 = Math.ceil(byLast / w)
+  return Math.max(1, p1, p2)
+}
+
+/** 当前页第一个可见词（重排锚点） */
+function captureAnchor() {
+  const cr = clip.getBoundingClientRect()
+  const words = flow.querySelectorAll('.word')
+  for (let i = 0; i < words.length; i++) {
+    const r = words[i].getBoundingClientRect()
+    if (r.width === 0 && r.height === 0) continue
+    if (r.right > cr.left + 1 && r.left < cr.right - 1 && r.bottom > cr.top + 1 && r.top < cr.bottom - 1) {
+      return words[i]
+    }
+  }
+  return null
+}
+
+function relayout(anchor = null) {
+  const keep = anchor || state.anchorEl || captureAnchor()
+  const cr = clip.getBoundingClientRect()
+  state.pageW = Math.max(1, Math.floor(clip.clientWidth))
+  state.pageH = Math.max(1, Math.floor(clip.clientHeight))
+  flow.style.width = state.pageW + 'px'
+  flow.style.height = state.pageH + 'px'
+  flow.style.columnWidth = state.pageW + 'px'
+  // 先归零再量
+  flow.classList.add('no-anim')
+  flow.style.transform = 'translateX(0px)'
+  state.pages = measurePages()
+  if (keep && flow.contains(keep)) {
+    const fr = flow.getBoundingClientRect()
+    const kr = keep.getBoundingClientRect()
+    const col = Math.floor((kr.left - fr.left + 1) / state.pageW)
+    state.page = clamp(col, 0, state.pages - 1)
+  }
+  state.page = clamp(state.page, 0, state.pages - 1)
+  applyTransform(false)
+  flow.classList.remove('no-anim')
+}
+
+function goTo(page, reason = '') {
+  const target = clamp(page, 0, state.pages - 1)
+  if (target === state.page) {
+    applyTransform(true)
+    return
+  }
+  state.page = target
+  applyTransform(true)
+  // 动画 0ms 时 transitionend 不一定触发 → 超时兜底刷新锚点
+  setTimeout(() => { if (state.page === target && !state.drag) state.anchorEl = captureAnchor() }, Math.max(0, state.animMs) + 60)
+  if (reason) setLast(reason)
+}
+
+function turnBy(delta, reason = '') {
+  if (delta < 0 && state.page <= 0) { setLast('已在第一页（上一页无效）'); applyTransform(true); return }
+  if (delta > 0 && state.page >= state.pages - 1) { setLast('已在最后一页（下一页无效）'); applyTransform(true); return }
+  goTo(state.page + delta, reason || `翻页 ${delta > 0 ? '下一页' : '上一页'}`)
+}
+
+// ── 查词（点词不翻页）───────────────────────────────────────────────────────
+function showLookup(word, el) {
+  if (state.lookedEl) state.lookedEl.classList.remove('looked')
+  state.lookedEl = el
+  if (el) el.classList.add('looked')
+  lookupWord.textContent = word
+  lookupDef.textContent = fakeDefOf(word)
+  lookup.hidden = false
+  setLast(`点词查词：${word}（未翻页）`)
+}
+function hideLookup() {
+  lookup.hidden = true
+  if (state.lookedEl) { state.lookedEl.classList.remove('looked'); state.lookedEl = null }
+}
+
+// ── 指针手势：滑动翻页 / 长按不翻页 / 点词查词 / 边距空白点按翻页 ────────────
+const DRAG_START_PX = 8
+viewport.addEventListener('pointerdown', (e) => {
+  if (e.button !== undefined && e.button !== 0) return
+  if (lookup.contains(e.target)) return
+  state.longPress = false
+  state.drag = {
+    id: e.pointerId, x: e.clientX, y: e.clientY, t: nowMs(),
+    startPage: state.page, dragging: false, moved: false, longPress: false,
+    touch: e.pointerType === 'touch',
+  }
+  if (e.pointerType === 'touch') {
+    const d = state.drag
+    d.lpTimer = setTimeout(() => {
+      if (state.drag === d && !d.moved) {
+        d.longPress = true
+        state.longPress = true
+        setLast('长按：进入选字状态（不翻页）')
+      }
+    }, 420)
+  }
+}, { passive: true })
+
+viewport.addEventListener('pointermove', (e) => {
+  const d = state.drag
+  if (!d || d.id !== e.pointerId) return
+  const dx = e.clientX - d.x
+  const dy = e.clientY - d.y
+  if (!d.moved && Math.hypot(dx, dy) > DRAG_START_PX) {
+    d.moved = true
+    if (d.lpTimer) { clearTimeout(d.lpTimer); d.lpTimer = null }
+    state.suppressClickUntil = nowMs() + 400 // 滑动结束后的 click 一律吞掉
+  }
+  if (d.longPress || state.longPress) return // 选字中：不跟手
+  if (!d.dragging && Math.abs(dx) > DRAG_START_PX && Math.abs(dx) > Math.abs(dy)) {
+    d.dragging = true
+    flow.classList.add('no-anim')
+    hideLookup()
+  }
+  if (d.dragging) {
+    const base = -(state.page * state.pageW)
+    const max = state.pageW * 0.6
+    flow.style.transform = `translateX(${base + clamp(dx, -max, max)}px)`
+    d.lastDx = dx
+  }
+}, { passive: true })
+
+function endDrag(e) {
+  const d = state.drag
+  if (!d || d.id !== e.pointerId) return
+  state.drag = null
+  if (d.lpTimer) { clearTimeout(d.lpTimer); d.lpTimer = null }
+  if (d.longPress || state.longPress) { state.longPress = false; applyTransform(true); return }
+  if (!d.dragging) return // 点按：交给 click
+  const dx = d.lastDx || 0
+  const dt = Math.max(1, nowMs() - d.t)
+  const vx = dx / dt // px/ms
+  const th = state.swipeThreshold
+  const fast = Math.abs(dx) > 16 && Math.abs(vx) > 0.35
+  let delta = 0
+  if (dx <= -th || (fast && dx < 0)) delta = 1
+  else if (dx >= th || (fast && dx > 0)) delta = -1
+  flow.style.transition = ''
+  if (delta === 0) {
+    applyTransform(true)
+    setLast(`滑动未过阈值（dx=${Math.round(dx)}px，阈值 ${th}px）→ 回弹`)
+  } else {
+    turnBy(delta, `滑动翻页（dx=${Math.round(dx)}px，v=${vx.toFixed(2)}px/ms）`)
+  }
+}
+viewport.addEventListener('pointerup', endDrag, { passive: true })
+viewport.addEventListener('pointercancel', endDrag, { passive: true })
+
+// click：滑动后吞掉；点词→查词；点左右空白边距→翻页；其它区域不动作
+viewport.addEventListener('click', (e) => {
+  if (nowMs() < state.suppressClickUntil) {
+    e.stopPropagation()
+    e.preventDefault()
+    return
+  }
+  if (lookup.contains(e.target)) return
+  const wordEl = e.target.closest && e.target.closest('.word')
+  if (wordEl) {
+    const w = wordEl.textContent.trim()
+    if (w && /[A-Za-z0-9\u4e00-\u9fff]/.test(w)) showLookup(w, wordEl)
+    return
+  }
+  const cr = clip.getBoundingClientRect()
+  if (e.clientX < cr.left) { turnBy(-1, '空白边距点按 → 上一页'); return }
+  if (e.clientX > cr.right) { turnBy(1, '空白边距点按 → 下一页'); return }
+  if (!lookup.hidden && !lookup.contains(e.target)) hideLookup()
+}, true)
+
+// ── 键盘 / 底部翻页按钮 ─────────────────────────────────────────────────────
+window.addEventListener('keydown', (e) => {
+  if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return
+  if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); turnBy(1, `键盘 ${e.key}`) }
+  else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); turnBy(-1, `键盘 ${e.key}`) }
+  else if (e.key === 'Escape') hideLookup()
+})
+prevBtn.addEventListener('click', () => turnBy(-1, '按钮 上一页'))
+nextBtn.addEventListener('click', () => turnBy(1, '按钮 下一页'))
+document.getElementById('lookupClose').addEventListener('click', hideLookup)
+
+// ── 调参面板（Aa）＋字号重排锚点 ───────────────────────────────────────────
+document.getElementById('aaBtn').addEventListener('click', () => dbg.classList.toggle('open'))
+thrEl.addEventListener('input', () => {
+  state.swipeThreshold = Number(thrEl.value)
+  thrVal.textContent = state.swipeThreshold + 'px'
+  refreshHud()
+})
+animEl.addEventListener('input', () => {
+  state.animMs = Number(animEl.value)
+  animVal.textContent = state.animMs + 'ms'
+  document.documentElement.style.setProperty('--anim-ms', state.animMs + 'ms')
+  refreshHud()
+})
+for (const btn of document.querySelectorAll('.fs-btn')) {
+  btn.addEventListener('click', () => {
+    for (const b of document.querySelectorAll('.fs-btn')) b.classList.toggle('on', b === btn)
+    const anchor = state.anchorEl || captureAnchor() // 先记旧版式的当前页首词，再改字号
+    state.fontSize = Number(btn.dataset.fs)
+    document.documentElement.style.setProperty('--reader-font-size', state.fontSize + 'px')
+    const before = state.page
+    relayout(anchor)
+    setLast(`换字号 ${state.fontSize}px：重排后锚点保持（原第 ${before + 1} 页 → 现第 ${state.page + 1} 页 / 共 ${state.pages} 页）`)
+  })
+}
+
+// ── 启动 / 重排 ─────────────────────────────────────────────────────────────
+let resizeTimer = null
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer)
+  resizeTimer = setTimeout(() => {
+    const before = state.page
+    relayout(state.anchorEl)
+    setLast(`窗口变化：重排（原第 ${before + 1} 页 → 现第 ${state.page + 1} 页 / 共 ${state.pages} 页）`)
+  }, 150)
+})
+window.addEventListener('orientationchange', () => {
+  clearTimeout(resizeTimer)
+  resizeTimer = setTimeout(() => relayout(), 200)
+})
+
+buildFlow()
+document.fonts.ready.then(() => relayout())
+relayout()
+// 启动自检（供 Playwright 验收用）
+window.__proto = {
+  state,
+  goTo, turnBy, relayout,
+  snapshot: () => ({
+    page: state.page, pages: state.pages, pageW: state.pageW, pageH: state.pageH,
+    label: pageLabel.textContent, lastAction: state.lastAction,
+    lookupOpen: !lookup.hidden, lookupWord: lookupWord.textContent,
+    transform: flow.style.transform,
+  }),
+}
+document.documentElement.dataset.protoReady = '1'
+</script>
+</body>
+</html>
