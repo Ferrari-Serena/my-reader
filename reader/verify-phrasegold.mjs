@@ -97,5 +97,56 @@ console.log('\n[held-out gold v1 · 负例不命中]')
   t('22 条 no_fit 实测句：短语条目存在（走显示门但不应显示本句义）', missing.length === 0)
 }
 
+// ═══ 2. dev v1（调参用；非 held-out） ═══
+console.log('\n[dev gold v1 · 结构/排除/负例]')
+{
+  const dev = JSON.parse(read('gold/phrase-sense-dev.v1.json'))
+  const dItems = dev.items || []
+  const dGp = dItems.filter((i) => i.expected_show === true)
+  const dG0 = dItems.filter((i) => i.expected_show === false)
+  const dNeg = dG0.filter((i) => i.expect_no_hit === true)
+  const dNoFit = dG0.filter((i) => i.expect_no_hit !== true)
+  t('dev：held_out=false／status=dev-v1', dev.held_out === false && dev.status === 'dev-v1')
+  t('dev：140 条＝G+ 80（curated 40／new 40）＋G0 60（no_fit 20＋负例 40）',
+    dItems.length === 140 && dGp.length === 80 && dG0.length === 60 && dNoFit.length === 20 && dNeg.length === 40,
+    `${dItems.length}/${dGp.length}/${dG0.length}/${dNoFit.length}/${dNeg.length}`)
+  t('dev：curated 40／new 40（G+）',
+    dGp.filter((i) => i.stratum.group === 'curated').length === 40 &&
+    dGp.filter((i) => i.stratum.group === 'new').length === 40)
+  const dMethod = dev.method || {}
+  t('dev：双标 κ≥0.80（0.94）＋裁决 5 条', dMethod.agreement_accept_none && dMethod.agreement_accept_none.kappa >= 0.8 && dMethod.adjudicated === 5)
+  const excl = new Set()
+  for (const i of (seed.items || [])) excl.add(norm(i.sentence))
+  for (const i of items) excl.add(norm(i.sentence))
+  for (const [, e] of Object.entries(phrases)) for (const s of e.senses || []) for (const ex of s.examples || []) excl.add(norm(ex.text))
+  const heldP = new Set(items.map((i) => i.phrase_key))
+  const { matchIndex, maxPhraseWords } = buildMatchIndex(phrases)
+  const bad = []
+  const seenP = new Set()
+  for (const it of dItems) {
+    const e = phrases[it.phrase_key]
+    if (!e) { bad.push(`${it.id}: 短语不存在`); continue }
+    if (excl.has(norm(it.sentence))) bad.push(`${it.id}: 与 seed/held-out/例句重叠`)
+    if (heldP.has(it.phrase_key)) bad.push(`${it.id}: 复用 held-out 短语`)
+    if (it.held_out !== false) bad.push(`${it.id}: held_out 非 false`)
+    if (!/^gutenberg:\d+$/.test(it.source_book || '') || /:(863|5200)$/.test(it.source_book)) bad.push(`${it.id}: book`)
+    if (it.expected_show === true) {
+      if (seenP.has(it.phrase_key)) bad.push(`${it.id}: 短语重复（每短语至多 1 句）`)
+      seenP.add(it.phrase_key)
+      const ranks = new Set(e.senses.map((s) => s.rank))
+      if (!Array.isArray(it.acceptable_ranks) || !it.acceptable_ranks.length) bad.push(`${it.id}: acceptable_ranks`)
+      else if (it.acceptable_ranks.some((r) => !Number.isInteger(r) || !ranks.has(r))) bad.push(`${it.id}: 非法 rank`)
+      if (!it.annotator_a || !it.annotator_b) bad.push(`${it.id}: 缺 annotator`)
+    } else if (it.acceptable_ranks !== null) bad.push(`${it.id}: G0 acceptable_ranks 应为 null`)
+  }
+  t('dev：字段/短语存在/rank 合法/署名/每短语≤1/排除 seed+held-out+例句与 held-out 短语', bad.length === 0, bad.slice(0, 5).join(' | '))
+  const negHit = []
+  for (const it of dNeg) {
+    const spans = scanParagraphText(it.sentence, matchIndex, maxPhraseWords, null)
+    if (spans.some((sp) => sp.base === it.phrase_key)) negHit.push(it.id)
+  }
+  t('dev：40 条负例不命中目标短语', negHit.length === 0, negHit.slice(0, 5).join(','))
+}
+
 console.log(`\n${pass} passed, ${fail} failed`)
 if (fail > 0) process.exit(1)
