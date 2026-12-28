@@ -92,7 +92,7 @@ export const DEFAULT_PUBLIC_BOOK_IDS = Object.freeze([])
 
 export const CACHE_SCHEMA_VERSION = 'v4'
 export const PROMPT_VERSION = 'p2-abstain-anchor'
-export const LEXICON_VERSION = 'l2'
+export const LEXICON_VERSION = 'l3'
 export const PHRASE_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000
 export const PHRASE_CACHE_TTL_CRON = '43 4 * * *'
 

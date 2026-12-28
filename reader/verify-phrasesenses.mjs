@@ -34,7 +34,7 @@ import {
   PHRASE_FOLD_EXPAND,
   PHRASE_FOLD_COLLAPSE,
 } from './src/utils/phraseDisplay.js'
-import { separablePatternFor, buildMatchIndex } from './src/utils/phraseSolve.js'
+import { separablePatternFor, buildMatchIndex, resolvePhraseSense } from './src/utils/phraseSolve.js'
 import { GUTENBERG_BOOKS, gutenbergAttribution } from './src/utils/gutenbergAttribution.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -75,17 +75,21 @@ for (const [base, e] of withSenses) {
 }
 t('词组总数 3,297', entries.length === 3297, `实得 ${entries.length}`)
 t('verb+particle 398 条', vp.length === 398, `实得 ${vp.length}`)
-t('带 senses 320 条', withSenses.length === 320, `实得 ${withSenses.length}`)
-t('义项总数 870', senseCount === 870, `实得 ${senseCount}`)
+t('带 senses 3,297 条（320 既有＋2,977 新）', withSenses.length === 3297, `实得 ${withSenses.length}`)
+t('义项总数 5,047（870 既有＋4,177 新）', senseCount === 5047, `实得 ${senseCount}`)
 t('senses 必填 id/rank/zh、rank 唯一、pattern/examples 类型正确', bad.length === 0, bad.slice(0, 5).join(' | '))
 {
   const wn = entries.flatMap(([, e]) => e.senses || []).filter(s => s.src === 'wn').length
   const drafted = entries.flatMap(([, e]) => e.senses || []).filter(s => s.src === 'drafted').length
+  const ecdict = entries.flatMap(([, e]) => e.senses || []).filter(s => s.src === 'ecdict').length
+  const legacy = entries.flatMap(([, e]) => e.senses || []).filter(s => s.src === 'legacy').length
   const withEx = entries.flatMap(([, e]) => e.senses || []).filter(s => Array.isArray(s.examples) && s.examples.length).length
   const restricted = entries.flatMap(([, e]) => e.senses || [])
     .flatMap(s => s.examples || [])
     .filter(ex => /^gutenberg:(863|5200)$/.test(ex.src || '')).length
-  t('来源分布：wn 701／drafted 169', wn === 701 && drafted === 169, `wn=${wn} drafted=${drafted}`)
+  t('来源分布：wn 701／drafted 169／ecdict 4,086／legacy 91',
+    wn === 701 && drafted === 169 && ecdict === 4086 && legacy === 91,
+    `wn=${wn} drafted=${drafted} ecdict=${ecdict} legacy=${legacy}`)
   t('非空 examples 614 个义项（原 637 − 863/5200 受限 23）', withEx === 614, `实得 ${withEx}`)
   t('PG 863／5200 受限例句已停用（0 条）', restricted === 0, `实得 ${restricted}`)
   const allEx = entries.flatMap(([, e]) => e.senses || []).flatMap(s => s.examples || [])
@@ -352,6 +356,63 @@ console.log('\n[Wave 2 失败态文案／缺义提示／纠正]')
     rv.includes('writeCorrection(scopedStorage(), payload, rank)') &&
     rv.includes("correctedRank === null &&") &&
     rv.includes("cloudSource === 'corrected'"))
+}
+
+// ═══ 8. 2,977 新 senses（PD-34 · 2026-12-28 · defs 拆分） ═══
+console.log('\n[2,977 新 senses（defs 拆分 · src ecdict/legacy）]')
+{
+  const isNew = (e) => Array.isArray(e.senses) && e.senses.length > 0 &&
+    e.senses.every(s => s.src === 'ecdict' || s.src === 'legacy')
+  const newEntries = entries.filter(([, e]) => isNew(e))
+  t('2,977 条原无 senses 条目已全部补齐（3,297 = 320 既有＋2,977 新）',
+    newEntries.length === 2977 && withSenses.length === 3297, `实得 ${newEntries.length}`)
+  const badNew = []
+  let single = 0
+  let multi = 0
+  for (const [base, e] of newEntries) {
+    if (e.senses.length === 1) single++
+    else multi++
+    const rankSeen = new Set()
+    const idSeen = new Set()
+    for (const s of e.senses) {
+      if (!Number.isInteger(s.rank) || rankSeen.has(s.rank)) badNew.push(`${base}: rank`)
+      rankSeen.add(s.rank)
+      if (typeof s.id !== 'string' || !s.id.startsWith(`${base}#defs-`) || idSeen.has(s.id)) badNew.push(`${base}: id`)
+      idSeen.add(s.id)
+      if (typeof s.zh !== 'string' || !s.zh.trim()) badNew.push(`${base}: zh`)
+      if (typeof s.cue !== 'string') badNew.push(`${base}: cue 类型`)
+      if (s.reviewed !== false) badNew.push(`${base}: reviewed 应为 false`)
+      if (Array.isArray(s.examples) && s.examples.length) badNew.push(`${base}: 新 senses 不带例句`)
+    }
+    if (e.senses.length === 1) {
+      if (!e.senses[0].cue) badNew.push(`${base}: 单义项缺 cue`)
+      else {
+        try {
+          new RegExp(e.senses[0].cue, 'i')
+        } catch {
+          badNew.push(`${base}: cue 不可编译`)
+        }
+      }
+    } else if (e.senses.some(s => s.cue)) {
+      badNew.push(`${base}: 多义项不该带 cue`)
+    }
+  }
+  t('新 senses 形状：rank 连续唯一／id 稳定／zh 非空／单义项 cue 可编译、多义项无 cue',
+    badNew.length === 0, badNew.slice(0, 5).join(' | '))
+  t('单义项 2,150／多义项 827', single === 2150 && multi === 827, `单 ${single} 多 ${multi}`)
+  const singleEntry = phrases['face up to']
+  const multiEntry = phrases['fall behind']
+  const r1 = resolvePhraseSense(singleEntry, 'She had to face up to the truth.')
+  const r2 = resolvePhraseSense(multiEntry, 'They fall behind in school.')
+  t('单义项新条目本地 L1 → unique 且 rank=1', r1.state === 'unique' && r1.rank === 1)
+  t('多义项新条目本地 L1 → zero（交云端终判）', r2.state === 'zero')
+  t('新 senses 走显示门：单义项 unique → 本句义显示',
+    gateCurrentSense(r1, singleEntry.senses)?.rank === 1)
+  t('一键下线开关：existingSensesApproved=false → 新 senses 全隐藏，回落 词组义＋defs',
+    shownSenses(singleEntry.senses, { existingSensesApproved: false }).length === 0 &&
+    buildPopupModel({
+      phrase: 'face up to', defs: singleEntry.defs, senses: singleEntry.senses, resolution: r1,
+    }, { existingSensesApproved: false }).mode === 'defs')
 }
 
 console.log(`\n${pass} passed, ${fail} failed`)

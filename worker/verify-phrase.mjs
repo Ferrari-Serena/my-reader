@@ -62,6 +62,7 @@ const USER_PROMPT_HASHES = {
 const LEXICON_HASHES = {
   l1: '5def0a2d79694f5e47ede5f81c7e290ffe5984dc574e6110a1523ab8dd089955',
   l2: 'a2a1d6bcaa919b71710f7bd333535e4cd93dac8e1eddeebb7a179bda9c748503',
+  l3: '70a4f783e1dc09d0e7fb9aacdd63a838ecb24c9d38e3d8c418435a3daeb9dd2f',
 }
 
 const GOOD_SENSES = [
@@ -153,7 +154,7 @@ console.log('\n[canonicalPhrasePayload / phraseCacheKey — 摘要不落可读�
   const withModel = await phraseCacheKey(p, base)
   t('模型版本进入缓存键', withModel !== await phraseCacheKey(p, { ...base, model: 'model-b' }))
   t('prompt 版本进入缓存键', withModel !== await phraseCacheKey(p, { ...base, prompt: 'p3' }))
-  t('词表版本进入缓存键', withModel !== await phraseCacheKey(p, { ...base, lexicon: 'l3' }))
+  t('词表版本进入缓存键', withModel !== await phraseCacheKey(p, { ...base, lexicon: 'l9' }))
   t('schema 版本进入缓存键', withModel !== await phraseCacheKey(p, { ...base, schema: 'v9' }))
   t('默认 schema 版本与常量同源', phraseCacheVersions({}, 'model-a').schema === CACHE_SCHEMA_VERSION)
   t('clientVersion 不进入缓存键',
@@ -284,7 +285,7 @@ console.log('\n[parseModelDecision — 只认精确输出]')
     parseModelDecision('', senses).confidence === 'parse_fail' &&
     parseModelDecision('ABSTAIN', senses).confidence === 'uncertain' &&
     parseModelDecision('INSUFFICIENT_CONTEXT', senses).confidence === 'insufficient_context')
-  t('版本常量已定义', CACHE_SCHEMA_VERSION === 'v4' && PROMPT_VERSION === 'p2-abstain-anchor' && LEXICON_VERSION === 'l2')
+  t('版本常量已定义', CACHE_SCHEMA_VERSION === 'v4' && PROMPT_VERSION === 'p2-abstain-anchor' && LEXICON_VERSION === 'l3')
   t('system 提示词说明 ⟦ ⟧ 标出被点 occurrence', SYSTEM_PROMPT.includes('⟦ ⟧'))
   t('markedPhraseSentence 用 ⟦⟧ 框住 anchor；无 anchor 原样',
     markedPhraseSentence({ sentence: 'He put on his fur coat.', anchor: { start: 3, end: 9 } }) === 'He ⟦put on⟧ his fur coat.' &&

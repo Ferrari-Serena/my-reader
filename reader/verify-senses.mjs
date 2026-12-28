@@ -29,14 +29,18 @@ const probe = readJson(join(__dirname, '..', 'generator/output/ch01_probe.json')
 const l1 = readJson(join(__dirname, '..', 'generator/output/ch01_l1.json'))
 
 // ═══ 1. 产品形状：只验有 senses 的条目 ═══
+// 2026-12-28 起：3,297 条均有 senses —— 人工层 320 条（src wn/drafted）在本件按严口径验；
+// 2,977 条新 senses（src ecdict/legacy，defs 拆分生成）由 verify-phrasesenses 的 §8 验。
 console.log('\n[phrases.json senses 形状]')
 const withSenses = Object.entries(phrases).filter(([, entry]) => entry.senses?.length)
-t('产品至少包含 320 条带 senses 的词组', withSenses.length >= 320,
-  `实得 ${withSenses.length}`)
+const curated = withSenses.filter(([, entry]) => (entry.senses || []).every(s => s.src === 'wn' || s.src === 'drafted'))
+t('人工层 320 条带 senses 的词组（另 2,977 新 senses 见 verify-phrasesenses §8）',
+  curated.length === 320 && withSenses.length === 3297,
+  `人工层 ${curated.length}／全部 ${withSenses.length}`)
 
 let senseCount = 0
 let badSense = []
-for (const [base, entry] of withSenses) {
+for (const [base, entry] of curated) {
   if (typeof entry.literal !== 'string') badSense.push(`${base}: literal 缺失或非字符串`)
   for (const sense of entry.senses || []) {
     senseCount++

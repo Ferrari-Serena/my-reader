@@ -2,8 +2,8 @@
  * 词组弹窗显示门与折叠区（细案 v3 §5.4 ／ PD delta §1–§3）。纯函数，不 import Vue。
  *
  * 三分支：
- * - 无 senses（含 2,977 未过闸 A 条目）→ 仅 `词组义`＋defs；
- * - 有 senses 且显示门过（本地 annotated/unique；cloud 校准前不算）→ `本句义`＋`词典义`；
+ * - 无 senses → 仅 `词组义`＋defs（2026-12-28 起 3,297 条均已有 senses；此支仅作旧数据兜底）；
+ * - 有 senses 且显示门过（本地 annotated/unique，或 cloud 已达阈值）→ `本句义`＋`词典义`；
  * - 有 senses 但门不过 → 顶部 `本句义暂未确定，以下为词典释义。`＋`词典义`。
  *
  * 闸 B（既有 870 senses／614 examples／pattern）：2026-12-25 LG 复核通过后
@@ -12,6 +12,9 @@
  *   原著书名＋作者（`gutenbergAttribution`，律师 B3 口径）。
  * 2026-12-28 Ferrari 裁：不另做「熟词僻义」排序/字段/标签；统一走义项列表（按 rank 全列）＋
  * 本句义那条 ★ 标出（`★ ＝ 本句用的这条`）。原 `rareSenseVerified`/`rareSenseLabel` 已删。
+ * 2026-12-28 PD-34：2,977 条无 senses 词组补齐 senses（src `ecdict` 2,906／`legacy` 71，共 4,177 义项；
+ * `reader/tools/build-defs-senses.mjs`）。**一键下线开关**＝`PHRASE_EXISTING_SENSES_APPROVED=false`
+ * （非 `wn` 义项全部隐藏 → `buildPopupModel` 回落 `词组义`＋defs；覆盖新 2,977 与既有 drafted）。
  */
 
 import { gutenbergAttribution } from './gutenbergAttribution.js'
@@ -49,7 +52,7 @@ function flagsOf(opts) {
   return { ...DEFAULT_DISPLAY_FLAGS, ...(opts || {}) }
 }
 
-/** 单个义项是否允许展示：`wn` 需署名声明；其余（drafted 等）需既有义项放行。 */
+/** 单个义项是否允许展示：`wn` 需署名声明；其余（drafted／ecdict／legacy 等）需既有义项放行。 */
 export function senseSourceAllowed(sense, opts = {}) {
   if (!sense) return false
   const o = flagsOf(opts)
