@@ -34,6 +34,7 @@ import {
   callPhraseLlm,
   handlePhraseResolve,
   handlePhraseConfig,
+  phraseCalibration,
 } from './src/phrase.js'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
@@ -255,6 +256,14 @@ console.log('\n[phraseConfigPayload / handlePhraseConfig — 前端缓存代际]
   const wrongMethod = await handlePhraseConfig(req(CONFIG_PATH, 'POST'), env)
   t('非 GET → 405', wrongMethod.status === 405)
   t('别的路径回 null（路由继续 fallthrough）', await handlePhraseConfig(req('/api/dict/word'), env) === null)
+}
+
+console.log('\n[O-6 calibration]')
+{
+  const c = phraseCalibration({ PHRASE_CALIBRATION_P_CORRECT: '0.91', PHRASE_CALIBRATION_VERSION: 'v-test' })
+  t('校准字段可 env 覆盖（version/p/method）', c.calibration_version === 'v-test' && c.p_correct === 0.91 && c.method === 'gold_set')
+  const d = phraseCalibration({})
+  t('默认校准字段有效（0≤p_correct≤1，method=gold_set）', typeof d.p_correct === 'number' && d.p_correct >= 0 && d.p_correct <= 1 && d.method === 'gold_set')
 }
 
 console.log('\n[parseModelDecision — 只认精确输出]')

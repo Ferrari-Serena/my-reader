@@ -22,7 +22,6 @@
               <h4 class="sense-label">本句义</h4>
               <p class="sense-current">{{ currentSense.zh }}</p>
               <p v-if="cloudSourceText" class="sense-source">{{ cloudSourceText }}</p>
-              <p v-if="rareLabel" class="sense-rare">{{ rareLabel }}</p>
             </section>
             <!-- 显示门不过：正在判断本句义时显示轻提示，否则回落句 -->
             <p v-else-if="cloudLoading" class="sense-unresolved sense-loading">正在确定本句义…</p>
@@ -262,7 +261,6 @@ const visibleSenses = computed(() => model.value.senses)
 const currentSense = computed(() => model.value.currentSense)
 const fallbackLine = computed(() => model.value.fallbackLine)
 const fold = computed(() => model.value.fold)
-const rareLabel = computed(() => model.value.rareLabel)
 const foldTitle = PHRASE_FOLD_TITLE
 const foldPatternLabel = PHRASE_FOLD_PATTERN_LABEL
 const foldExamplesLabel = PHRASE_FOLD_EXAMPLES_LABEL
@@ -480,12 +478,6 @@ export default { inheritAttrs: false }
   font-size: 12px;
   color: var(--pine);
   white-space: nowrap;
-}
-
-.sense-rare {
-  margin: 6px 0 0;
-  font-size: 13px;
-  color: var(--muted);
 }
 
 .sense-fallback {

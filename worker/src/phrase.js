@@ -60,6 +60,21 @@ export const MAX_SENSE_ZH = 160
 export const LLM_TIMEOUT_MS = 15_000
 export const CLIENT_VERSION = 2
 
+/**
+ * O-6 confidence 校准（2026-12-28）：用 gold seed 在 qwen4 上实测得到的 p_correct，
+ * 随 cloud 响应回报；method 固定 'gold_set'。环境变量可覆盖（灰度/回滚）。
+ */
+export const CALIBRATION_VERSION = 'gold-seed-v1'
+export const CALIBRATION_METHOD = 'gold_set'
+export const CALIBRATION_P_CORRECT = 0.987 // gold-seed-v1 n=100：cloud selected 77、正确 76（76/77≈98.7%）；非 held-out
+export function phraseCalibration(env = {}) {
+  const version = versionText(env, 'PHRASE_CALIBRATION_VERSION', CALIBRATION_VERSION)
+  const method = versionText(env, 'PHRASE_CALIBRATION_METHOD', CALIBRATION_METHOD)
+  const n = Number(env && env.PHRASE_CALIBRATION_P_CORRECT)
+  const p = Number.isFinite(n) && n >= 0 && n <= 1 ? n : CALIBRATION_P_CORRECT
+  return { calibration_version: version, p_correct: p, method }
+}
+
 /** Hub 模型调用超时：env 覆盖仅在合法区间内取整使用，否则回退默认值。 */
 export function phraseHubTimeoutMs(env) {
   const n = Number(env && env.PHRASE_HUB_TIMEOUT_MS)
@@ -463,7 +478,7 @@ export async function handlePhraseResolve(request, env) {
       .first()
     if (row && payload.senses.some(s => s.rank === row.rank)) {
       await bumpMetric(env, 'cache_hits')
-      return json(cors, { status: 'cloud', rank: row.rank, confidence, source: 'cache' })
+      return json(cors, { status: 'cloud', rank: row.rank, confidence, source: 'cache', ...phraseCalibration(env) })
     }
   } catch (e) {
     console.error('phrase cache read failed (fail-closed):', e && e.message)
@@ -514,7 +529,7 @@ export async function handlePhraseResolve(request, env) {
     console.error('phrase cache write failed:', e && e.message)
   }
 
-  return json(cors, { status: 'cloud', rank: r.rank, confidence, source: 'model' })
+  return json(cors, { status: 'cloud', rank: r.rank, confidence, source: 'model', ...phraseCalibration(env) })
 }
 
 /**

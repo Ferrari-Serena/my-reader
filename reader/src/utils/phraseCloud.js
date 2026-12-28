@@ -393,10 +393,15 @@ export function cloudAnswerFromResponse(data, senses) {
   if (!Number.isInteger(data.rank)) return null
   if (!Array.isArray(senses) || !senses.some(s => s.rank === data.rank)) return null
   const conf = typeof data.confidence === 'string' ? data.confidence : ''
+  const cal = {}
+  if (typeof data.calibration_version === 'string' && data.calibration_version.trim()) cal.calibration_version = data.calibration_version.trim()
+  if (typeof data.p_correct === 'number' && Number.isFinite(data.p_correct) && data.p_correct >= 0 && data.p_correct <= 1) cal.p_correct = data.p_correct
+  if (typeof data.method === 'string' && data.method.trim()) cal.method = data.method.trim()
+  const hasCal = Object.keys(cal).length > 0
   if (conf === 'selected' || conf === 'certain') {
-    return { rank: data.rank, source: data.source === 'cache' ? 'cache' : 'model' }
+    return { rank: data.rank, source: data.source === 'cache' ? 'cache' : 'model', ...(hasCal ? { calibration: cal } : {}) }
   }
-  if (conf === '') return { rank: data.rank, source: 'legacy' }
+  if (conf === '') return { rank: data.rank, source: 'legacy', ...(hasCal ? { calibration: cal } : {}) }
   return null
 }
 
@@ -518,7 +523,7 @@ export async function resolveCloudSense(input, opts = {}) {
       return { status: 'uncertain', rank: null, reason }
     }
     writeCloudCache(storage, payload, answer.rank, versions)
-    return { status: 'cloud', rank: answer.rank, source: answer.source }
+    return { status: 'cloud', rank: answer.rank, source: answer.source, ...(answer.calibration ? { calibration: answer.calibration } : {}) }
   } catch {
     return { status: 'offline', rank: null }
   } finally {

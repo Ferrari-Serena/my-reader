@@ -178,6 +178,10 @@ console.log('\n[cloudAnswerFromResponse — 三代 Worker 兼容]')
   t('表外 rank 不认', cloudAnswerFromResponse({ status: 'cloud', confidence: 'selected', rank: 9 }, SENSES) === null)
   t('非整数不认', cloudAnswerFromResponse({ status: 'cloud', confidence: 'selected', rank: '2' }, SENSES) === null)
   t('非对象不认', cloudRankFromResponse(null, SENSES) === null)
+  const calAns = cloudAnswerFromResponse({ status: 'cloud', confidence: 'selected', rank: 2, source: 'model', calibration_version: 'v1', p_correct: 0.93, method: 'gold_set' }, SENSES)
+  t('校准字段透传（calibration_version/p_correct/method）', calAns && calAns.calibration && calAns.calibration.calibration_version === 'v1' && calAns.calibration.p_correct === 0.93 && calAns.calibration.method === 'gold_set')
+  const badCal = cloudAnswerFromResponse({ status: 'cloud', confidence: 'selected', rank: 2, p_correct: 2 }, SENSES)
+  t('非法 p_correct 丢弃（不置 calibration）', badCal && badCal.calibration === undefined)
 }
 
 console.log('\n[fetchCloudVersions — 本地缓存跟随服务端模型代际]')

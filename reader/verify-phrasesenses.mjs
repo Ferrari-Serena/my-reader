@@ -23,19 +23,16 @@ import {
   PHRASE_FAIL_INSUFFICIENT,
   PHRASE_FAIL_PARSE,
   PHRASE_MISSING_SENSE_HINT,
-  rareSenseLabel,
   senseSourceAllowed,
   PHRASE_ASSET_GATE_B_PASSED,
   PHRASE_EXISTING_SENSES_APPROVED,
   PHRASE_WORDNET_ATTRIBUTION_READY,
-  PHRASE_RARE_SENSE_VERIFIED,
   PHRASE_FALLBACK_LINE,
   PHRASE_FOLD_TITLE,
   PHRASE_FOLD_PATTERN_LABEL,
   PHRASE_FOLD_EXAMPLES_LABEL,
   PHRASE_FOLD_EXPAND,
   PHRASE_FOLD_COLLAPSE,
-  PHRASE_RARE_PREFIX,
 } from './src/utils/phraseDisplay.js'
 import { separablePatternFor, buildMatchIndex } from './src/utils/phraseSolve.js'
 import { GUTENBERG_BOOKS, gutenbergAttribution } from './src/utils/gutenbergAttribution.js'
@@ -106,7 +103,6 @@ console.log('\n[闸 A/B 出厂默认]')
 t('闸 B 放行旗标 true（2026-12-25 例句署名已补）', PHRASE_ASSET_GATE_B_PASSED === true)
 t('既有 senses 放行旗标 true（LG 复核通过 2026-12-25）', PHRASE_EXISTING_SENSES_APPROVED === true)
 t('WordNet 署名声明旗标 true（legalDocs §七 已落）', PHRASE_WORDNET_ATTRIBUTION_READY === true)
-t('熟词僻义验证旗标默认 false', PHRASE_RARE_SENSE_VERIFIED === false)
 t('398 条可分离 pattern 出厂 enabled=false', vp.every(([, e]) => separablePatternFor(e).enabled === false))
 t('buildMatchIndex 出厂 separableIndex 为空', buildMatchIndex(phrases).separableIndex.size === 0)
 
@@ -251,15 +247,25 @@ t('逐字：标题/标签/展开收起',
     gateOpen.fold.available === true && /const foldOpen = ref\(false\)/.test(read('src/components/WordPopup.vue')))
 }
 
-// ═══ 6. 熟词僻义（PD-31 O-1 裁 A） ═══
-console.log('\n[熟词僻义]')
+// ═══ 6. 熟词僻义统一显示（2026-12-28 Ferrari 裁：与义项列表同一逻辑） ═══
+console.log('\n[熟词僻义统一显示]')
 {
-  const rareSense = { rank: 2, zh: '抬头看', src: 'wn', rare: true, commonZh: '查阅' }
-  t('文案前缀逐字', PHRASE_RARE_PREFIX === '熟词僻义：常见义为 ')
-  t('未验证不显示', rareSenseLabel(rareSense, {}) === '')
-  t('验证通过＋已验证常见义才显示', rareSenseLabel(rareSense, { rareSenseVerified: true }) === '熟词僻义：常见义为 查阅')
-  t('rank≠1 不自动当僻义', rareSenseLabel({ rank: 2, zh: 'x', commonZh: '查阅' }, { rareSenseVerified: true }) === '')
-  t('缺常见义不显示', rareSenseLabel({ rank: 2, rare: true }, { rareSenseVerified: true }) === '')
+  const display = read('src/utils/phraseDisplay.js')
+  const senses = [
+    { id: 'x#1', rank: 1, zh: '查阅', src: 'wn' },
+    { id: 'x#2', rank: 2, zh: '抬头看', src: 'wn' },
+  ]
+  const m = buildPopupModel({
+    phrase: 'look up', defs: ['查阅'], senses,
+    resolution: { state: 'unique', rank: 2, hits: [] },
+  }, { wordnetAttributionReady: true, existingSensesApproved: true })
+  t('全部义项按 rank 列出', m.senses.length === 2 && m.senses[0].rank === 1 && m.senses[1].rank === 2)
+  t('本句义＝选中义（UI 由 ★ 标出）', m.currentSense?.rank === 2)
+  t('不再有熟词僻义单独字段/函数/旗标',
+    !('rareLabel' in m) &&
+    !/export\s+function\s+rareSenseLabel/.test(display) &&
+    !/export\s+const\s+PHRASE_RARE/.test(display) &&
+    !/rareSenseVerified\s*:/.test(display))
 }
 
 // ═══ 7. UI 源码边界 ═══
@@ -277,8 +283,10 @@ console.log('\n[UI 源码]')
     popup.indexOf('<template v-else>') > popup.indexOf('v-else-if="hasSimpleDefs"'))
   t('WordPopup 走 buildPopupModel，不再接受 cloud 为本地显示门',
     popup.includes('buildPopupModel(props.phraseInfo)') && !/\['unique', 'annotated', 'cloud'\]/.test(popup))
-  t('WordPopup 使用回落句／折叠区／僻义标签绑定',
-    popup.includes('{{ fallbackLine }}') && popup.includes('v-if="fold.available"') && popup.includes('{{ rareLabel }}'))
+  t('WordPopup 使用回落句／折叠区／词典义列表＋★标本句义（无熟词僻义单独标签）',
+    popup.includes('{{ fallbackLine }}') && popup.includes('v-if="fold.available"') &&
+    popup.includes('isCurrentSense(s)') && popup.includes('sense-star') &&
+    popup.includes('★ ＝ 本句用的这条') && !popup.includes('rareLabel') && !popup.includes('sense-rare'))
   t('WordPopup 折叠区例句渲染署名＋词组高亮 segments',
     popup.includes('{{ ex.attribution }}') && popup.includes('class="fold-attr"') &&
     popup.includes('seg.hit') && popup.includes('ex-phrase') && popup.includes('{{ seg.text }}') &&

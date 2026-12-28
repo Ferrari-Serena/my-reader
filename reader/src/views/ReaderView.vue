@@ -1700,6 +1700,7 @@ async function runPhraseCloud(payloadInput) {
       cloudStatus: 'cloud',
       cloudSource: result.source || 'model',
       cloudReason: '',
+      ...(result.calibration ? { cloudCalibration: result.calibration } : {}),
     }
   } else {
     selectedPhrase.value.resolution = {

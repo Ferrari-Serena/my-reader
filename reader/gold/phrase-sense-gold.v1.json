@@ -1,0 +1,5312 @@
+{
+  "schema_version": 1,
+  "name": "my-reader phrase-sense gold v1 (seed regression)",
+  "created": "2026-12-28",
+  "status": "seed-regression-not-held-out",
+  "note": "由现有 320 条带 senses 词组的 614 条手派例句生成：每短语至多 1 句，取最高 rank 的例句；不是 held-out（正式held-out 金标 O-8/O-15 待补）；不含 G0 负例。",
+  "source_policy": {
+    "books": "Gutenberg 44 本（公版，src=gutenberg:<id>）",
+    "user_books": "不用用户私书；不关联用户",
+    "attribution": "每条带《书名》· 作者"
+  },
+  "counts": {
+    "items": 294,
+    "phrases": 294,
+    "rank1": 73,
+    "rank_gt1": 221
+  },
+  "items": [
+    {
+      "id": "psg-001",
+      "phrase_key": "absorb in",
+      "sentence": "They were looking on the ground, absorbed in thought.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:219",
+      "attribution": "《Heart of Darkness》 · Joseph Conrad",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-002",
+      "phrase_key": "accompany by",
+      "sentence": "But fear was accompanied by another instinct—that of concealment.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:910",
+      "attribution": "《White Fang》 · Jack London",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-003",
+      "phrase_key": "account for",
+      "sentence": "As for sounds, there was the steady drone of the snorers and a small occasional noise, a flickering or pecking that I could in no way account for.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:120",
+      "attribution": "《Treasure Island》 · Robert Louis Stevenson",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-004",
+      "phrase_key": "acquiesce in",
+      "sentence": "Tacitly, she acquiesced in what he felt.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:217",
+      "attribution": "《Sons and Lovers》 · D. H. Lawrence",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-005",
+      "phrase_key": "act up",
+      "sentence": "About Vida's new jabot which made her look thirty-two (Vida's estimate) or twenty-two (Raymie's estimate), Vida's plan to have the high-school Debating Society give a playlet, and the difficulty of keeping the younger boys well behaved on the playground when a big lubber like Cy Bogart acted up so.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:543",
+      "attribution": "《Main Street》 · Sinclair Lewis",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-006",
+      "phrase_key": "add in",
+      "sentence": "Read all, I pray you, with the open mind; and if you can add in any way to the story here told do so, for it is all-important.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:345",
+      "attribution": "《Dracula》 · Bram Stoker",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-007",
+      "phrase_key": "add up",
+      "sentence": "“Of course it’s all valueless, just so much dull and sordid plodding; but it is no more dull and sordid than keeping books at sixty dollars a month, adding up endless columns of meaningless figures until one dies.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1056",
+      "attribution": "《Martin Eden》 · Jack London",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-008",
+      "phrase_key": "advantage in",
+      "sentence": "I see no advantage in consulting Miss Bates.”",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:158",
+      "attribution": "《Emma》 · Jane Austen",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-009",
+      "phrase_key": "advantage over",
+      "sentence": "It gave him a tremendous advantage over his antagonists.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:910",
+      "attribution": "《White Fang》 · Jack London",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-010",
+      "phrase_key": "affected by",
+      "sentence": "I saw no cause for their unhappiness, but I was deeply affected by it.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:84",
+      "attribution": "《Frankenstein; or, The modern Prometheus》 · Mary Wollstonecraft Shelley",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-011",
+      "phrase_key": "back down",
+      "sentence": "Kim tore back down the ditch till he reached a point opposite his second resting-place, slipped across the road like a weasel, and re-coiled himself in the blanket.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:2226",
+      "attribution": "《Kim》 · Rudyard Kipling",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-012",
+      "phrase_key": "back off",
+      "sentence": "They backed off and tried to rehearse.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:543",
+      "attribution": "《Main Street》 · Sinclair Lewis",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-013",
+      "phrase_key": "back up",
+      "sentence": "\"As long as a member of a well-known family is backed up by that family it should be considered--final.\"",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:541",
+      "attribution": "《The Age of Innocence》 · Edith Wharton",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-014",
+      "phrase_key": "beam on",
+      "sentence": "The Badger simply beamed on him.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:289",
+      "attribution": "《The Wind in the Willows》 · Kenneth Grahame",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-015",
+      "phrase_key": "beset by",
+      "sentence": "Buck was beset by three huskies, and in a trice his head and shoulders were ripped and slashed.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:215",
+      "attribution": "《The call of the wild》 · Jack London",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-016",
+      "phrase_key": "blow up",
+      "sentence": "It was blowing up grey again.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:233",
+      "attribution": "《Sister Carrie: A Novel》 · Theodore Dreiser",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-017",
+      "phrase_key": "brag about",
+      "sentence": "I’ve seen men from Chicago sit in a gondola in Venice on a moonlight night and brag about their drainage canal.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:2776",
+      "attribution": "《The Four Million》 · O. Henry",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-018",
+      "phrase_key": "branch off",
+      "sentence": "In silence Mole rowed steadily, and soon they came to a point where the river divided, a long backwater branching off to one side.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:289",
+      "attribution": "《The Wind in the Willows》 · Kenneth Grahame",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-019",
+      "phrase_key": "branch out",
+      "sentence": "Now, if you are well up in your London, you will know that the office of the company is in Fresno Street, which branches out of Upper Swandam Lane, where you found me to-night.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1661",
+      "attribution": "《The Adventures of Sherlock Holmes》 · Arthur Conan Doyle",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-020",
+      "phrase_key": "break down",
+      "sentence": "Before, with her husband, things had seemed to be breaking down in her, but they did not destroy her power to live.",
+      "acceptable_ranks": [
+        5
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 5,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:217",
+      "attribution": "《Sons and Lovers》 · D. H. Lawrence",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-021",
+      "phrase_key": "break in",
+      "sentence": "Nearly all our horses for the English cavalry are brought to India from Australia, and are broken in by the troopers themselves.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:236",
+      "attribution": "《The Jungle Book》 · Rudyard Kipling",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-022",
+      "phrase_key": "break off",
+      "sentence": "“I have broken off with her,” he said.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:217",
+      "attribution": "《Sons and Lovers》 · D. H. Lawrence",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-023",
+      "phrase_key": "break out",
+      "sentence": "Hyde broke out of all bounds and clubbed him to the earth.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:43",
+      "attribution": "《The strange case of Dr. Jekyll and Mr. Hyde》 · Robert Louis Stevenson",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-024",
+      "phrase_key": "break through",
+      "sentence": "Dawn was breaking through the windows and dimming the electric lights.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:910",
+      "attribution": "《White Fang》 · Jack London",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-025",
+      "phrase_key": "break up",
+      "sentence": "How much of the fall of the avalanche is in their anger? of the breaking up of the frozen sea in their displeasure?",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1260",
+      "attribution": "《Jane Eyre: An Autobiography》 · Charlotte Brontë",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-026",
+      "phrase_key": "bridge over",
+      "sentence": "Of course you must bear in mind that I did not have full opportunity of examination such as I should wish; our very friendship makes a little difficulty which not even medical science or custom can bridge over.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:345",
+      "attribution": "《Dracula》 · Bram Stoker",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-027",
+      "phrase_key": "bring about",
+      "sentence": "The discovery was brought about in the strangest way.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1260",
+      "attribution": "《Jane Eyre: An Autobiography》 · Charlotte Brontë",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-028",
+      "phrase_key": "bring back",
+      "sentence": "But amid these varied ornaments there were scattered the trophies which brought back strongly to my recollection the fact that Lord John Roxton was one of the great all-round sportsmen and athletes of his day.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:139",
+      "attribution": "《The Lost World》 · Arthur Conan Doyle",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-029",
+      "phrase_key": "bring down",
+      "sentence": "Bring down my mackintosh and traveling-cloak, and some stout shoes, though we shall do little walking.",
+      "acceptable_ranks": [
+        4
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 4,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:103",
+      "attribution": "《Around the World in Eighty Days》 · Jules Verne",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-030",
+      "phrase_key": "bring in",
+      "sentence": "There was no sign of any violence, and the water was but two feet deep, so that the jury, having regard to his known eccentricity, brought in a verdict of ‘suicide.’",
+      "acceptable_ranks": [
+        4
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 4,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1661",
+      "attribution": "《The Adventures of Sherlock Holmes》 · Arthur Conan Doyle",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-031",
+      "phrase_key": "bring out",
+      "sentence": "They had brought out a first edition of fifteen hundred copies and been dubious of selling it.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1056",
+      "attribution": "《Martin Eden》 · Jack London",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-032",
+      "phrase_key": "bring up",
+      "sentence": "Dick, who had dropped behind us and now brought up the rear, was babbling to himself both prayers and curses as his fever kept rising.",
+      "acceptable_ranks": [
+        4
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 4,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:120",
+      "attribution": "《Treasure Island》 · Robert Louis Stevenson",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-033",
+      "phrase_key": "brush up",
+      "sentence": "And he brushed up his moustache, having in nine months of Green Street domesticity regained almost all his flesh and his assurance.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:4397",
+      "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-034",
+      "phrase_key": "build up",
+      "sentence": "Imagine how a person would feel, after working hard for years and helping to build up a nice town, to have you airily flit in and simply say 'Rotten!' Think that's fair?”",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:543",
+      "attribution": "《Main Street》 · Sinclair Lewis",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-035",
+      "phrase_key": "burn out",
+      "sentence": "Mason, shivering as some one chanced to open the door, asked for more coal to be put on the fire, which had burnt out its flame, though its mass of cinder still shone hot and red.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1260",
+      "attribution": "《Jane Eyre: An Autobiography》 · Charlotte Brontë",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-036",
+      "phrase_key": "burn through",
+      "sentence": "It had almost burnt through when I reached the opening into the shaft.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:35",
+      "attribution": "《The Time Machine》 · H. G. Wells",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-037",
+      "phrase_key": "bustle about",
+      "sentence": "She bustled about, making calls.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:543",
+      "attribution": "《Main Street》 · Sinclair Lewis",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-038",
+      "phrase_key": "butt in",
+      "sentence": "As it slipped from my hand, I had to butt in the dark with my head—I could hear the Morlock’s skull ring—to recover it.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:35",
+      "attribution": "《The Time Machine》 · H. G. Wells",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-039",
+      "phrase_key": "call back",
+      "sentence": "Calling back the servant, therefore, she commissioned him, though in so breathless an accent as made her almost unintelligible, to fetch his master and mistress home instantly.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1342",
+      "attribution": "《Pride and Prejudice》 · Jane Austen",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-040",
+      "phrase_key": "call off",
+      "sentence": "Darcy was writing, and Miss Bingley, seated near him, was watching the progress of his letter, and repeatedly calling off his attention by messages to his sister.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1342",
+      "attribution": "《Pride and Prejudice》 · Jane Austen",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-041",
+      "phrase_key": "call on",
+      "sentence": "I called on him to stay.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:84",
+      "attribution": "《Frankenstein; or, The modern Prometheus》 · Mary Wollstonecraft Shelley",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-042",
+      "phrase_key": "call out",
+      "sentence": "“They’ve called out the police.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:233",
+      "attribution": "《Sister Carrie: A Novel》 · Theodore Dreiser",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-043",
+      "phrase_key": "calm down",
+      "sentence": "“Yes, of course; to go to Constantinople until they are used to the idea and everything has calmed down.”",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:2641",
+      "attribution": "《A Room with a View》 · E. M. Forster",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-044",
+      "phrase_key": "carry on",
+      "sentence": "He saw her bosom rise and fall, her eyes darkening with anger, and taking no notice of the taunt, he asked quietly: “Are you carrying on a flirtation with Bosinney?”",
+      "acceptable_ranks": [
+        4
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 4,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:4397",
+      "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-045",
+      "phrase_key": "carry out",
+      "sentence": "The other plan must be carried out; an opening in the walls of the pagoda must be made.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:103",
+      "attribution": "《Around the World in Eighty Days》 · Jules Verne",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-046",
+      "phrase_key": "catch on",
+      "sentence": "Her skirt caught on a barb; he carefully freed it.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:543",
+      "attribution": "《Main Street》 · Sinclair Lewis",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-047",
+      "phrase_key": "catch up",
+      "sentence": "A year and a half of it might enable you to catch up that additional six months.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1056",
+      "attribution": "《Martin Eden》 · Jack London",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-048",
+      "phrase_key": "center on",
+      "sentence": "Her opinionation seemed dead; she had no apparent desire for escape; her brooding centered on Hugh.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:543",
+      "attribution": "《Main Street》 · Sinclair Lewis",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-049",
+      "phrase_key": "check in",
+      "sentence": "He was checked in his transports by the churches ringing out the lustiest peals he had ever heard.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:46",
+      "attribution": "《A Christmas Carol in Prose; Being a Ghost Story of Christmas》 · Charles Dickens",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-050",
+      "phrase_key": "cheer up",
+      "sentence": "“Cheer up, old man,” whispered his companion.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:233",
+      "attribution": "《Sister Carrie: A Novel》 · Theodore Dreiser",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-051",
+      "phrase_key": "chip in",
+      "sentence": "The water-supply cove chipped in: “You’re quite right, Simms.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:8164",
+      "attribution": "《My man Jeeves》 · P. G. Wodehouse",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-052",
+      "phrase_key": "circle around",
+      "sentence": "He thrust her off with his shoulder, and, his retreat cut off and still intent on regaining the sled, he altered his course in an attempt to circle around to it.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:910",
+      "attribution": "《White Fang》 · Jack London",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-053",
+      "phrase_key": "clean up",
+      "sentence": "It was not only that he had to do so much household work, for even the cooking, cleaning up slops, bed-making and fire-lighting ere long devolved upon him, but his business no longer prospered.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:2084",
+      "attribution": "《The Way of All Flesh》 · Samuel Butler",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-054",
+      "phrase_key": "clear up",
+      "sentence": "Then the girl had returned to her task of clearing up the kitchen for the night and he had taken his lantern and gone on his usual round outside the house.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:4517",
+      "attribution": "《Ethan Frome》 · Edith Wharton",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-055",
+      "phrase_key": "coil in",
+      "sentence": "In the English boats two tubs are used instead of one; the same line being continuously coiled in both tubs.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:2701",
+      "attribution": "《Moby Dick; Or, The Whale》 · Herman Melville",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-056",
+      "phrase_key": "come about",
+      "sentence": "And to such as these, so long as they came about his chambers, he never marked a shade of change in his demeanour.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:43",
+      "attribution": "《The strange case of Dr. Jekyll and Mr. Hyde》 · Robert Louis Stevenson",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-057",
+      "phrase_key": "come along",
+      "sentence": "They stood staring at each other in the steamy heat, redolent of the mushy scent of earth, of potted geranium, and of vines coming along fast.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:4397",
+      "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-058",
+      "phrase_key": "come around",
+      "sentence": "“I got to drink when Saturday night comes around.”",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1056",
+      "attribution": "《Martin Eden》 · Jack London",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-059",
+      "phrase_key": "come back",
+      "sentence": "Gradually my mind came back again, my pulses quieted down to a more natural time, and I was once more in possession of myself.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:120",
+      "attribution": "《Treasure Island》 · Robert Louis Stevenson",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-060",
+      "phrase_key": "come down",
+      "sentence": "“Your people,” he said, “ought to come down in their price to me, considering that I shall be the first to build.”",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:4397",
+      "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-061",
+      "phrase_key": "come forward",
+      "sentence": "Several witnesses were called who had known her for many years, and they spoke well of her; but fear and hatred of the crime of which they supposed her guilty rendered them timorous and unwilling to come forward.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:84",
+      "attribution": "《Frankenstein; or, The modern Prometheus》 · Mary Wollstonecraft Shelley",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-062",
+      "phrase_key": "come in",
+      "sentence": "When once, in a housewifely frenzy for getting rid of things, she raged, “Why don't you give these away?” he solemnly defended them, “Well, you can't tell; they might come in handy some day.”",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:543",
+      "attribution": "《Main Street》 · Sinclair Lewis",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-063",
+      "phrase_key": "come off",
+      "sentence": "Arthur’s father is better, and wants the marriage to come off soon.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:345",
+      "attribution": "《Dracula》 · Bram Stoker",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-064",
+      "phrase_key": "come on",
+      "sentence": "Rain and darkness came on together.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:2641",
+      "attribution": "《A Room with a View》 · E. M. Forster",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-065",
+      "phrase_key": "come out",
+      "sentence": "“Things will come out all right.”",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:233",
+      "attribution": "《Sister Carrie: A Novel》 · Theodore Dreiser",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-066",
+      "phrase_key": "come over",
+      "sentence": "A change had come over me.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:43",
+      "attribution": "《The strange case of Dr. Jekyll and Mr. Hyde》 · Robert Louis Stevenson",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-067",
+      "phrase_key": "come through",
+      "sentence": "A sound—the vague murmur of a woman's movements—was coming through the door.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:4397",
+      "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-068",
+      "phrase_key": "come up",
+      "sentence": "Your name happened to come up in conversation, in connection with the miniatures you have lent to the exhibition at the Dudley.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:174",
+      "attribution": "《The Picture of Dorian Gray》 · Oscar Wilde",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-069",
+      "phrase_key": "condense into",
+      "sentence": "I condensed into a few sentences the Professor's narrative.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:139",
+      "attribution": "《The Lost World》 · Arthur Conan Doyle",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-070",
+      "phrase_key": "contract in",
+      "sentence": "A tree, contracting in the cool of the night, made a loud noise.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:910",
+      "attribution": "《White Fang》 · Jack London",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-071",
+      "phrase_key": "convert into",
+      "sentence": "CHAPTER XIII JOLYON FINDS OUT WHERE HE IS Jolyon stood at the window in Holly’s old night nursery, converted into a studio, not because it had a north light, but for its view over the prospect away to the Grand Stand at Epsom.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:4397",
+      "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-072",
+      "phrase_key": "cool down",
+      "sentence": "After a few months, when he is cooled down, if you want to, you can get the job of drivin’ delivery-wagon for him.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1056",
+      "attribution": "《Martin Eden》 · Jack London",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-073",
+      "phrase_key": "count on",
+      "sentence": "“You can count on me for all that sort of thing, Corky,” I said.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:8164",
+      "attribution": "《My man Jeeves》 · P. G. Wodehouse",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-074",
+      "phrase_key": "cut back",
+      "sentence": "“Well, I’d like to, but—” We went on, cutting back again over the Park toward the West Hundreds.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:64317",
+      "attribution": "《The Great Gatsby》 · F. Scott Fitzgerald",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-075",
+      "phrase_key": "cut down",
+      "sentence": "Twenty years old, and cut down like grass—to have no life at all!",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:4397",
+      "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-076",
+      "phrase_key": "cut in",
+      "sentence": "Kim cut in with a snort.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:2226",
+      "attribution": "《Kim》 · Rudyard Kipling",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-077",
+      "phrase_key": "cut off",
+      "sentence": "The family was so cut off from the world actually.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:217",
+      "attribution": "《Sons and Lovers》 · D. H. Lawrence",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-078",
+      "phrase_key": "cut out",
+      "sentence": "Let's cut out jabbing at each other.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:543",
+      "attribution": "《Main Street》 · Sinclair Lewis",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-079",
+      "phrase_key": "die down",
+      "sentence": "The sun had come out and the wind had died down.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:233",
+      "attribution": "《Sister Carrie: A Novel》 · Theodore Dreiser",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-080",
+      "phrase_key": "die out",
+      "sentence": "And yet he sometimes felt as if the family bolt was shot, their possessive instinct dying out.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:4397",
+      "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-081",
+      "phrase_key": "drop off",
+      "sentence": "He thought of trying to live by his pen, but his writing had dropped off long ago; he no longer had an idea in his head.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:2084",
+      "attribution": "《The Way of All Flesh》 · Samuel Butler",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-082",
+      "phrase_key": "drop out",
+      "sentence": "And very soon he was thinking: 'Dash it! she's going beyond me!' His limit-six hundred-was exceeded; he dropped out of the bidding.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:4397",
+      "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-083",
+      "phrase_key": "end up",
+      "sentence": "I call them apes, but they carried sticks and stones in their hands and jabbered talk to each other, and ended up by tyin' our hands with creepers, so they are ahead of any beast that I have seen in my wanderin's.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:139",
+      "attribution": "《The Lost World》 · Arthur Conan Doyle",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-084",
+      "phrase_key": "fall apart",
+      "sentence": "A log fell apart with a loud spluttering noise.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:910",
+      "attribution": "《White Fang》 · Jack London",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-085",
+      "phrase_key": "fall back on",
+      "sentence": "Between us, with much trouble, we managed to hoist him upstairs, and laid him on his bed, where his head fell back on the pillow as if he were almost fainting.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 3,
+        "separable": true
+      },
+      "source_book": "gutenberg:120",
+      "attribution": "《Treasure Island》 · Robert Louis Stevenson",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-086",
+      "phrase_key": "fall out",
+      "sentence": "It fell out as Wemmick had told me it would, that I had an early opportunity of comparing my guardian’s establishment with that of his cashier and clerk.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1400",
+      "attribution": "《Great Expectations》 · Charles Dickens",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-087",
+      "phrase_key": "fall through",
+      "sentence": "There was a gleam of light when the brother of Bicky’s pawnbroker offered ten dollars, money down, for an introduction to old Chiswick, but the deal fell through, owing to its turning out that the chap was an anarchist and intended to kick the old boy instead of shaking hands with him.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:8164",
+      "attribution": "《My man Jeeves》 · P. G. Wodehouse",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-088",
+      "phrase_key": "figure out",
+      "sentence": "Only, I'm not idiot enough to pay more than the government makes me pay, and Sam and I were just figuring out whether all automobile expenses oughn't to be exemptions.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:543",
+      "attribution": "《Main Street》 · Sinclair Lewis",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-089",
+      "phrase_key": "fill in",
+      "sentence": "We filled in the time by opening one of our food tins and making sure of our breakfast.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:139",
+      "attribution": "《The Lost World》 · Arthur Conan Doyle",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-090",
+      "phrase_key": "fill out",
+      "sentence": "For again Starbuck’s downcast eyes lighted up with the stubbornness of life; the subterranean laugh died away; the winds blew on; the sails filled out; the ship heaved and rolled as before.",
+      "acceptable_ranks": [
+        4
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 4,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:2701",
+      "attribution": "《Moby Dick; Or, The Whale》 · Herman Melville",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-091",
+      "phrase_key": "fill up",
+      "sentence": "“On examining my dwelling, I found that one of the windows of the cottage had formerly occupied a part of it, but the panes had been filled up with wood.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:84",
+      "attribution": "《Frankenstein; or, The modern Prometheus》 · Mary Wollstonecraft Shelley",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-092",
+      "phrase_key": "find out",
+      "sentence": "I happened to find out that you’re taking Miss Baker to tea.”",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:64317",
+      "attribution": "《The Great Gatsby》 · F. Scott Fitzgerald",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-093",
+      "phrase_key": "fit in",
+      "sentence": "He was trying to fit in the drawer.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:217",
+      "attribution": "《Sons and Lovers》 · D. H. Lawrence",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-094",
+      "phrase_key": "follow up",
+      "sentence": "Knightley was to come at such a time, and follow up the beginning she was to make.—She was forced to speak, and to speak cheerfully too.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:158",
+      "attribution": "《Emma》 · Jane Austen",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-095",
+      "phrase_key": "get across",
+      "sentence": "But he could not get across to her.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:217",
+      "attribution": "《Sons and Lovers》 · D. H. Lawrence",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-096",
+      "phrase_key": "get ahead",
+      "sentence": "“Jimmy was bound to get ahead.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:64317",
+      "attribution": "《The Great Gatsby》 · F. Scott Fitzgerald",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-097",
+      "phrase_key": "get along",
+      "sentence": "Now, you get along to bed!”",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1400",
+      "attribution": "《Great Expectations》 · Charles Dickens",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-098",
+      "phrase_key": "get around",
+      "sentence": "“It is rather large to get around in a week,” answered Ames, pleasantly.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:233",
+      "attribution": "《Sister Carrie: A Novel》 · Theodore Dreiser",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-099",
+      "phrase_key": "get away",
+      "sentence": "Matter of principle: ought not to let her get away with it.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:543",
+      "attribution": "《Main Street》 · Sinclair Lewis",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-100",
+      "phrase_key": "get back",
+      "sentence": "“I should like to get back at them somehow; they’ve given me a bad enough time.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:8164",
+      "attribution": "《My man Jeeves》 · P. G. Wodehouse",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-101",
+      "phrase_key": "get by",
+      "sentence": "She was so excited that she got up and tried to get by him again.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:233",
+      "attribution": "《Sister Carrie: A Novel》 · Theodore Dreiser",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-102",
+      "phrase_key": "get down",
+      "sentence": "We've simply got to get down to work.”",
+      "acceptable_ranks": [
+        5
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 5,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:543",
+      "attribution": "《Main Street》 · Sinclair Lewis",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-103",
+      "phrase_key": "get in",
+      "sentence": "“The train gets in at half-past six,” she replied emphatically.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:217",
+      "attribution": "《Sons and Lovers》 · D. H. Lawrence",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-104",
+      "phrase_key": "get off",
+      "sentence": "\"Only some letters I'd forgotten, and wanted to get off before dinner.\"",
+      "acceptable_ranks": [
+        4
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 4,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:541",
+      "attribution": "《The Age of Innocence》 · Edith Wharton",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-105",
+      "phrase_key": "get on",
+      "sentence": "“How are you getting on?”",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1661",
+      "attribution": "《The Adventures of Sherlock Holmes》 · Arthur Conan Doyle",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-106",
+      "phrase_key": "get out",
+      "sentence": "If a name gets out, or the watching is suspected, it may have very serious consequences.”",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:4397",
+      "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-107",
+      "phrase_key": "get over",
+      "sentence": "I got over the stile without a word, and meant to leave him calmly.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1260",
+      "attribution": "《Jane Eyre: An Autobiography》 · Charlotte Brontë",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-108",
+      "phrase_key": "get through",
+      "sentence": "She sincerely wished he could get through the summer.",
+      "acceptable_ranks": [
+        4
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 4,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:233",
+      "attribution": "《Sister Carrie: A Novel》 · Theodore Dreiser",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-109",
+      "phrase_key": "get together",
+      "sentence": "Let me tell you----” “----isn't a theater-play; it's a serious effort to have us get together on fundamentals.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:543",
+      "attribution": "《Main Street》 · Sinclair Lewis",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-110",
+      "phrase_key": "get up",
+      "sentence": "He got up from his arm-chair and went to the piano.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:2084",
+      "attribution": "《The Way of All Flesh》 · Samuel Butler",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-111",
+      "phrase_key": "give away",
+      "sentence": "To one so secretive as Soames the thought of reentry into quiet possession of his own property with nothing given away to the world was intensely alluring.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:4397",
+      "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-112",
+      "phrase_key": "give back",
+      "sentence": "Again it was given back, long and harsh.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:217",
+      "attribution": "《Sons and Lovers》 · D. H. Lawrence",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-113",
+      "phrase_key": "give in",
+      "sentence": "I gave in the cheque myself, and said I had every reason to believe it was a forgery.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:43",
+      "attribution": "《The strange case of Dr. Jekyll and Mr. Hyde》 · Robert Louis Stevenson",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-114",
+      "phrase_key": "give off",
+      "sentence": "The burning heather had been extinguished, but the level ground towards Ottershaw was blackened as far as one could see, and still giving off vertical streamers of smoke.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:36",
+      "attribution": "《The war of the worlds》 · H. G. Wells",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-115",
+      "phrase_key": "give out",
+      "sentence": "Once I looked into that bay, Jim Hawkins, and seen no schooner--well, I’m tough, but I gave out.",
+      "acceptable_ranks": [
+        4
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 4,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:120",
+      "attribution": "《Treasure Island》 · Robert Louis Stevenson",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-116",
+      "phrase_key": "give up",
+      "sentence": "He came down to Gateshead about three weeks ago and wanted missis to give up all to him.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1260",
+      "attribution": "《Jane Eyre: An Autobiography》 · Charlotte Brontë",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-117",
+      "phrase_key": "go about",
+      "sentence": "The shore would compel him to go about, and the contact would be broken.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1056",
+      "attribution": "《Martin Eden》 · Jack London",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-118",
+      "phrase_key": "go after",
+      "sentence": "There’s a lot of things coming to me if I want to go after them.”",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:233",
+      "attribution": "《Sister Carrie: A Novel》 · Theodore Dreiser",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-119",
+      "phrase_key": "go ahead",
+      "sentence": "We are travelling fast, and as we have no driver with us to carry tales, we go ahead of scandal; but I daresay that fear of the evil eye will follow hard behind us all the way.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:345",
+      "attribution": "《Dracula》 · Bram Stoker",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-120",
+      "phrase_key": "go along",
+      "sentence": "During the first days, they went along smoothly enough.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:103",
+      "attribution": "《Around the World in Eighty Days》 · Jules Verne",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-121",
+      "phrase_key": "go around",
+      "sentence": "He would go around to Fitzgerald and Moy’s and get a cigar.",
+      "acceptable_ranks": [
+        4
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 4,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:233",
+      "attribution": "《Sister Carrie: A Novel》 · Theodore Dreiser",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-122",
+      "phrase_key": "go away",
+      "sentence": "Now he was going away.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:217",
+      "attribution": "《Sons and Lovers》 · D. H. Lawrence",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-123",
+      "phrase_key": "go back",
+      "sentence": "One might have gone back six hundred years.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:2641",
+      "attribution": "《A Room with a View》 · E. M. Forster",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-124",
+      "phrase_key": "go by",
+      "sentence": "A gaunt, red-haired labourer, with a dogged jaw and chin, but quite blank blue eyes, he went by the name of Israel Gow, and was the one silent servant on that deserted estate.",
+      "acceptable_ranks": [
+        4
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 4,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:204",
+      "attribution": "《The innocence of Father Brown》 · G. K. Chesterton",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-125",
+      "phrase_key": "go down",
+      "sentence": "Not that he had many, personally, the rate of interest was too wretched; but he should advise his Companies—consols would assuredly go down.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:4397",
+      "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-126",
+      "phrase_key": "go into",
+      "sentence": "I’ll go into business again, and we’ll be happy.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:233",
+      "attribution": "《Sister Carrie: A Novel》 · Theodore Dreiser",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-127",
+      "phrase_key": "go off",
+      "sentence": "Did he know of their intending to go off?",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1342",
+      "attribution": "《Pride and Prejudice》 · Jane Austen",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-128",
+      "phrase_key": "go on",
+      "sentence": "All the lights were going on in West Egg now; the electric trains, men-carrying, were plunging home through the rain from New York.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:64317",
+      "attribution": "《The Great Gatsby》 · F. Scott Fitzgerald",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-129",
+      "phrase_key": "go out",
+      "sentence": "At last both slept: the fire and the candle went out.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1260",
+      "attribution": "《Jane Eyre: An Autobiography》 · Charlotte Brontë",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-130",
+      "phrase_key": "go over",
+      "sentence": "Again he went over the scene, and again he hated her.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:217",
+      "attribution": "《Sons and Lovers》 · D. H. Lawrence",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-131",
+      "phrase_key": "go through",
+      "sentence": "“And then if that little real estate deal I’ve got on goes through, we’ll get married,” he said with a great show of earnestness, the while he took his place before the mirror and began brushing his hair.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:233",
+      "attribution": "《Sister Carrie: A Novel》 · Theodore Dreiser",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-132",
+      "phrase_key": "go up",
+      "sentence": "Oh! they must have those—only the price of things had gone up so!",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:4397",
+      "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-133",
+      "phrase_key": "grow up",
+      "sentence": "The neighborhood was growing up fast.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1056",
+      "attribution": "《Martin Eden》 · Jack London",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-134",
+      "phrase_key": "hand down",
+      "sentence": "I answered “Yes,” and was then lifted out; my trunk was handed down, and the coach instantly drove away.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1260",
+      "attribution": "《Jane Eyre: An Autobiography》 · Charlotte Brontë",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-135",
+      "phrase_key": "hand in",
+      "sentence": "Then he handed in his lamp and got his umbrella, which he had bought at an auction for one-and-six.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:217",
+      "attribution": "《Sons and Lovers》 · D. H. Lawrence",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-136",
+      "phrase_key": "hand out",
+      "sentence": "He approached Hurstwood, who handed out the tickets.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:233",
+      "attribution": "《Sister Carrie: A Novel》 · Theodore Dreiser",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-137",
+      "phrase_key": "hand over",
+      "sentence": "“Hand it over here,” said the Dodo.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:11",
+      "attribution": "《Alice's Adventures in Wonderland》 · Lewis Carroll",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-138",
+      "phrase_key": "hang around",
+      "sentence": "Then Grey Beaver took a knife from a sheath that hung around his neck, and went into the thicket and cut a stick.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:910",
+      "attribution": "《White Fang》 · Jack London",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-139",
+      "phrase_key": "hang on",
+      "sentence": "It puzzled him, and he pondered it as if life and death hung on the solution.",
+      "acceptable_ranks": [
+        4
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 4,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1056",
+      "attribution": "《Martin Eden》 · Jack London",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-140",
+      "phrase_key": "hang out",
+      "sentence": "She turned into her bedroom and hung out of the window to cool her face, which had suddenly grown very hot.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:4397",
+      "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-141",
+      "phrase_key": "hang up",
+      "sentence": "He went into the passage, hung up his hat and coat.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:217",
+      "attribution": "《Sons and Lovers》 · D. H. Lawrence",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-142",
+      "phrase_key": "hold back",
+      "sentence": "I am so glad that she consented to hold back and let us men do the work.",
+      "acceptable_ranks": [
+        4
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 4,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:345",
+      "attribution": "《Dracula》 · Bram Stoker",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-143",
+      "phrase_key": "hold on",
+      "sentence": "Slowly wading through the meadows of brit, the Pequod still held on her way north-eastward towards the island of Java; a gentle air impelling her keel, so that in the surrounding serenity her three tall tapering masts mildly waved to that languid breeze, as three mild palms on a plain.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:2701",
+      "attribution": "《Moby Dick; Or, The Whale》 · Herman Melville",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-144",
+      "phrase_key": "hold out",
+      "sentence": "“He said something about a schooner that’s gettin’ ready to go off to some outlandish place to look for buried treasure, that he’d sail on her if his money held out.”",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1056",
+      "attribution": "《Martin Eden》 · Jack London",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-145",
+      "phrase_key": "hold up",
+      "sentence": "She was pale and trembling, but she held up and looked inquiringly.",
+      "acceptable_ranks": [
+        5
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 5,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1056",
+      "attribution": "《Martin Eden》 · Jack London",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-146",
+      "phrase_key": "in a body",
+      "sentence": "“If all these people came in a body and spat at me, what would you do, Jane?”",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 3,
+        "separable": false
+      },
+      "source_book": "gutenberg:1260",
+      "attribution": "《Jane Eyre: An Autobiography》 · Charlotte Brontë",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-147",
+      "phrase_key": "keep away",
+      "sentence": "It is better for people to keep away from Oz, unless they have business with him.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:55",
+      "attribution": "《The Wonderful Wizard of Oz》 · L. Frank Baum",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-148",
+      "phrase_key": "keep back",
+      "sentence": "They had nearly reached the first rock when they heard a rough voice cry out, “Keep back!”",
+      "acceptable_ranks": [
+        4
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 4,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:55",
+      "attribution": "《The Wonderful Wizard of Oz》 · L. Frank Baum",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-149",
+      "phrase_key": "keep off",
+      "sentence": "Under the grey heavens, whose drizzle just kept off, the dark concourse gathered to see the show.",
+      "acceptable_ranks": [
+        4
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 4,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:4397",
+      "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-150",
+      "phrase_key": "keep on",
+      "sentence": "You must keep on at your studies.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:2776",
+      "attribution": "《The Four Million》 · O. Henry",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-151",
+      "phrase_key": "keep out",
+      "sentence": "If you want to keep out of trouble, you’ll steer clear of him, that’s my talk.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:910",
+      "attribution": "《White Fang》 · Jack London",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-152",
+      "phrase_key": "keep up",
+      "sentence": "“The game’s going on rather better now,” she said, by way of keeping up the conversation a little.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:11",
+      "attribution": "《Alice's Adventures in Wonderland》 · Lewis Carroll",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-153",
+      "phrase_key": "kick off",
+      "sentence": "Carol kicked off her silver slippers, and ignored the universal glance at her arches.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:543",
+      "attribution": "《Main Street》 · Sinclair Lewis",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-154",
+      "phrase_key": "knock down",
+      "sentence": "Next instant, the heavy eye-splice in the rope’s final end flew out of the stark-empty tub, knocked down an oarsman, and smiting the sea, disappeared in its depths.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:2701",
+      "attribution": "《Moby Dick; Or, The Whale》 · Herman Melville",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-155",
+      "phrase_key": "knock out",
+      "sentence": "Bicky seemed pretty well knocked out, so I put in a word.",
+      "acceptable_ranks": [
+        6
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 6,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:8164",
+      "attribution": "《My man Jeeves》 · P. G. Wodehouse",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-156",
+      "phrase_key": "lay off",
+      "sentence": "There were already a couple of score of passengers aboard, some of whom had expended their last money in securing a passage, but the captain lay off the Blackwater until five in the afternoon, picking up passengers until the seated decks were even dangerously crowded.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:36",
+      "attribution": "《The war of the worlds》 · H. G. Wells",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-157",
+      "phrase_key": "lay out",
+      "sentence": "The inhabitants were all doing well, it seemed, and all emulously hoping to do better still, and laying out the surplus of their gains in coquetry; so that the shop fronts stood along that thoroughfare with an air of invitation, like rows of smiling saleswomen.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:43",
+      "attribution": "《The strange case of Dr. Jekyll and Mr. Hyde》 · Robert Louis Stevenson",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-158",
+      "phrase_key": "leave out",
+      "sentence": "“Leave out the two last lines, and there is no reason why you should not write it into your book.”",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:158",
+      "attribution": "《Emma》 · Jane Austen",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-159",
+      "phrase_key": "let down",
+      "sentence": "“Yes, and her petticoat; I hope you saw her petticoat, six inches deep in mud, I am absolutely certain, and the gown which had been let down to hide it not doing its office.”",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1342",
+      "attribution": "《Pride and Prejudice》 · Jane Austen",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-160",
+      "phrase_key": "let in",
+      "sentence": "I have just opened the window, to let in a little air and sunshine; for everything gets so damp in apartments that are seldom inhabited; the drawing-room yonder feels like a vault.”",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1260",
+      "attribution": "《Jane Eyre: An Autobiography》 · Charlotte Brontë",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-161",
+      "phrase_key": "let off",
+      "sentence": "Ellen told him that he might take a house in some small street, say near the “Elephant and Castle,” for 17s. or 18s. a week, and let off the two top floors for 10s., keeping the back parlour and shop for themselves.",
+      "acceptable_ranks": [
+        4
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 4,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:2084",
+      "attribution": "《The Way of All Flesh》 · Samuel Butler",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-162",
+      "phrase_key": "let out",
+      "sentence": "It was old enough now, and dreary enough, for nobody lived in it but Scrooge, the other rooms being all let out as offices.",
+      "acceptable_ranks": [
+        4
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 4,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:46",
+      "attribution": "《A Christmas Carol in Prose; Being a Ghost Story of Christmas》 · Charles Dickens",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-163",
+      "phrase_key": "lie down",
+      "sentence": "I think I must go and lie down.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:174",
+      "attribution": "《The Picture of Dorian Gray》 · Oscar Wilde",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-164",
+      "phrase_key": "light up",
+      "sentence": "The young farmer’s face lighted up as he saw his friend.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:217",
+      "attribution": "《Sons and Lovers》 · D. H. Lawrence",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-165",
+      "phrase_key": "live on",
+      "sentence": "People said that he resembled Byron—at least that his head was Byronic; but he was a bearded, tranquil Byron, who might live on a thousand years without growing old.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:103",
+      "attribution": "《Around the World in Eighty Days》 · Jules Verne",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-166",
+      "phrase_key": "look after",
+      "sentence": "But he’ll look after him, I know.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:217",
+      "attribution": "《Sons and Lovers》 · D. H. Lawrence",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-167",
+      "phrase_key": "look ahead",
+      "sentence": "And looking ahead, the prospect of her life made her feel as if she were buried alive.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:217",
+      "attribution": "《Sons and Lovers》 · D. H. Lawrence",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-168",
+      "phrase_key": "look around",
+      "sentence": "Then we’ll look around for a room for you.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:233",
+      "attribution": "《Sister Carrie: A Novel》 · Theodore Dreiser",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-169",
+      "phrase_key": "look back",
+      "sentence": "As he looked back upon man moving through history, he was haunted by a feeling of loss.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:174",
+      "attribution": "《The Picture of Dorian Gray》 · Oscar Wilde",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-170",
+      "phrase_key": "look down on",
+      "sentence": "Pappleworth and Paul looking down on them from the far end of the room.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 3,
+        "separable": true
+      },
+      "source_book": "gutenberg:217",
+      "attribution": "《Sons and Lovers》 · D. H. Lawrence",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-171",
+      "phrase_key": "look forward to",
+      "sentence": "She looked forward to their entrance as the point on which all her chance of pleasure for the evening must depend.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 3,
+        "separable": true
+      },
+      "source_book": "gutenberg:1342",
+      "attribution": "《Pride and Prejudice》 · Jane Austen",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-172",
+      "phrase_key": "look into",
+      "sentence": "I shall look into the matter between this and then.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1661",
+      "attribution": "《The Adventures of Sherlock Holmes》 · Arthur Conan Doyle",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-173",
+      "phrase_key": "look on",
+      "sentence": "There are three windows looking on the court on the first floor; none below; the windows are always shut but they’re clean.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:43",
+      "attribution": "《The strange case of Dr. Jekyll and Mr. Hyde》 · Robert Louis Stevenson",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-174",
+      "phrase_key": "look out",
+      "sentence": "I’ll be looking out for you.”",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1056",
+      "attribution": "《Martin Eden》 · Jack London",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-175",
+      "phrase_key": "look over",
+      "sentence": "Look over it, dear boy.”",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1400",
+      "attribution": "《Great Expectations》 · Charles Dickens",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-176",
+      "phrase_key": "look through",
+      "sentence": "Looking through the window, I saw him traverse the garden.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1260",
+      "attribution": "《Jane Eyre: An Autobiography》 · Charlotte Brontë",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-177",
+      "phrase_key": "look up",
+      "sentence": "He looked up at her.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:4397",
+      "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-178",
+      "phrase_key": "make out",
+      "sentence": "He spent long hours in the Oakland and Berkeley libraries, and made out application blanks for membership for himself, his sisters Gertrude and Marian, and Jim, the latter’s consent being obtained at the expense of several glasses of beer.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1056",
+      "attribution": "《Martin Eden》 · Jack London",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-179",
+      "phrase_key": "make up",
+      "sentence": "I had made up my mind.",
+      "acceptable_ranks": [
+        6
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 6,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:217",
+      "attribution": "《Sons and Lovers》 · D. H. Lawrence",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-180",
+      "phrase_key": "mix up",
+      "sentence": "You know how it is sometimes when everything seems all mixed up and you suddenly get a clue.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:8164",
+      "attribution": "《My man Jeeves》 · P. G. Wodehouse",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-181",
+      "phrase_key": "move in",
+      "sentence": "“That’s a real pretty woman who has moved in next door,” said Carrie to Hurstwood at the breakfast table.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:233",
+      "attribution": "《Sister Carrie: A Novel》 · Theodore Dreiser",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-182",
+      "phrase_key": "move on",
+      "sentence": "And directly the two women moved on.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:217",
+      "attribution": "《Sons and Lovers》 · D. H. Lawrence",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-183",
+      "phrase_key": "move out",
+      "sentence": "The train moved out, and Jon fell on his knees.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:4397",
+      "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-184",
+      "phrase_key": "pass away",
+      "sentence": "It conveyed irresistibly the idea that life--animal life--was not the only thing which could pass away.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:345",
+      "attribution": "《Dracula》 · Bram Stoker",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-185",
+      "phrase_key": "pass by",
+      "sentence": "“Yes, pass by on the other side.”",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:4397",
+      "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-186",
+      "phrase_key": "pass down",
+      "sentence": "She usually followed him; but he heard her passing down the passage to her bedroom.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:541",
+      "attribution": "《The Age of Innocence》 · Edith Wharton",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-187",
+      "phrase_key": "pass on",
+      "sentence": "Afterward they passed on through the gate into the Emerald City.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:55",
+      "attribution": "《The Wonderful Wizard of Oz》 · L. Frank Baum",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-188",
+      "phrase_key": "pay back",
+      "sentence": "The second time he had not paid back.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:217",
+      "attribution": "《Sons and Lovers》 · D. H. Lawrence",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-189",
+      "phrase_key": "pay off",
+      "sentence": "The Professor watched whilst I went downstairs with Quincey Morris, and sent one of the maids to pay off one of the cabmen who were waiting.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:345",
+      "attribution": "《Dracula》 · Bram Stoker",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-190",
+      "phrase_key": "pick on",
+      "sentence": "And, of course, Cheese-Face had picked on him again, and there was another fight that was indeterminate, because at quarter to four the door of the press-room was thrown open and the gang of boys crowded in to fold their papers.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1056",
+      "attribution": "《Martin Eden》 · Jack London",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-191",
+      "phrase_key": "pick out",
+      "sentence": "Sometimes I would pick out a tree a little way ahead to measure our progress towards Kurtz by, but I lost it invariably before we got abreast.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:219",
+      "attribution": "《Heart of Darkness》 · Joseph Conrad",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-192",
+      "phrase_key": "pick up",
+      "sentence": "Where they pick up their knowledge I can't tell, but they seem to know everything.”",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:4397",
+      "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-193",
+      "phrase_key": "point out",
+      "sentence": "When the folly as well as the uselessness of the adventure was pointed out to him, he contented himself with replying.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:103",
+      "attribution": "《Around the World in Eighty Days》 · Jules Verne",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-194",
+      "phrase_key": "pull in",
+      "sentence": "Often, when wiping the dishes, she would stand in bewilderment and chagrin because she had pulled in two halves a cup or a tumbler.",
+      "acceptable_ranks": [
+        4
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 4,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:217",
+      "attribution": "《Sons and Lovers》 · D. H. Lawrence",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-195",
+      "phrase_key": "pull off",
+      "sentence": "Issuing from the cabin, Stubb now called his boat’s crew, and pulled off for the stranger.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:2701",
+      "attribution": "《Moby Dick; Or, The Whale》 · Herman Melville",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-196",
+      "phrase_key": "pull out",
+      "sentence": "The train was just pulling out of Waukesha.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:233",
+      "attribution": "《Sister Carrie: A Novel》 · Theodore Dreiser",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-197",
+      "phrase_key": "pull over",
+      "sentence": "As we pulled over, there was some discussion on the chart.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:120",
+      "attribution": "《Treasure Island》 · Robert Louis Stevenson",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-198",
+      "phrase_key": "pull through",
+      "sentence": "His work--one farmer he pulls through diphtheria is worth all my yammering for a castle in Spain.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:543",
+      "attribution": "《Main Street》 · Sinclair Lewis",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-199",
+      "phrase_key": "push on",
+      "sentence": "I stepped over him gingerly and pushed on up the hill.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:36",
+      "attribution": "《The war of the worlds》 · H. G. Wells",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-200",
+      "phrase_key": "put aside",
+      "sentence": "He put aside the thorns, and took out the eggs, holding them in the palm of his hand.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:217",
+      "attribution": "《Sons and Lovers》 · D. H. Lawrence",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-201",
+      "phrase_key": "put away",
+      "sentence": "I’ve put away money, only for you to spend.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1400",
+      "attribution": "《Great Expectations》 · Charles Dickens",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-202",
+      "phrase_key": "put back",
+      "sentence": "I put back the clothes from my face, and found, to my surprise, that all was dim around.",
+      "acceptable_ranks": [
+        4
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 4,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:345",
+      "attribution": "《Dracula》 · Bram Stoker",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-203",
+      "phrase_key": "put down",
+      "sentence": "He was thinking what name he would put down.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:233",
+      "attribution": "《Sister Carrie: A Novel》 · Theodore Dreiser",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-204",
+      "phrase_key": "put forward",
+      "sentence": "Very gingerly she put forward her hand.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:217",
+      "attribution": "《Sons and Lovers》 · D. H. Lawrence",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-205",
+      "phrase_key": "put in",
+      "sentence": "The people who had turned out were the girl’s own family; and pretty soon, the doctor, for whom she had been sent, put in his appearance.",
+      "acceptable_ranks": [
+        4
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 4,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:43",
+      "attribution": "《The strange case of Dr. Jekyll and Mr. Hyde》 · Robert Louis Stevenson",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-206",
+      "phrase_key": "put off",
+      "sentence": "But the inexorable Theobald was not to be put off with such absurd excuses.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:2084",
+      "attribution": "《The Way of All Flesh》 · Samuel Butler",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-207",
+      "phrase_key": "put on",
+      "sentence": "She just put on more airs about it.”",
+      "acceptable_ranks": [
+        4
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 4,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:233",
+      "attribution": "《Sister Carrie: A Novel》 · Theodore Dreiser",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-208",
+      "phrase_key": "put out",
+      "sentence": "He put out the gas.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:217",
+      "attribution": "《Sons and Lovers》 · D. H. Lawrence",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-209",
+      "phrase_key": "put through",
+      "sentence": "He found her in the kitchen one morning groaning with pain, tears of weakness running down her cheeks, vainly endeavoring to put through a large ironing.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1056",
+      "attribution": "《Martin Eden》 · Jack London",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-210",
+      "phrase_key": "put together",
+      "sentence": "It was that night that I found the clue to Ethan Frome, and began to put together this vision of his story.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:4517",
+      "attribution": "《Ethan Frome》 · Edith Wharton",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-211",
+      "phrase_key": "put up",
+      "sentence": "Suppose, after all, they put up a fight....",
+      "acceptable_ranks": [
+        5
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 5,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:780",
+      "attribution": "《The War in the Air》 · H. G. Wells",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-212",
+      "phrase_key": "put up with",
+      "sentence": "Knightley was so obliging as to put up with it, and seek no farther explanation.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 3,
+        "separable": true
+      },
+      "source_book": "gutenberg:158",
+      "attribution": "《Emma》 · Jane Austen",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-213",
+      "phrase_key": "run across",
+      "sentence": "And she ran across the room and hugged him.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:174",
+      "attribution": "《The Picture of Dorian Gray》 · Oscar Wilde",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-214",
+      "phrase_key": "run after",
+      "sentence": "And tell your girls, my son, that when they’re running after you, they’re not to come and ask your mother for you.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:217",
+      "attribution": "《Sons and Lovers》 · D. H. Lawrence",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-215",
+      "phrase_key": "run away",
+      "sentence": "He says he ought to have run away from home.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:2084",
+      "attribution": "《The Way of All Flesh》 · Samuel Butler",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-216",
+      "phrase_key": "run down",
+      "sentence": "He was so run down, however, that his mind was not exactly clear.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:233",
+      "attribution": "《Sister Carrie: A Novel》 · Theodore Dreiser",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-217",
+      "phrase_key": "run into",
+      "sentence": "Did he run into debt, or gamble, or swear; was he violent; were his friends rackety; did he stay out at night?",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:4397",
+      "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-218",
+      "phrase_key": "run out",
+      "sentence": "The crew ran out of food and subsisted on fish.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:780",
+      "attribution": "《The War in the Air》 · H. G. Wells",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-219",
+      "phrase_key": "run over",
+      "sentence": "Now, let me just run over the course of events, and you will contradict me if I go wrong.”",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1661",
+      "attribution": "《The Adventures of Sherlock Holmes》 · Arthur Conan Doyle",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-220",
+      "phrase_key": "run through",
+      "sentence": "He ran through his money at about the same rate as other boys did, being pretty well cleaned out a few days after he had got back to school.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:2084",
+      "attribution": "《The Way of All Flesh》 · Samuel Butler",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-221",
+      "phrase_key": "see off",
+      "sentence": "A few minutes later Bosinney rose to go, and Soames rose too, to see him off the premises.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:4397",
+      "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-222",
+      "phrase_key": "see through",
+      "sentence": "They understood him, they saw through him, they had got ahead of him.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:289",
+      "attribution": "《The Wind in the Willows》 · Kenneth Grahame",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-223",
+      "phrase_key": "sell out",
+      "sentence": "“Looks as if we were all sold out.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:4517",
+      "attribution": "《Ethan Frome》 · Edith Wharton",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-224",
+      "phrase_key": "send off",
+      "sentence": "While yet a little distance from the forge, moody Ahab paused; till at last, Perth, withdrawing his iron from the fire, began hammering it upon the anvil—the red mass sending off the sparks in thick hovering flights, some of which flew close to Ahab.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:2701",
+      "attribution": "《Moby Dick; Or, The Whale》 · Herman Melville",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-225",
+      "phrase_key": "set aside",
+      "sentence": "Setting aside these entirely new forms of life, the plateau was very rich in known prehistoric forms, dating back in some cases to early Jurassic times.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:139",
+      "attribution": "《The Lost World》 · Arthur Conan Doyle",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-226",
+      "phrase_key": "set back",
+      "sentence": "They crossed the park and went west along Washington Boulevard, beautiful with its broad macadamised road, and large frame houses set back from the sidewalks.",
+      "acceptable_ranks": [
+        4
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 4,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:233",
+      "attribution": "《Sister Carrie: A Novel》 · Theodore Dreiser",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-227",
+      "phrase_key": "set down",
+      "sentence": "I cannot explain the phenomena; I can only set down here in the words of an ordinary soldier of fortune a chronicle of the strange events that befell me during the ten years that my dead body lay undiscovered in an Arizona cave.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:62",
+      "attribution": "《A princess of Mars》 · Edgar Rice Burroughs",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-228",
+      "phrase_key": "set off",
+      "sentence": "Her little room, with its whitewashed walls, its floor and hearth of old pink brick, its black paint, and latticed window athwart which the last of the sunlight was shining, had never looked so charming, set off by this young figure, with the creamy, slightly frowning face.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:4397",
+      "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-229",
+      "phrase_key": "set out",
+      "sentence": "“They never do what they set out to do.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:236",
+      "attribution": "《The Jungle Book》 · Rudyard Kipling",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-230",
+      "phrase_key": "set up",
+      "sentence": "Perry's plan of setting up his carriage?",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:158",
+      "attribution": "《Emma》 · Jane Austen",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-231",
+      "phrase_key": "settle down",
+      "sentence": "As the last rays of daylight dwindled and disappeared, absolute blackness settled down on Treasure Island.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:120",
+      "attribution": "《Treasure Island》 · Robert Louis Stevenson",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-232",
+      "phrase_key": "show off",
+      "sentence": "She was leaning back, almost upright, in a low black frock, with her knees crossed and her blue eyes half-closed; grey-blue smoke issued from her red, rather full lips, a fillet bound her chestnut hair, she wore the thinnest silk stockings, and shoes with very high heels showing off her instep.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:4397",
+      "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-233",
+      "phrase_key": "show up",
+      "sentence": "Van Helsing and I were shown up to Lucy’s room.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:345",
+      "attribution": "《Dracula》 · Bram Stoker",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-234",
+      "phrase_key": "shut down",
+      "sentence": "Darkness shut down over the valley; work was done.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:217",
+      "attribution": "《Sons and Lovers》 · D. H. Lawrence",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-235",
+      "phrase_key": "shut up",
+      "sentence": "I must send away half the servants and shut up part of the house; or let it off.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1260",
+      "attribution": "《Jane Eyre: An Autobiography》 · Charlotte Brontë",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-236",
+      "phrase_key": "sit back",
+      "sentence": "But can I sit back all my life and be satisfied with 'Hey, folks'?",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:543",
+      "attribution": "《Main Street》 · Sinclair Lewis",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-237",
+      "phrase_key": "sit down",
+      "sentence": "Then she sat down again.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:217",
+      "attribution": "《Sons and Lovers》 · D. H. Lawrence",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-238",
+      "phrase_key": "sit up",
+      "sentence": "He had gone into every detail, known everything that went on, sometimes sat up all night over it.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:4397",
+      "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-239",
+      "phrase_key": "slow down",
+      "sentence": "Carrie felt the train to be slowing down.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:233",
+      "attribution": "《Sister Carrie: A Novel》 · Theodore Dreiser",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-240",
+      "phrase_key": "sort out",
+      "sentence": "He sorted out every scrap of manuscript, every map, and the native letters.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:2226",
+      "attribution": "《Kim》 · Rudyard Kipling",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-241",
+      "phrase_key": "speak out",
+      "sentence": "I give you my word that I would have spoken out if it went against him at the Assizes.”",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1661",
+      "attribution": "《The Adventures of Sherlock Holmes》 · Arthur Conan Doyle",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-242",
+      "phrase_key": "speak up",
+      "sentence": "“Now, look here,” said the captain; “you’ve run me down; here I am; well, then, speak up; what is it?”",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:120",
+      "attribution": "《Treasure Island》 · Robert Louis Stevenson",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-243",
+      "phrase_key": "stand by",
+      "sentence": "But come now, stand by to go about.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:120",
+      "attribution": "《Treasure Island》 · Robert Louis Stevenson",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-244",
+      "phrase_key": "stand out",
+      "sentence": "He was so much the man, the worker, the friend, that she liked him when she most tried to stand out against him; he was so much the successful executive that she did not want him to despise her.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:543",
+      "attribution": "《Main Street》 · Sinclair Lewis",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-245",
+      "phrase_key": "stand up",
+      "sentence": "They had fortitude and self-reliance, and, in time of difficulty or peril, stood up for the welfare of the state like a line of cliffs against a tempestuous tide.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:25344",
+      "attribution": "《The Scarlet Letter》 · Nathaniel Hawthorne",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-246",
+      "phrase_key": "stay up",
+      "sentence": "\"The debbil get you sure if you stay up there.\"",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:139",
+      "attribution": "《The Lost World》 · Arthur Conan Doyle",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-247",
+      "phrase_key": "step down",
+      "sentence": "Be not silent from any mistaken pity and tenderness for him; for, believe me, Hester, though he were to step down from a high place, and stand there beside thee, on thy pedestal of shame, yet better were it so than to hide a guilty heart through life.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:25344",
+      "attribution": "《The Scarlet Letter》 · Nathaniel Hawthorne",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-248",
+      "phrase_key": "step in",
+      "sentence": "For by a mysterious fatality, Heaven itself seemed to step in to take out of his hands into its own the damning thing he would have done.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:2701",
+      "attribution": "《Moby Dick; Or, The Whale》 · Herman Melville",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-249",
+      "phrase_key": "step up",
+      "sentence": "“Step up, lad,” cried Silver.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:120",
+      "attribution": "《Treasure Island》 · Robert Louis Stevenson",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-250",
+      "phrase_key": "stick out",
+      "sentence": "Well, we screwed him up to a hundred pounds for the child’s family; he would have clearly liked to stick out; but there was something about the lot of us that meant mischief, and at last he struck.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:43",
+      "attribution": "《The strange case of Dr. Jekyll and Mr. Hyde》 · Robert Louis Stevenson",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-251",
+      "phrase_key": "take after",
+      "sentence": "The moment the sled started, the team took after Lip-lip in a chase that extended throughout the day.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:910",
+      "attribution": "《White Fang》 · Jack London",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-252",
+      "phrase_key": "take away",
+      "sentence": "Bingley, it is very hard to have her taken away from me.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1342",
+      "attribution": "《Pride and Prejudice》 · Jane Austen",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-253",
+      "phrase_key": "take back",
+      "sentence": "“I don’t know,” said Carrie, taken back by the question.",
+      "acceptable_ranks": [
+        4
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 4,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:233",
+      "attribution": "《Sister Carrie: A Novel》 · Theodore Dreiser",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-254",
+      "phrase_key": "take down",
+      "sentence": "Buck watched them apprehensively as they proceeded to take down the tent and load the sled.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:215",
+      "attribution": "《The call of the wild》 · Jack London",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-255",
+      "phrase_key": "take in",
+      "sentence": "Sherlock Holmes’ quick eye took in my occupation, and he shook his head with a smile as he noticed my questioning glances.",
+      "acceptable_ranks": [
+        5
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 5,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1661",
+      "attribution": "《The Adventures of Sherlock Holmes》 · Arthur Conan Doyle",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-256",
+      "phrase_key": "take off",
+      "sentence": "Take off your hat, the King said to the Hatter.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:11",
+      "attribution": "《Alice's Adventures in Wonderland》 · Lewis Carroll",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-257",
+      "phrase_key": "take on",
+      "sentence": "Her face took on the semblance of a look of happiness as she put on her hat to go below.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:233",
+      "attribution": "《Sister Carrie: A Novel》 · Theodore Dreiser",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-258",
+      "phrase_key": "take out",
+      "sentence": "I thought so too, and I took him out for a walk next morning, and we talked immensely, understanding one another to perfection.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1400",
+      "attribution": "《Great Expectations》 · Charles Dickens",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-259",
+      "phrase_key": "take over",
+      "sentence": "It was a mean advantage to have taken over him, but he was glad they had taken it, for it made him realise more fully than ever that his one chance lay in separating himself completely from them.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:2084",
+      "attribution": "《The Way of All Flesh》 · Samuel Butler",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-260",
+      "phrase_key": "take up",
+      "sentence": "The old man was refreshed by sleep, and took up the matter warmly.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:2641",
+      "attribution": "《A Room with a View》 · E. M. Forster",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-261",
+      "phrase_key": "tear down",
+      "sentence": "Wilfred recognised it indeed as a light Japanese or Chinese helmet torn down from a trophy that hung in the old family hall.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:204",
+      "attribution": "《The innocence of Father Brown》 · G. K. Chesterton",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-262",
+      "phrase_key": "tear up",
+      "sentence": "So furious had been the gusts, that high buildings in town had had the lead stripped off their roofs; and in the country, trees had been torn up, and sails of windmills carried away; and gloomy accounts had come in from the coast, of shipwreck and death.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1400",
+      "attribution": "《Great Expectations》 · Charles Dickens",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-263",
+      "phrase_key": "think over",
+      "sentence": "For an hour he thought over this plausible statement of the tangle.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:233",
+      "attribution": "《Sister Carrie: A Novel》 · Theodore Dreiser",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-264",
+      "phrase_key": "think through",
+      "sentence": "She was saved from self-pity as she began to think through Erik's mind.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:543",
+      "attribution": "《Main Street》 · Sinclair Lewis",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-265",
+      "phrase_key": "think up",
+      "sentence": "You’ve got to think up some way of getting me out of this mess.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:8164",
+      "attribution": "《My man Jeeves》 · P. G. Wodehouse",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-266",
+      "phrase_key": "throw away",
+      "sentence": "I don’t wish to throw away my time and trouble on an offering you would deem worthless.”",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1260",
+      "attribution": "《Jane Eyre: An Autobiography》 · Charlotte Brontë",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-267",
+      "phrase_key": "throw out",
+      "sentence": "Are these last throwing out oblique hints touching Tophet?",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:2701",
+      "attribution": "《Moby Dick; Or, The Whale》 · Herman Melville",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-268",
+      "phrase_key": "throw up",
+      "sentence": "Why, look at the way he threw up his chances when he left my office; going off like that for six months with a knapsack, and all for what?—to study foreign architecture—foreign!",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:4397",
+      "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-269",
+      "phrase_key": "try on",
+      "sentence": "Don’t try on useless measures.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1400",
+      "attribution": "《Great Expectations》 · Charles Dickens",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-270",
+      "phrase_key": "try out",
+      "sentence": "In a word, after being tried out, the crisp, shrivelled blubber, now called scraps or fritters, still contains considerable of its unctuous properties.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:2701",
+      "attribution": "《Moby Dick; Or, The Whale》 · Herman Melville",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-271",
+      "phrase_key": "turn around",
+      "sentence": "The railway turned around the sides of the mountains, and did not attempt to violate nature by taking the shortest cut from one point to another.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:103",
+      "attribution": "《Around the World in Eighty Days》 · Jules Verne",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-272",
+      "phrase_key": "turn away",
+      "sentence": "Elizabeth turned away to hide a smile.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1342",
+      "attribution": "《Pride and Prejudice》 · Jane Austen",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-273",
+      "phrase_key": "turn back",
+      "sentence": "He turned back into the room.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:2641",
+      "attribution": "《A Room with a View》 · E. M. Forster",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-274",
+      "phrase_key": "turn down",
+      "sentence": "“How do you do?” said I, shaking hands with him as we turned down the street together.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1400",
+      "attribution": "《Great Expectations》 · Charles Dickens",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-275",
+      "phrase_key": "turn in",
+      "sentence": "The cab turned in at the drive which might have been his own, and the sound of music met him.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:4397",
+      "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-276",
+      "phrase_key": "turn into",
+      "sentence": "“It turned into a pig,” Alice quietly said, just as if it had come back in a natural way.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:11",
+      "attribution": "《Alice's Adventures in Wonderland》 · Lewis Carroll",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-277",
+      "phrase_key": "turn off",
+      "sentence": "Carol turned off on a side-street.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:543",
+      "attribution": "《Main Street》 · Sinclair Lewis",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-278",
+      "phrase_key": "turn on",
+      "sentence": "His mother turned on him like a fury.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:217",
+      "attribution": "《Sons and Lovers》 · D. H. Lawrence",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-279",
+      "phrase_key": "turn out",
+      "sentence": "Canned goods were turned out that made men laugh, for canned goods on the Long Trail is a thing to dream about.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:215",
+      "attribution": "《The call of the wild》 · Jack London",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-280",
+      "phrase_key": "turn over",
+      "sentence": "The woman seemed to ask questions which the lama turned over in his mind before answering.",
+      "acceptable_ranks": [
+        4
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 4,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:2226",
+      "attribution": "《Kim》 · Rudyard Kipling",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-281",
+      "phrase_key": "turn up",
+      "sentence": "Here was a new card turned up!",
+      "acceptable_ranks": [
+        4
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 4,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1260",
+      "attribution": "《Jane Eyre: An Autobiography》 · Charlotte Brontë",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-282",
+      "phrase_key": "use up",
+      "sentence": "He had secured the corner seat next the conductor, where his long legs made it difficult for anyone to get in, and at all who passed him he looked resentfully, as if they had no business to be using up his air.",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:4397",
+      "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-283",
+      "phrase_key": "wake up",
+      "sentence": "“I only just woke up.”",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:217",
+      "attribution": "《Sons and Lovers》 · D. H. Lawrence",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-284",
+      "phrase_key": "warm up",
+      "sentence": "She bustled to the kitchen, stoked the wood-range, sang Schumann while she boiled the kettle, warmed up raisin cookies on a newspaper spread on the rack in the oven.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:543",
+      "attribution": "《Main Street》 · Sinclair Lewis",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-285",
+      "phrase_key": "watch out",
+      "sentence": "Then watch out, he thought—’ware shoal, everybody!",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1056",
+      "attribution": "《Martin Eden》 · Jack London",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-286",
+      "phrase_key": "wear off",
+      "sentence": "With dinner his shyness wore off.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:2084",
+      "attribution": "《The Way of All Flesh》 · Samuel Butler",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-287",
+      "phrase_key": "wear out",
+      "sentence": "No; they had to go the way of all flesh and furniture, and be worn out.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:4397",
+      "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-288",
+      "phrase_key": "wind up",
+      "sentence": "He felt that he should relish his soup—the entire morning had been given to winding up the estate of an old friend.",
+      "acceptable_ranks": [
+        4
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 4,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:4397",
+      "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-289",
+      "phrase_key": "wipe out",
+      "sentence": "Just tell him the truth—that you never loved him—and it’s all wiped out forever.”",
+      "acceptable_ranks": [
+        2
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 2,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:64317",
+      "attribution": "《The Great Gatsby》 · F. Scott Fitzgerald",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-290",
+      "phrase_key": "work on",
+      "sentence": "You have widely mistaken my character, if you think I can be worked on by such persuasions as these.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:1342",
+      "attribution": "《Pride and Prejudice》 · Jane Austen",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-291",
+      "phrase_key": "work out",
+      "sentence": "“So it will work out right if you give the pound to me.”",
+      "acceptable_ranks": [
+        4
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 4,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:2641",
+      "attribution": "《A Room with a View》 · E. M. Forster",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-292",
+      "phrase_key": "wrap up",
+      "sentence": "“Well,” he began apologetically, “she didn’t ask me; but one morning—and it _was_ cold—I found her on the station shivering, not able to keep still; so I asked her if she was well wrapped up.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:217",
+      "attribution": "《Sons and Lovers》 · D. H. Lawrence",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-293",
+      "phrase_key": "write down",
+      "sentence": "Instinctively he took a crumpled sheet of paper from his pocket, and wrote down some broken words.",
+      "acceptable_ranks": [
+        1
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 1,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:4397",
+      "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    },
+    {
+      "id": "psg-294",
+      "phrase_key": "write off",
+      "sentence": "One night, as befitted a man who had arrived at so important a stage of his career, he made a calculation of what he was worth, and after writing off liberally for depreciation by the war, found his value to be some hundred and thirty thousand pounds.",
+      "acceptable_ranks": [
+        3
+      ],
+      "expected_show": true,
+      "stratum": {
+        "rank": 3,
+        "words": 2,
+        "separable": true
+      },
+      "source_book": "gutenberg:4397",
+      "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+      "held_out": false,
+      "origin": "phrases.json.examples"
+    }
+  ]
+}
