@@ -30,7 +30,7 @@ const phrases = JSON.parse(readFileSync(join(READER_DIR, 'public/data/phrases.js
 const gold = JSON.parse(readFileSync(goldPath, 'utf8'))
 const items = Array.isArray(gold.items) ? gold.items : []
 
-let tp = 0, shown = 0, wrong = 0, abstain = 0, gPos = 0, gZero = 0
+let tp = 0, shown = 0, wrong = 0, abstain = 0, gPos = 0, gZero = 0, shownG0 = 0
 const states = { unique: 0, annotated: 0, multi: 0, zero: 0, fallback: 0 }
 const rows = []
 const wrongRows = []
@@ -51,7 +51,7 @@ for (const it of items) {
   const correct = isShown && accept.includes(r.rank)
   if (it.expected_show === false) {
     gZero++
-    if (isShown) wrong++
+    if (isShown) shownG0++
   } else {
     gPos++
     if (isShown) shown++
@@ -60,10 +60,11 @@ for (const it of items) {
     else abstain++
     if (isShown && !correct) wrongRows.push({ id: it.id, phrase_key: it.phrase_key, expected: accept, got: r.rank, sentence: (it.sentence || '').slice(0, 220) })
   }
-  rows.push({ id: it.id, phrase_key: it.phrase_key, state: r.state, rank: r.rank, accept, correct })
+  rows.push({ id: it.id, phrase_key: it.phrase_key, state: r.state, rank: r.rank, accept, correct, expected_show: it.expected_show !== false })
 }
 
 const n = items.length
+const shownAll = shown + shownG0
 const summary = {
   run_id: `phrase-gold-local-${new Date().toISOString().replace(/[-:TZ.]/g, '').slice(0, 14)}`,
   date: '2026-12-28',
@@ -80,14 +81,17 @@ const summary = {
     wrong_shown: wrong,
     abstain,
     acc: gPos ? tp / gPos : null,
-    precision: shown ? tp / shown : null,
-    coverage: n ? shown / n : null,
-    abstain_rate: n ? abstain / n : null,
-    g0_false_show_rate: gZero ? (wrong / gZero) : null,
+    // DA 口径：Prec 分母＝显示本句义条数（G+ 与 G0 的 shown 都算）；Cov 分母＝|G|
+    precision: shownAll ? tp / shownAll : null,
+    coverage: n ? shownAll / n : null,
+    abstain_rate: n ? 1 - shownAll / n : null,
+    over_abstain_rate: gPos ? abstain / gPos : null,
+    shown_g0: shownG0,
+    g0_false_show_rate: gZero ? (shownG0 / gZero) : null,
   },
   states,
   wrong_rows: wrongRows,
-  note: '本地 L1 口径（unique/annotated 才算 shown）；未调用云端；seed 集非 held-out，不含 G0 负例。',
+  note: '本地 L1 口径（unique/annotated 才算 shown）；未调用云端；Prec 分母含 G0 误显示；seed 集非 held-out。',
 }
 console.log(JSON.stringify(summary, null, 2))
 if (outPath) writeFileSync(resolve(READER_DIR, outPath), JSON.stringify({ ...summary, rows }, null, 2) + '\n')
