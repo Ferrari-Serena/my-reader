@@ -1,0 +1,6678 @@
+{
+ "schema_version": 1,
+ "name": "my-reader phrase-sense gold held-out v2",
+ "created": "2026-12-28",
+ "status": "heldout-v2",
+ "held_out": true,
+ "note": "正式 held-out 金标 v2（全新题目，一次性最终确认用）：42 本 Gutenberg 公版语料新取句（44 本排除 863/5200；排除 seed v1/dev v1/held-out v1 句与 614 条例句；每短语 1 句）；G+=应显示本句义／G0=不应显示（no_fit 真实短语出现但无候选义项适配＋negative_near_miss 负例）。双标＝两个独立标注代理（同模型不同上下文）独立判 → 裁决分歧；κ 见 method。非人工标注。curated_single_sep/new_single_sep 可用短语池耗尽，标注配额按可用量下调并补入多义项/连续分层（见 method.strata_shortfall）。",
+ "source_policy": {
+  "books": "Project Gutenberg 42 本（corpus 44 本排除 863/5200 受限书；corpus=generator/corpus）",
+  "user_books": "不用用户私书；不关联用户",
+  "attribution": "每条带《书名》· 作者（gutenbergAttribution + 1952）"
+ },
+ "method": {
+  "annotators": [
+   "A",
+   "B"
+  ],
+  "annotator_model": "deepseek-flash (independent subagent passes)",
+  "adjudicator": "executing-subagent (main-window delegate)",
+  "n_annotated": 125,
+  "agreement_accept_none": {
+   "n00": 29,
+   "n01": 3,
+   "n10": 2,
+   "n11": 91,
+   "po": 0.96,
+   "kappa": 0.8939059582413851
+  },
+  "adjudicated": 20,
+  "adjudicated_ids": [
+   "ph2g-015",
+   "ph2g-058",
+   "ph2g-059",
+   "ph2g-060",
+   "ph2g-065",
+   "ph2g-066",
+   "ph2g-068",
+   "ph2g-069",
+   "ph2g-070",
+   "ph2g-077",
+   "ph2g-078",
+   "ph2g-079",
+   "ph2g-080",
+   "ph2g-084",
+   "ph2g-085",
+   "ph2g-087",
+   "ph2g-089",
+   "ph2g-100",
+   "ph2g-105",
+   "ph2g-112"
+  ],
+  "sampling_seed": 20261230,
+  "excluded": "seed v1 294 句＋dev v1 140 句＋held-out v1 155 句＋phrases.json 全部 614 条例句（规范化全等）；dev v1＋held-out v1 已用短语名 288 个；863/5200；per-phrase 1 句；42 本语料",
+  "strata_shortfall": "可用短语池（排除 dev/held 短语名后，按引擎同口径 \\b+\\s+ 匹配）：curated_single_sep 仅 8 个有语料命中、new_single_sep 仅 4 个 → 标注配额取自可用上限（8/4），其余配额补入 curated_multi_sep 48、new_multi_sep 11、new_multi_cont 24、new_single_cont 30，合计 125；负面 near-miss 35 条全部取 curated_multi_sep（短语整体不出现、head word 出现、无 verb+particle 可分离窗口）。首轮采样因词表 token 邻接匹配误收 10 条非空白连接（如 break-- Out / built-up / aspire—after），已作废并整体按固定 seed 重采重标，本文件不含该轮数据。",
+  "phases_quota": {
+   "curated_multi_sep": 48,
+   "curated_single_sep": 8,
+   "new_multi_sep": 11,
+   "new_multi_cont": 24,
+   "new_single_sep": 4,
+   "new_single_cont": 30,
+   "negative_near_miss": 35
+  }
+ },
+ "counts": {
+  "items": 160,
+  "gplus": 92,
+  "g0": 68,
+  "g0_no_fit": 33,
+  "g0_negative": 35,
+  "phrases": 160,
+  "curated": 91,
+  "new": 69,
+  "separable": 106,
+  "continuous": 54,
+  "gplus_multi": 60,
+  "gplus_single": 32
+ },
+ "strata": {
+  "byPhase": {
+   "curated_multi_sep": 48,
+   "curated_single_sep": 8,
+   "new_multi_sep": 11,
+   "new_multi_cont": 24,
+   "new_single_sep": 4,
+   "new_single_cont": 30,
+   "negative_near_miss": 35
+  },
+  "gplusByGroup": {
+   "curated": 37,
+   "new": 55
+  },
+  "g0ByType": {
+   "no_fit": 33,
+   "negative_near_miss": 35
+  }
+ },
+ "items": [
+  {
+   "id": "ph2g-001",
+   "phrase_key": "go over",
+   "sentence": "He stood still, rigid, with clenched fists, a flame of agony going over him.",
+   "source_book": "gutenberg:217",
+   "attribution": "《Sons and Lovers》 · D. H. Lawrence",
+   "stratum": {
+    "group": "curated",
+    "senses": 2,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "复习；温习；仔细检查"
+    },
+    {
+     "rank": 2,
+     "zh": "（演出/建议）受欢迎；效果好"
+    }
+   ],
+   "acceptable_ranks": null,
+   "expected_show": false,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "g0_type": "no_fit",
+   "annotator_a": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "annotator_b": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-002",
+   "phrase_key": "build up",
+   "sentence": "She looked much at what she could see of the Hudson from her west windows and of the great city building up rapidly on either hand.",
+   "source_book": "gutenberg:233",
+   "attribution": "《Sister Carrie: A Novel》 · Theodore Dreiser",
+   "stratum": {
+    "group": "curated",
+    "senses": 2,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "逐步建立；发展；壮大；积聚"
+    },
+    {
+     "rank": 2,
+     "zh": "增强（体力/信心）；使强健"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-003",
+   "phrase_key": "shut down",
+   "sentence": "There was one blast of furious trumpeting from the lines, and then the silence shut down on everything, and Kala Nag began to move.",
+   "source_book": "gutenberg:236",
+   "attribution": "《The Jungle Book》 · Rudyard Kipling",
+   "stratum": {
+    "group": "curated",
+    "senses": 3,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "停工；关厂；停业"
+    },
+    {
+     "rank": 2,
+     "zh": "关下；合上（盖子/门窗/桌面）"
+    },
+    {
+     "rank": 3,
+     "zh": "（夜色/寂静）降临；笼罩"
+    }
+   ],
+   "acceptable_ranks": [
+    3
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     3
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     3
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-004",
+   "phrase_key": "go back",
+   "sentence": "He went back to Cambridge as fast as he could go, and in dread of the conversation with Mr Allaby which he felt to be impending, composed the following letter which he despatched that same afternoon by a private messenger to Crampsford.",
+   "source_book": "gutenberg:2084",
+   "attribution": "《The Way of All Flesh》 · Samuel Butler",
+   "stratum": {
+    "group": "curated",
+    "senses": 2,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "回去；返回"
+    },
+    {
+     "rank": 2,
+     "zh": "追溯到；回到（时间/话题）"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-005",
+   "phrase_key": "back up",
+   "sentence": "He crawled back up the hill to the tram.",
+   "source_book": "gutenberg:217",
+   "attribution": "《Sons and Lovers》 · D. H. Lawrence",
+   "stratum": {
+    "group": "curated",
+    "senses": 3,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "后退；倒退（车/人）"
+    },
+    {
+     "rank": 2,
+     "zh": "支持；声援；为…撑腰"
+    },
+    {
+     "rank": 3,
+     "zh": "备份（文件/资料）"
+    }
+   ],
+   "acceptable_ranks": null,
+   "expected_show": false,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "g0_type": "no_fit",
+   "annotator_a": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "annotator_b": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-006",
+   "phrase_key": "let in",
+   "sentence": "She had fallen back on her pillow asleep; she did not even wake when I had pulled up the blind and let in the sunlight which flooded the room.",
+   "source_book": "gutenberg:345",
+   "attribution": "《Dracula》 · Bram Stoker",
+   "stratum": {
+    "group": "curated",
+    "senses": 3,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "让…进来；放进"
+    },
+    {
+     "rank": 2,
+     "zh": "使（光/空气）透入"
+    },
+    {
+     "rank": 3,
+     "zh": "让…参与；接纳（let sb in on sth）"
+    }
+   ],
+   "acceptable_ranks": [
+    2
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     2
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     2
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-007",
+   "phrase_key": "branch off",
+   "sentence": "He branched off through Covent Garden.",
+   "source_book": "gutenberg:4397",
+   "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+   "stratum": {
+    "group": "curated",
+    "senses": 2,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "分岔；岔开；（人／车）岔到别的路上"
+    },
+    {
+     "rank": 2,
+     "zh": "（话题）岔开；转到别的话题上"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-008",
+   "phrase_key": "move in",
+   "sentence": "There was something in him, or the world he moved in, which appealed to her.",
+   "source_book": "gutenberg:233",
+   "attribution": "《Sister Carrie: A Novel》 · Theodore Dreiser",
+   "stratum": {
+    "group": "curated",
+    "senses": 2,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "搬进；迁入（新居）"
+    },
+    {
+     "rank": 2,
+     "zh": "占据；进驻"
+    }
+   ],
+   "acceptable_ranks": null,
+   "expected_show": false,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "g0_type": "no_fit",
+   "annotator_a": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "annotator_b": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-009",
+   "phrase_key": "live on",
+   "sentence": "He was a killer, a thing that preyed, living on the things that lived, unaided, alone, by virtue of his own strength and prowess, surviving triumphantly in a hostile environment where only the strong survived.",
+   "source_book": "gutenberg:215",
+   "attribution": "《The call of the wild》 · Jack London",
+   "stratum": {
+    "group": "curated",
+    "senses": 2,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "靠…为生；以…为食"
+    },
+    {
+     "rank": 2,
+     "zh": "继续存在；（名声）长存"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-010",
+   "phrase_key": "take up",
+   "sentence": "Almost immediately unseen batteries across the river to our right, unseen because of the trees, took up the chorus, firing heavily one after the other.",
+   "source_book": "gutenberg:36",
+   "attribution": "《The war of the worlds》 · H. G. Wells",
+   "stratum": {
+    "group": "curated",
+    "senses": 3,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "开始从事；学着做（爱好/职业）"
+    },
+    {
+     "rank": 2,
+     "zh": "占用；花费（时间/空间）"
+    },
+    {
+     "rank": 3,
+     "zh": "继续；接下去（被打断的话题）"
+    }
+   ],
+   "acceptable_ranks": null,
+   "expected_show": false,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "g0_type": "no_fit",
+   "annotator_a": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "annotator_b": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-011",
+   "phrase_key": "run into",
+   "sentence": "There was a blue pongee suit in a window that she knew—by saving twenty cents a week instead of ten, in—let’s see—Oh, it would run into years!",
+   "source_book": "gutenberg:2776",
+   "attribution": "《The Four Million》 · O. Henry",
+   "stratum": {
+    "group": "curated",
+    "senses": 3,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "偶遇；碰见"
+    },
+    {
+     "rank": 2,
+     "zh": "撞上；撞到"
+    },
+    {
+     "rank": 3,
+     "zh": "陷入（债务/麻烦）"
+    }
+   ],
+   "acceptable_ranks": null,
+   "expected_show": false,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "g0_type": "no_fit",
+   "annotator_a": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "annotator_b": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-012",
+   "phrase_key": "turn away",
+   "sentence": "He turned away to the door.",
+   "source_book": "gutenberg:4397",
+   "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+   "stratum": {
+    "group": "curated",
+    "senses": 2,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "转过脸去；移开视线"
+    },
+    {
+     "rank": 2,
+     "zh": "拒之门外；不接纳"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-013",
+   "phrase_key": "send off",
+   "sentence": "They were laying themselves open to that very phrase—and to having it sent off in a letter to Maple Grove by one lady, to Ireland by another.",
+   "source_book": "gutenberg:158",
+   "attribution": "《Emma》 · Jane Austen",
+   "stratum": {
+    "group": "curated",
+    "senses": 3,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "寄出；发出；派出（信件/电报/人）"
+    },
+    {
+     "rank": 2,
+     "zh": "使迸发；放出（火花/光等）"
+    },
+    {
+     "rank": 3,
+     "zh": "送别；为…送行"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-014",
+   "phrase_key": "give up",
+   "sentence": "Soames had actually given up wearing feathers, so dreadfully downright was dear June!",
+   "source_book": "gutenberg:4397",
+   "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+   "stratum": {
+    "group": "curated",
+    "senses": 3,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "放弃；认输"
+    },
+    {
+     "rank": 2,
+     "zh": "戒除"
+    },
+    {
+     "rank": 3,
+     "zh": "让出；交出"
+    }
+   ],
+   "acceptable_ranks": [
+    2
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     2
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     2
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-015",
+   "phrase_key": "cut down",
+   "sentence": "Then, if I can’t steer to any harbour with the wind that is, I shall cut down sails and lie by, and signal for help.... * * * * * It is nearly all over now.",
+   "source_book": "gutenberg:345",
+   "attribution": "《Dracula》 · Bram Stoker",
+   "stratum": {
+    "group": "curated",
+    "senses": 3,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "削减；减少（数量/开支）"
+    },
+    {
+     "rank": 2,
+     "zh": "砍倒（树）"
+    },
+    {
+     "rank": 3,
+     "zh": "砍杀；击倒（人）"
+    }
+   ],
+   "acceptable_ranks": null,
+   "expected_show": false,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "g0_type": "no_fit",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "adjudicated": true,
+   "adjudicator": "executing-subagent (main-window delegate)",
+   "adjudication_note": "cut down sails＝收帆/缩帆（航海义），三项候选（削减开支/砍树/击倒人）皆不贴合 → no_fit"
+  },
+  {
+   "id": "ph2g-016",
+   "phrase_key": "look ahead",
+   "sentence": "On the longer stretches one could hardly tell as one looked ahead where the distant green water ended and the distant green archway began.",
+   "source_book": "gutenberg:139",
+   "attribution": "《The Lost World》 · Arthur Conan Doyle",
+   "stratum": {
+    "group": "curated",
+    "senses": 2,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "朝前看；看前方"
+    },
+    {
+     "rank": 2,
+     "zh": "着眼未来；为将来打算"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-017",
+   "phrase_key": "pass on",
+   "sentence": "He would be aware of the great field of lamps of a nocturnal city; then of the figure of a man walking swiftly; then of a child running from the doctor’s; and then these met, and that human Juggernaut trod the child down and passed on regardless of her screams.",
+   "source_book": "gutenberg:43",
+   "attribution": "《The strange case of Dr. Jekyll and Mr. Hyde》 · Robert Louis Stevenson",
+   "stratum": {
+    "group": "curated",
+    "senses": 4,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "转交；传给"
+    },
+    {
+     "rank": 2,
+     "zh": "传授；传播（知识/消息）"
+    },
+    {
+     "rank": 3,
+     "zh": "继续前行；往前走"
+    },
+    {
+     "rank": 4,
+     "zh": "（婉辞）去世"
+    }
+   ],
+   "acceptable_ranks": [
+    3
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     3
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     3
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-018",
+   "phrase_key": "let off",
+   "sentence": "Pumblechook, who formally received me as if he were the Sheriff, and who let off upon me the speech that I knew he had been dying to make all along: “Boy, be forever grateful to all friends, but especially unto them which brought you up by hand!”",
+   "source_book": "gutenberg:1400",
+   "attribution": "《Great Expectations》 · Charles Dickens",
+   "stratum": {
+    "group": "curated",
+    "senses": 4,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "宽恕；免除（惩罚/责任）"
+    },
+    {
+     "rank": 2,
+     "zh": "放（枪/炮/烟花）；使爆炸"
+    },
+    {
+     "rank": 3,
+     "zh": "发泄（怒气/情绪）"
+    },
+    {
+     "rank": 4,
+     "zh": "分租出去（房屋）"
+    }
+   ],
+   "acceptable_ranks": null,
+   "expected_show": false,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "g0_type": "no_fit",
+   "annotator_a": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "annotator_b": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-019",
+   "phrase_key": "hold out",
+   "sentence": "Is the house so cold?\" she asked, holding out her left hand to Archer in a way mysteriously suggesting that she expected him to kiss it.",
+   "source_book": "gutenberg:541",
+   "attribution": "《The Age of Innocence》 · Edith Wharton",
+   "stratum": {
+    "group": "curated",
+    "senses": 3,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "伸出；递出"
+    },
+    {
+     "rank": 2,
+     "zh": "坚持；抵抗（hold out against）"
+    },
+    {
+     "rank": 3,
+     "zh": "维持；够用（物资/耐心）"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-020",
+   "phrase_key": "think up",
+   "sentence": "“There’s no use of my starting out mornings without first thinking up some place to go.",
+   "source_book": "gutenberg:233",
+   "attribution": "《Sister Carrie: A Novel》 · Theodore Dreiser",
+   "stratum": {
+    "group": "curated",
+    "senses": 2,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "想出；想到（办法／去处）"
+    },
+    {
+     "rank": 2,
+     "zh": "凭空编造；捏造（借口／谎话）"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-021",
+   "phrase_key": "advantage in",
+   "sentence": "Allow me, by the way, to observe, my fair cousin, that I do not reckon the notice and kindness of Lady Catherine de Bourgh as among the least of the advantages in my power to offer.",
+   "source_book": "gutenberg:1342",
+   "attribution": "《Pride and Prejudice》 · Jane Austen",
+   "stratum": {
+    "group": "curated",
+    "senses": 2,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "（在…方面的）好处；优势"
+    },
+    {
+     "rank": 2,
+     "zh": "（网球）发球占先"
+    }
+   ],
+   "acceptable_ranks": null,
+   "expected_show": false,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "g0_type": "no_fit",
+   "annotator_a": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "annotator_b": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-022",
+   "phrase_key": "blow up",
+   "sentence": "Everything that could possibly give cover to an attack upon the German position at Niagara had been levelled as ruthlessly as machinery and explosives could contrive; houses blown up and burnt, woods burnt, fences and crops destroyed.",
+   "source_book": "gutenberg:780",
+   "attribution": "《The War in the Air》 · H. G. Wells",
+   "stratum": {
+    "group": "curated",
+    "senses": 6,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "炸毁；炸掉"
+    },
+    {
+     "rank": 2,
+     "zh": "（被）炸开；爆炸"
+    },
+    {
+     "rank": 3,
+     "zh": "（风）刮起来；变天"
+    },
+    {
+     "rank": 4,
+     "zh": "发怒；大发脾气"
+    },
+    {
+     "rank": 5,
+     "zh": "夸大；渲染（使显得更大）"
+    },
+    {
+     "rank": 6,
+     "zh": "充气；使膨胀"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-023",
+   "phrase_key": "take over",
+   "sentence": "“When my father took over the Horsham property, he, at my request, made a careful examination of the attic, which had been always locked up.",
+   "source_book": "gutenberg:1661",
+   "attribution": "《The Adventures of Sherlock Holmes》 · Arthur Conan Doyle",
+   "stratum": {
+    "group": "curated",
+    "senses": 4,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "接管；接手；接任（职务/工作）"
+    },
+    {
+     "rank": 2,
+     "zh": "占据；占用（场所）"
+    },
+    {
+     "rank": 3,
+     "zh": "占…上风；占…便宜"
+    },
+    {
+     "rank": 4,
+     "zh": "收购；接管（公司）"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-024",
+   "phrase_key": "get up",
+   "sentence": "I thought you dandies never got up till two, and were not visible till five.”",
+   "source_book": "gutenberg:174",
+   "attribution": "《The Picture of Dorian Gray》 · Oscar Wilde",
+   "stratum": {
+    "group": "curated",
+    "senses": 2,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "起床"
+    },
+    {
+     "rank": 2,
+     "zh": "站起来；起身"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-025",
+   "phrase_key": "put out",
+   "sentence": "“Well, you’ve got to, so there, now it’s put out ready,” he insisted.",
+   "source_book": "gutenberg:217",
+   "attribution": "《Sons and Lovers》 · D. H. Lawrence",
+   "stratum": {
+    "group": "curated",
+    "senses": 4,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "伸出（手/头/舌）"
+    },
+    {
+     "rank": 2,
+     "zh": "熄灭；扑灭（灯/火）"
+    },
+    {
+     "rank": 3,
+     "zh": "使不便；打扰；惹恼"
+    },
+    {
+     "rank": 4,
+     "zh": "出版；发布（书刊/文告）"
+    }
+   ],
+   "acceptable_ranks": null,
+   "expected_show": false,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "g0_type": "no_fit",
+   "annotator_a": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "annotator_b": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-026",
+   "phrase_key": "wrap up",
+   "sentence": "Of the two sitters one held the rudder-lines, and looked at us attentively,—as did all the rowers; the other sitter was wrapped up, much as Provis was, and seemed to shrink, and whisper some instruction to the steerer as he looked at us.",
+   "source_book": "gutenberg:1400",
+   "attribution": "《Great Expectations》 · Charles Dickens",
+   "stratum": {
+    "group": "curated",
+    "senses": 4,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "全神贯注于；倾心于（be/get wrapped up in）"
+    },
+    {
+     "rank": 2,
+     "zh": "包起来；裹好"
+    },
+    {
+     "rank": 3,
+     "zh": "穿得暖和"
+    },
+    {
+     "rank": 4,
+     "zh": "完成；收尾（工作）"
+    }
+   ],
+   "acceptable_ranks": [
+    3
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     3
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     3
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-027",
+   "phrase_key": "tear up",
+   "sentence": "She had looked at him intently, had torn up the note, and said: “Very well!”",
+   "source_book": "gutenberg:4397",
+   "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+   "stratum": {
+    "group": "curated",
+    "senses": 2,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "撕碎；撕毁（纸/布/票）"
+    },
+    {
+     "rank": 2,
+     "zh": "拔起；连根拔起（树/路轨）"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-028",
+   "phrase_key": "convert into",
+   "sentence": "Then he began to say, in a dull voice, as if repeating a letter from dictation: “Owing to a leakage in the hold of this vessel, the sugar had set, and become converted into rock.",
+   "source_book": "gutenberg:217",
+   "attribution": "《Sons and Lovers》 · D. H. Lawrence",
+   "stratum": {
+    "group": "curated",
+    "senses": 2,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "把…变成；使转变为"
+    },
+    {
+     "rank": 2,
+     "zh": "（把房屋）改建为；（被）改作"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-029",
+   "phrase_key": "mix up",
+   "sentence": "The table of the library was loaded with books many deep; MSS. of all kinds were confusedly mixed up with them,—boys’ exercises, probably, and examination papers—but all littering untidily about.",
+   "source_book": "gutenberg:2084",
+   "attribution": "《The Way of All Flesh》 · Samuel Butler",
+   "stratum": {
+    "group": "curated",
+    "senses": 2,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "混淆；弄错"
+    },
+    {
+     "rank": 2,
+     "zh": "使困惑；把…搞糊涂"
+    }
+   ],
+   "acceptable_ranks": null,
+   "expected_show": false,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "g0_type": "no_fit",
+   "annotator_a": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "annotator_b": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-030",
+   "phrase_key": "run out",
+   "sentence": "In Woking the shops had closed when the tragedy happened, and a number of people, shop people and so forth, attracted by the stories they had heard, were walking over the Horsell Bridge and along the road between the hedges that runs out at last upon the common.",
+   "source_book": "gutenberg:36",
+   "attribution": "《The war of the worlds》 · H. G. Wells",
+   "stratum": {
+    "group": "curated",
+    "senses": 2,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "用完；耗尽（run out of）"
+    },
+    {
+     "rank": 2,
+     "zh": "（期限）到期；失效"
+    }
+   ],
+   "acceptable_ranks": null,
+   "expected_show": false,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "g0_type": "no_fit",
+   "annotator_a": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "annotator_b": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-031",
+   "phrase_key": "stay up",
+   "sentence": "That evening, having inspected what they had brought, he stayed up to dinner, sitting between them at the little round table they used when they were alone.",
+   "source_book": "gutenberg:4397",
+   "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+   "stratum": {
+    "group": "curated",
+    "senses": 2,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "熬夜；不睡（很晚才睡）"
+    },
+    {
+     "rank": 2,
+     "zh": "留在（上面／原处）不下来；待着不走"
+    }
+   ],
+   "acceptable_ranks": null,
+   "expected_show": false,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "g0_type": "no_fit",
+   "annotator_a": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "annotator_b": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-032",
+   "phrase_key": "put aside",
+   "sentence": "Then the amount was put aside.",
+   "source_book": "gutenberg:217",
+   "attribution": "《Sons and Lovers》 · D. H. Lawrence",
+   "stratum": {
+    "group": "curated",
+    "senses": 3,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "搁置；暂不理会；放下"
+    },
+    {
+     "rank": 2,
+     "zh": "储蓄；存下（钱）"
+    },
+    {
+     "rank": 3,
+     "zh": "挪开；拨开（挡路之物）"
+    }
+   ],
+   "acceptable_ranks": [
+    2
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     2
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     2
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-033",
+   "phrase_key": "break out",
+   "sentence": "We’ve broken out of our pickets, again and again, four hundred and fifty of us, just because a new recruit got to telling tales of whip snakes at home in Australia till we were scared to death of the loose ends of our head-ropes.”",
+   "source_book": "gutenberg:236",
+   "attribution": "《The Jungle Book》 · Rudyard Kipling",
+   "stratum": {
+    "group": "curated",
+    "senses": 4,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "爆发；（战争/火灾/骚乱）突然发生"
+    },
+    {
+     "rank": 2,
+     "zh": "（说/笑/唱）突然迸发；脱口而出"
+    },
+    {
+     "rank": 3,
+     "zh": "逃脱；越狱"
+    },
+    {
+     "rank": 4,
+     "zh": "（疹子/汗）冒出来；突发"
+    }
+   ],
+   "acceptable_ranks": [
+    3
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     3
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     3
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-034",
+   "phrase_key": "turn up",
+   "sentence": "That is, _I_ always had a strong persuasion he would be here again soon, I was sure something favourable would turn up—but nobody believed me.",
+   "source_book": "gutenberg:158",
+   "attribution": "《Emma》 · Jane Austen",
+   "stratum": {
+    "group": "curated",
+    "senses": 4,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "出现；露面（意外地）"
+    },
+    {
+     "rank": 2,
+     "zh": "调高（音量/灯火/火）"
+    },
+    {
+     "rank": 3,
+     "zh": "卷起；向上翻（衣袖/衣领）"
+    },
+    {
+     "rank": 4,
+     "zh": "翻出；发现（牌/旧事/证据）"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-035",
+   "phrase_key": "hang on",
+   "sentence": "She came after cautiously, hanging on to the twigs and grasses.",
+   "source_book": "gutenberg:217",
+   "attribution": "《Sons and Lovers》 · D. H. Lawrence",
+   "stratum": {
+    "group": "curated",
+    "senses": 4,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "抓住；握紧不放"
+    },
+    {
+     "rank": 2,
+     "zh": "稍等；（打电话）别挂断"
+    },
+    {
+     "rank": 3,
+     "zh": "坚持；不放弃"
+    },
+    {
+     "rank": 4,
+     "zh": "取决于；有赖于（hang on sth）"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-036",
+   "phrase_key": "stand by",
+   "sentence": "“I was standing by a minute, on the chance of company.”",
+   "source_book": "gutenberg:1400",
+   "attribution": "《Great Expectations》 · Charles Dickens",
+   "stratum": {
+    "group": "curated",
+    "senses": 3,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "支持；忠于（stand by sb/sth）"
+    },
+    {
+     "rank": 2,
+     "zh": "袖手旁观；不行动"
+    },
+    {
+     "rank": 3,
+     "zh": "待命；作好准备"
+    }
+   ],
+   "acceptable_ranks": null,
+   "expected_show": false,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "g0_type": "no_fit",
+   "annotator_a": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "annotator_b": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-037",
+   "phrase_key": "pull through",
+   "sentence": "I pulled through, and your aunt, though it made 'er lose 'er 'air.",
+   "source_book": "gutenberg:780",
+   "attribution": "《The War in the Air》 · H. G. Wells",
+   "stratum": {
+    "group": "curated",
+    "senses": 2,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "挺过来；恢复健康；度过难关"
+    },
+    {
+     "rank": 2,
+     "zh": "把…救过来；帮…渡过（危机）"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-038",
+   "phrase_key": "come around",
+   "sentence": "“You’ll be at home if I come around Monday night?” he said.",
+   "source_book": "gutenberg:233",
+   "attribution": "《Sister Carrie: A Novel》 · Theodore Dreiser",
+   "stratum": {
+    "group": "curated",
+    "senses": 3,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "（到某处）来；过来（串门）"
+    },
+    {
+     "rank": 2,
+     "zh": "（定期）到来；又到了"
+    },
+    {
+     "rank": 3,
+     "zh": "回心转意；改变看法"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-039",
+   "phrase_key": "put back",
+   "sentence": "A boatload of people putting back came leaping out as I rushed past.",
+   "source_book": "gutenberg:36",
+   "attribution": "《The war of the worlds》 · H. G. Wells",
+   "stratum": {
+    "group": "curated",
+    "senses": 5,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "放回原处；送回"
+    },
+    {
+     "rank": 2,
+     "zh": "推迟；延后"
+    },
+    {
+     "rank": 3,
+     "zh": "（船）返航；回港"
+    },
+    {
+     "rank": 4,
+     "zh": "往后拢；拨回（头发/衣物）"
+    },
+    {
+     "rank": 5,
+     "zh": "使花费（多少钱）"
+    }
+   ],
+   "acceptable_ranks": [
+    3
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     3
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     3
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-040",
+   "phrase_key": "pass out",
+   "sentence": "But they could hear him mournfully howling till they passed out of sight behind a belt of river timber.",
+   "source_book": "gutenberg:215",
+   "attribution": "《The call of the wild》 · Jack London",
+   "stratum": {
+    "group": "curated",
+    "senses": 3,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "昏倒；失去知觉"
+    },
+    {
+     "rank": 2,
+     "zh": "分发；散发"
+    },
+    {
+     "rank": 3,
+     "zh": "（军校）毕业"
+    }
+   ],
+   "acceptable_ranks": null,
+   "expected_show": false,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "g0_type": "no_fit",
+   "annotator_a": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "annotator_b": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-041",
+   "phrase_key": "come back",
+   "sentence": "And now she was coming back.",
+   "source_book": "gutenberg:4397",
+   "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+   "stratum": {
+    "group": "curated",
+    "senses": 2,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "回来；返回"
+    },
+    {
+     "rank": 2,
+     "zh": "（记忆/意识）恢复；重新想起"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-042",
+   "phrase_key": "lay out",
+   "sentence": "He took a large villa, laid out the grounds very nicely, and lived generally in good style.",
+   "source_book": "gutenberg:1661",
+   "attribution": "《The Adventures of Sherlock Holmes》 · Arthur Conan Doyle",
+   "stratum": {
+    "group": "curated",
+    "senses": 3,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "铺开；布置；陈列"
+    },
+    {
+     "rank": 2,
+     "zh": "陈述；规划说明"
+    },
+    {
+     "rank": 3,
+     "zh": "花费；花掉（钱）"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-043",
+   "phrase_key": "bring back",
+   "sentence": "The tea brightened the girl’s eyes and brought back some of her colour.",
+   "source_book": "gutenberg:2776",
+   "attribution": "《The Four Million》 · O. Henry",
+   "stratum": {
+    "group": "curated",
+    "senses": 3,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "带回；归还"
+    },
+    {
+     "rank": 2,
+     "zh": "使苏醒；使恢复知觉"
+    },
+    {
+     "rank": 3,
+     "zh": "使回忆起；使想起"
+    }
+   ],
+   "acceptable_ranks": null,
+   "expected_show": false,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "g0_type": "no_fit",
+   "annotator_a": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "annotator_b": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-044",
+   "phrase_key": "warm up",
+   "sentence": "At dinner Drouet, warmed up by eating and drinking and softened in mood, fancied he was winning Carrie to her old-time good-natured regard for him.",
+   "source_book": "gutenberg:233",
+   "attribution": "《Sister Carrie: A Novel》 · Theodore Dreiser",
+   "stratum": {
+    "group": "curated",
+    "senses": 5,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "热身；做准备活动"
+    },
+    {
+     "rank": 2,
+     "zh": "（人）活跃起来；谈得起劲；热络起来"
+    },
+    {
+     "rank": 3,
+     "zh": "加热（食物）；使变暖"
+    },
+    {
+     "rank": 4,
+     "zh": "变暖；转暖"
+    },
+    {
+     "rank": 5,
+     "zh": "（机器／引擎）预热"
+    }
+   ],
+   "acceptable_ranks": [
+    2
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     2
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     2
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-045",
+   "phrase_key": "look out",
+   "sentence": "Now, my dear, I looked out of the window, and saw it wasn't raining a drop; but I understood her, and I let her have the carriage....",
+   "source_book": "gutenberg:541",
+   "attribution": "《The Age of Innocence》 · Edith Wharton",
+   "stratum": {
+    "group": "curated",
+    "senses": 2,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "当心；留神（警告）"
+    },
+    {
+     "rank": 2,
+     "zh": "留心找；留意（look out for）"
+    }
+   ],
+   "acceptable_ranks": null,
+   "expected_show": false,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "g0_type": "no_fit",
+   "annotator_a": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "annotator_b": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-046",
+   "phrase_key": "come on",
+   "sentence": "The agony of his jealousy (for all the world like the crisis of an aching tooth) came on again; and he almost cried out.",
+   "source_book": "gutenberg:4397",
+   "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+   "stratum": {
+    "group": "curated",
+    "senses": 4,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "（催促）快来；跟上；加油"
+    },
+    {
+     "rank": 2,
+     "zh": "（灯/机器）亮起；开始运转"
+    },
+    {
+     "rank": 3,
+     "zh": "（雨/雪/夜色）开始袭来；降临"
+    },
+    {
+     "rank": 4,
+     "zh": "进步；进展（如何）"
+    }
+   ],
+   "acceptable_ranks": [
+    3
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     3
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     3
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-047",
+   "phrase_key": "speak up",
+   "sentence": "Suddenly the captain spoke up again, and I thought his voice was a little changed.",
+   "source_book": "gutenberg:120",
+   "attribution": "《Treasure Island》 · Robert Louis Stevenson",
+   "stratum": {
+    "group": "curated",
+    "senses": 2,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "大声说；说响点"
+    },
+    {
+     "rank": 2,
+     "zh": "直言不讳；大胆说出（意见）"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-048",
+   "phrase_key": "wake up",
+   "sentence": "She generally lies in a kind of lethargy all the afternoon, and wakes up about six or seven.",
+   "source_book": "gutenberg:1260",
+   "attribution": "《Jane Eyre: An Autobiography》 · Charlotte Brontë",
+   "stratum": {
+    "group": "curated",
+    "senses": 3,
+    "separable": true,
+    "phase": "curated_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "醒来；睡醒"
+    },
+    {
+     "rank": 2,
+     "zh": "唤醒；叫醒（他人）"
+    },
+    {
+     "rank": 3,
+     "zh": "醒悟；意识到（wake up to）"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-049",
+   "phrase_key": "drop by",
+   "sentence": "A thousand times would I have shed my own blood, drop by drop, to have saved their lives; but I could not, my father, indeed I could not sacrifice the whole human race.”",
+   "source_book": "gutenberg:84",
+   "attribution": "《Frankenstein; or, The modern Prometheus》 · Mary Wollstonecraft Shelley",
+   "stratum": {
+    "group": "curated",
+    "senses": 1,
+    "separable": true,
+    "phase": "curated_single_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "顺路拜访；随便来访"
+    }
+   ],
+   "acceptable_ranks": null,
+   "expected_show": false,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "g0_type": "no_fit",
+   "annotator_a": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "annotator_b": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-050",
+   "phrase_key": "contract in",
+   "sentence": "“Please find herewith a contract in duplicate for your next book which we have taken the liberty of forwarding to you.",
+   "source_book": "gutenberg:1056",
+   "attribution": "《Martin Eden》 · Jack London",
+   "stratum": {
+    "group": "curated",
+    "senses": 1,
+    "separable": true,
+    "phase": "curated_single_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "收缩；缩紧（因冷等往里缩）"
+    }
+   ],
+   "acceptable_ranks": null,
+   "expected_show": false,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "g0_type": "no_fit",
+   "annotator_a": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "annotator_b": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-051",
+   "phrase_key": "brag about",
+   "sentence": "What’s the use of bragging about being from the North, or the South, or the old manor house in the dale, or Euclid avenue, Cleveland, or Pike’s Peak, or Fairfax County, Va., or Hooligan’s Flats or any place?",
+   "source_book": "gutenberg:2776",
+   "attribution": "《The Four Million》 · O. Henry",
+   "stratum": {
+    "group": "curated",
+    "senses": 1,
+    "separable": true,
+    "phase": "curated_single_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "吹嘘；炫耀（brag about/of sth）"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-052",
+   "phrase_key": "hand out",
+   "sentence": "He saw her stealthily open the window, hand out the coronet to someone in the gloom, and then closing it once more hurry back to her room, passing quite close to where he stood hid behind the curtain.",
+   "source_book": "gutenberg:1661",
+   "attribution": "《The Adventures of Sherlock Holmes》 · Arthur Conan Doyle",
+   "stratum": {
+    "group": "curated",
+    "senses": 1,
+    "separable": true,
+    "phase": "curated_single_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "分发；散发"
+    }
+   ],
+   "acceptable_ranks": null,
+   "expected_show": false,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "g0_type": "no_fit",
+   "annotator_a": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "annotator_b": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-053",
+   "phrase_key": "lie down",
+   "sentence": "The lama squatted under the shade of a mango, whose shadow played checkerwise over his face; the soldier sat stiffly on the pony; and Kim, making sure that there were no snakes, lay down in the crotch of the twisted roots.",
+   "source_book": "gutenberg:2226",
+   "attribution": "《Kim》 · Rudyard Kipling",
+   "stratum": {
+    "group": "curated",
+    "senses": 1,
+    "separable": true,
+    "phase": "curated_single_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "躺下（休息）"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-054",
+   "phrase_key": "sit down",
+   "sentence": "She knew not how to support herself, and, from actual weakness, sat down and cried for half an hour.",
+   "source_book": "gutenberg:1342",
+   "attribution": "《Pride and Prejudice》 · Jane Austen",
+   "stratum": {
+    "group": "curated",
+    "senses": 1,
+    "separable": true,
+    "phase": "curated_single_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "坐下"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-055",
+   "phrase_key": "turn into",
+   "sentence": "When I was first hired out as shepherd t’other side the world, it’s my belief I should ha’ turned into a molloncolly-mad sheep myself, if I hadn’t a had my smoke.”",
+   "source_book": "gutenberg:1400",
+   "attribution": "《Great Expectations》 · Charles Dickens",
+   "stratum": {
+    "group": "curated",
+    "senses": 1,
+    "separable": true,
+    "phase": "curated_single_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "变成；变为"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-056",
+   "phrase_key": "carry out",
+   "sentence": "A single man could not have carried out two deaths in such a way as to deceive a coroner’s jury.",
+   "source_book": "gutenberg:1661",
+   "attribution": "《The Adventures of Sherlock Holmes》 · Arthur Conan Doyle",
+   "stratum": {
+    "group": "curated",
+    "senses": 1,
+    "separable": true,
+    "phase": "curated_single_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "执行；实施；进行"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-057",
+   "phrase_key": "fall behind",
+   "sentence": "So excited was he that he forgot all about Carrie, who fell behind, wondering at his self-absorption.",
+   "source_book": "gutenberg:233",
+   "attribution": "《Sister Carrie: A Novel》 · Theodore Dreiser",
+   "stratum": {
+    "group": "new",
+    "senses": 2,
+    "separable": true,
+    "phase": "new_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "落在后面"
+    },
+    {
+     "rank": 2,
+     "zh": "拖欠"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-058",
+   "phrase_key": "deficient in",
+   "sentence": "“I am happy you approved,” said Emma, smiling; “but I hope I am not often deficient in what is due to guests at Hartfield.”",
+   "source_book": "gutenberg:158",
+   "attribution": "《Emma》 · Jane Austen",
+   "stratum": {
+    "group": "new",
+    "senses": 3,
+    "separable": true,
+    "phase": "new_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "缺乏"
+    },
+    {
+     "rank": 2,
+     "zh": "欠缺…"
+    },
+    {
+     "rank": 3,
+     "zh": "在…方面有所不足"
+    }
+   ],
+   "acceptable_ranks": [
+    1,
+    2,
+    3
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1,
+     2,
+     3
+    ]
+   },
+   "adjudicated": true,
+   "adjudicator": "executing-subagent (main-window delegate)",
+   "adjudication_note": "deficient in what is due＝在…方面欠缺/不足；1 缺乏、2 欠缺…、3 在…方面有所不足同义皆可"
+  },
+  {
+   "id": "ph2g-059",
+   "phrase_key": "look up to",
+   "sentence": "I joined them unexpectedly a day or two before the intended elopement; and then Georgiana, unable to support the idea of grieving and offending a brother whom she almost looked up to as a father, acknowledged the whole to me.",
+   "source_book": "gutenberg:1342",
+   "attribution": "《Pride and Prejudice》 · Jane Austen",
+   "stratum": {
+    "group": "new",
+    "senses": 5,
+    "separable": true,
+    "phase": "new_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "抬头看（某人或某物）"
+    },
+    {
+     "rank": 2,
+     "zh": "尊重[敬仰]（某人）"
+    },
+    {
+     "rank": 3,
+     "zh": "企慕"
+    },
+    {
+     "rank": 4,
+     "zh": "瞧得起"
+    },
+    {
+     "rank": 5,
+     "zh": "仰慕"
+    }
+   ],
+   "acceptable_ranks": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     2
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "adjudicated": true,
+   "adjudicator": "executing-subagent (main-window delegate)",
+   "adjudication_note": "looked up to as a father＝敬仰/仰慕；2 尊重[敬仰]、3 企慕、4 瞧得起、5 仰慕同义皆可"
+  },
+  {
+   "id": "ph2g-060",
+   "phrase_key": "accompany with",
+   "sentence": "This last thought he accompanied with a grin.",
+   "source_book": "gutenberg:1056",
+   "attribution": "《Martin Eden》 · Jack London",
+   "stratum": {
+    "group": "new",
+    "senses": 2,
+    "separable": true,
+    "phase": "new_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "伴随着"
+    },
+    {
+     "rank": 2,
+     "zh": "兼带着"
+    }
+   ],
+   "acceptable_ranks": [
+    1,
+    2
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1,
+     2
+    ]
+   },
+   "adjudicated": true,
+   "adjudicator": "executing-subagent (main-window delegate)",
+   "adjudication_note": "accompanied with a grin＝伴随/兼带；1 伴随着、2 兼带着皆可"
+  },
+  {
+   "id": "ph2g-061",
+   "phrase_key": "go for",
+   "sentence": "“I’ve promised to go for a drive with Uncle....”",
+   "source_book": "gutenberg:4397",
+   "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+   "stratum": {
+    "group": "new",
+    "senses": 5,
+    "separable": true,
+    "phase": "new_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "去找"
+    },
+    {
+     "rank": 2,
+     "zh": "努力获取"
+    },
+    {
+     "rank": 3,
+     "zh": "被认为"
+    },
+    {
+     "rank": 4,
+     "zh": "主张"
+    },
+    {
+     "rank": 5,
+     "zh": "拥护"
+    }
+   ],
+   "acceptable_ranks": null,
+   "expected_show": false,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "g0_type": "no_fit",
+   "annotator_a": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "annotator_b": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-062",
+   "phrase_key": "leave behind",
+   "sentence": "I liked and trusted Sola, but for some reason I desired to be alone with Dejah Thoris, who represented to me all that I had left behind upon Earth in agreeable and congenial companionship.",
+   "source_book": "gutenberg:62",
+   "attribution": "《A princess of Mars》 · Edgar Rice Burroughs",
+   "stratum": {
+    "group": "new",
+    "senses": 4,
+    "separable": true,
+    "phase": "new_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "不带"
+    },
+    {
+     "rank": 2,
+     "zh": "留下"
+    },
+    {
+     "rank": 3,
+     "zh": "遗留"
+    },
+    {
+     "rank": 4,
+     "zh": "超过"
+    }
+   ],
+   "acceptable_ranks": [
+    2
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     2
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     2
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-063",
+   "phrase_key": "commentary on",
+   "sentence": "To one not inclined to drink, and gifted with a more serious turn of mind, such a bubbling, chattering, glittering chamber must ever seem an anomaly, a strange commentary on nature and life.",
+   "source_book": "gutenberg:233",
+   "attribution": "《Sister Carrie: A Novel》 · Theodore Dreiser",
+   "stratum": {
+    "group": "new",
+    "senses": 2,
+    "separable": true,
+    "phase": "new_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "对…的评论"
+    },
+    {
+     "rank": 2,
+     "zh": "点评某事"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-064",
+   "phrase_key": "stand for",
+   "sentence": "He stepped into the parlour and stood for a few moments looking vacantly at the floor.",
+   "source_book": "gutenberg:233",
+   "attribution": "《Sister Carrie: A Novel》 · Theodore Dreiser",
+   "stratum": {
+    "group": "new",
+    "senses": 6,
+    "separable": true,
+    "phase": "new_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "代表"
+    },
+    {
+     "rank": 2,
+     "zh": "代替"
+    },
+    {
+     "rank": 3,
+     "zh": "象征"
+    },
+    {
+     "rank": 4,
+     "zh": "支持"
+    },
+    {
+     "rank": 5,
+     "zh": "担任...的候选人"
+    },
+    {
+     "rank": 6,
+     "zh": "拥护"
+    }
+   ],
+   "acceptable_ranks": null,
+   "expected_show": false,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "g0_type": "no_fit",
+   "annotator_a": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "annotator_b": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-065",
+   "phrase_key": "acquaintance with",
+   "sentence": "Soames made this lady’s acquaintance with alacrity, nor was it long before he perceived in her the ally he was looking for.",
+   "source_book": "gutenberg:4397",
+   "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+   "stratum": {
+    "group": "new",
+    "senses": 3,
+    "separable": true,
+    "phase": "new_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "相识"
+    },
+    {
+     "rank": 2,
+     "zh": "了解"
+    },
+    {
+     "rank": 3,
+     "zh": "熟悉"
+    }
+   ],
+   "acceptable_ranks": null,
+   "expected_show": false,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "g0_type": "no_fit",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "adjudicated": true,
+   "adjudicator": "executing-subagent (main-window delegate)",
+   "adjudication_note": "made this lady’s acquaintance with alacrity＝with 属 with alacrity 副词短语、非 acquaintance with 搭配；候选相识/了解/熟悉不贴合该结构 → no_fit"
+  },
+  {
+   "id": "ph2g-066",
+   "phrase_key": "collaborate with",
+   "sentence": "Since their last meeting he had half-unconsciously collaborated with events in ridding himself of the burden of Madame Olenska.",
+   "source_book": "gutenberg:541",
+   "attribution": "《The Age of Innocence》 · Edith Wharton",
+   "stratum": {
+    "group": "new",
+    "senses": 2,
+    "separable": true,
+    "phase": "new_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "合作"
+    },
+    {
+     "rank": 2,
+     "zh": "协作"
+    }
+   ],
+   "acceptable_ranks": [
+    1,
+    2
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1,
+     2
+    ]
+   },
+   "adjudicated": true,
+   "adjudicator": "executing-subagent (main-window delegate)",
+   "adjudication_note": "collaborated with events＝合作/协作；1 合作、2 协作皆可"
+  },
+  {
+   "id": "ph2g-067",
+   "phrase_key": "let go",
+   "sentence": "Something within him—that most deep and secret Forsyte quality, the impossibility of letting go, the impossibility of seeing the fantastic and forlorn nature of his own tenacity—prevented him.",
+   "source_book": "gutenberg:4397",
+   "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+   "stratum": {
+    "group": "new",
+    "senses": 3,
+    "separable": true,
+    "phase": "new_multi_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "放开"
+    },
+    {
+     "rank": 2,
+     "zh": "释放"
+    },
+    {
+     "rank": 3,
+     "zh": "发射"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-068",
+   "phrase_key": "full circle",
+   "sentence": "Had that death swept through a full circle, it must inevitably have slain me in my surprise.",
+   "source_book": "gutenberg:36",
+   "attribution": "《The war of the worlds》 · H. G. Wells",
+   "stratum": {
+    "group": "new",
+    "senses": 2,
+    "separable": false,
+    "phase": "new_multi_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "全圆"
+    },
+    {
+     "rank": 2,
+     "zh": "全圆环"
+    }
+   ],
+   "acceptable_ranks": [
+    1,
+    2
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1,
+     2
+    ]
+   },
+   "adjudicated": true,
+   "adjudicator": "executing-subagent (main-window delegate)",
+   "adjudication_note": "swept through a full circle＝全圆/全圆环；1 全圆、2 全圆环同义皆可"
+  },
+  {
+   "id": "ph2g-069",
+   "phrase_key": "deduce from",
+   "sentence": "What do you deduce from it?”",
+   "source_book": "gutenberg:1661",
+   "attribution": "《The Adventures of Sherlock Holmes》 · Arthur Conan Doyle",
+   "stratum": {
+    "group": "new",
+    "senses": 2,
+    "separable": false,
+    "phase": "new_multi_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "推断"
+    },
+    {
+     "rank": 2,
+     "zh": "从...推断(推出)..."
+    }
+   ],
+   "acceptable_ranks": [
+    1,
+    2
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     2
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1,
+     2
+    ]
+   },
+   "adjudicated": true,
+   "adjudicator": "executing-subagent (main-window delegate)",
+   "adjudication_note": "deduce from it＝从…推断；1 推断、2 从...推断(推出)...皆可"
+  },
+  {
+   "id": "ph2g-070",
+   "phrase_key": "have no alternative",
+   "sentence": "‘Now, sir,’ she continued, ‘I had no intention of telling you all this, but since my poor daughter has disclosed it I have no alternative.",
+   "source_book": "gutenberg:244",
+   "attribution": "《A Study in Scarlet》 · Arthur Conan Doyle",
+   "stratum": {
+    "group": "new",
+    "senses": 4,
+    "separable": false,
+    "phase": "new_multi_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "迫不得已"
+    },
+    {
+     "rank": 2,
+     "zh": "无奈"
+    },
+    {
+     "rank": 3,
+     "zh": "无奈何"
+    },
+    {
+     "rank": 4,
+     "zh": "没奈何"
+    }
+   ],
+   "acceptable_ranks": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "adjudicated": true,
+   "adjudicator": "executing-subagent (main-window delegate)",
+   "adjudication_note": "I have no alternative＝迫不得已/无奈；1 迫不得已、2 无奈、3 无奈何、4 没奈何同义皆可"
+  },
+  {
+   "id": "ph2g-071",
+   "phrase_key": "for approval",
+   "sentence": "She looked round for approval.",
+   "source_book": "gutenberg:2226",
+   "attribution": "《Kim》 · Rudyard Kipling",
+   "stratum": {
+    "group": "new",
+    "senses": 4,
+    "separable": false,
+    "phase": "new_multi_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "提请(某人)批准[承认]"
+    },
+    {
+     "rank": 2,
+     "zh": "求(某人)指正"
+    },
+    {
+     "rank": 3,
+     "zh": "提交批准"
+    },
+    {
+     "rank": 4,
+     "zh": "供批准"
+    }
+   ],
+   "acceptable_ranks": null,
+   "expected_show": false,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "g0_type": "no_fit",
+   "annotator_a": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "annotator_b": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-072",
+   "phrase_key": "a body of",
+   "sentence": "Simultaneously, a body of desperate ferrets, advancing through the kitchen-garden, possessed themselves of the backyard and offices; while a company of skirmishing stoats who stuck at nothing occupied the conservatory and the billiard-room, and held the French windows opening on to the lawn.",
+   "source_book": "gutenberg:289",
+   "attribution": "《The Wind in the Willows》 · Kenneth Grahame",
+   "stratum": {
+    "group": "new",
+    "senses": 2,
+    "separable": false,
+    "phase": "new_multi_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "一群"
+    },
+    {
+     "rank": 2,
+     "zh": "一队。后加单数谓语动词"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-073",
+   "phrase_key": "in the balance",
+   "sentence": "A stain on his conscience, as to anything that came within the range of his vocation, would trouble such a man very much in the same way, though to a far greater degree, that an error in the balance of an account or an ink-blot on the fair page of a book of record.",
+   "source_book": "gutenberg:25344",
+   "attribution": "《The Scarlet Letter》 · Nathaniel Hawthorne",
+   "stratum": {
+    "group": "new",
+    "senses": 3,
+    "separable": false,
+    "phase": "new_multi_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "悬而未决"
+    },
+    {
+     "rank": 2,
+     "zh": "犹豫"
+    },
+    {
+     "rank": 3,
+     "zh": "在危急状态中"
+    }
+   ],
+   "acceptable_ranks": null,
+   "expected_show": false,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "g0_type": "no_fit",
+   "annotator_a": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "annotator_b": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-074",
+   "phrase_key": "in charge",
+   "sentence": "I took care to have the cart there and then, drove it off down the road, and, leaving it in charge of my wife and servant, rushed into my house and packed a few valuables, such plate as we had, and so forth.",
+   "source_book": "gutenberg:36",
+   "attribution": "《The war of the worlds》 · H. G. Wells",
+   "stratum": {
+    "group": "new",
+    "senses": 3,
+    "separable": false,
+    "phase": "new_multi_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "主管"
+    },
+    {
+     "rank": 2,
+     "zh": "看管"
+    },
+    {
+     "rank": 3,
+     "zh": "在...看管下"
+    }
+   ],
+   "acceptable_ranks": [
+    3
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     3
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     3
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-075",
+   "phrase_key": "charge of",
+   "sentence": "Even Euclid, who has laid himself as little open to the charge of credulity as any writer who ever lived, cannot get beyond this.",
+   "source_book": "gutenberg:2084",
+   "attribution": "《The Way of All Flesh》 · Samuel Butler",
+   "stratum": {
+    "group": "new",
+    "senses": 2,
+    "separable": false,
+    "phase": "new_multi_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "的区别"
+    },
+    {
+     "rank": 2,
+     "zh": "指控"
+    }
+   ],
+   "acceptable_ranks": [
+    2
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     2
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     2
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-076",
+   "phrase_key": "private affair",
+   "sentence": "It’s a kind of private affair, you know—but thanks all the same.”",
+   "source_book": "gutenberg:2776",
+   "attribution": "《The Four Million》 · O. Henry",
+   "stratum": {
+    "group": "new",
+    "senses": 3,
+    "separable": false,
+    "phase": "new_multi_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "私人事务"
+    },
+    {
+     "rank": 2,
+     "zh": "私密空间"
+    },
+    {
+     "rank": 3,
+     "zh": "懵懵懂懂的劈腿"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-077",
+   "phrase_key": "auspicious day",
+   "sentence": "Jaggers would be glad if I would call upon him at five in the afternoon of the auspicious day.",
+   "source_book": "gutenberg:1400",
+   "attribution": "《Great Expectations》 · Charles Dickens",
+   "stratum": {
+    "group": "new",
+    "senses": 2,
+    "separable": false,
+    "phase": "new_multi_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "良吉"
+    },
+    {
+     "rank": 2,
+     "zh": "好日子"
+    }
+   ],
+   "acceptable_ranks": [
+    1,
+    2
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     2
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1,
+     2
+    ]
+   },
+   "adjudicated": true,
+   "adjudicator": "executing-subagent (main-window delegate)",
+   "adjudication_note": "auspicious day＝良吉/好日子；1 良吉、2 好日子皆可"
+  },
+  {
+   "id": "ph2g-078",
+   "phrase_key": "aloof from",
+   "sentence": "His whole life he had kept aloof from his kind, and he still desired to keep aloof.",
+   "source_book": "gutenberg:910",
+   "attribution": "《White Fang》 · Jack London",
+   "stratum": {
+    "group": "new",
+    "senses": 3,
+    "separable": false,
+    "phase": "new_multi_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "远离"
+    },
+    {
+     "rank": 2,
+     "zh": "不与…接近"
+    },
+    {
+     "rank": 3,
+     "zh": "不参加"
+    }
+   ],
+   "acceptable_ranks": [
+    1,
+    2
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1,
+     2
+    ]
+   },
+   "adjudicated": true,
+   "adjudicator": "executing-subagent (main-window delegate)",
+   "adjudication_note": "kept aloof from his kind＝远离/不与…接近；1、2 皆可（3 不参加偏活动不取）"
+  },
+  {
+   "id": "ph2g-079",
+   "phrase_key": "for aye",
+   "sentence": "Oh, jolly’s the word for aye!",
+   "source_book": "gutenberg:2701",
+   "attribution": "《Moby Dick; Or, The Whale》 · Herman Melville",
+   "stratum": {
+    "group": "new",
+    "senses": 2,
+    "separable": false,
+    "phase": "new_multi_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "永远地"
+    },
+    {
+     "rank": 2,
+     "zh": "永久地"
+    }
+   ],
+   "acceptable_ranks": [
+    1,
+    2
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1,
+     2
+    ]
+   },
+   "adjudicated": true,
+   "adjudicator": "executing-subagent (main-window delegate)",
+   "adjudication_note": "for aye＝永远地/永久地；1、2 同义皆可"
+  },
+  {
+   "id": "ph2g-080",
+   "phrase_key": "set alight",
+   "sentence": "And far away towards Knaphill I saw the flashes of trees and hedges and wooden buildings suddenly set alight.",
+   "source_book": "gutenberg:36",
+   "attribution": "《The war of the worlds》 · H. G. Wells",
+   "stratum": {
+    "group": "new",
+    "senses": 4,
+    "separable": false,
+    "phase": "new_multi_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "点燃"
+    },
+    {
+     "rank": 2,
+     "zh": "着火"
+    },
+    {
+     "rank": 3,
+     "zh": "使燃烧"
+    },
+    {
+     "rank": 4,
+     "zh": "开始燃烧"
+    }
+   ],
+   "acceptable_ranks": [
+    1,
+    3
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1,
+     3
+    ]
+   },
+   "adjudicated": true,
+   "adjudicator": "executing-subagent (main-window delegate)",
+   "adjudication_note": "buildings set alight＝点燃/使燃烧；1 点燃、3 使燃烧皆可"
+  },
+  {
+   "id": "ph2g-081",
+   "phrase_key": "battery of",
+   "sentence": "He's as clever as they make 'em--a full-charged battery of force and vitality, but a quarrelsome, ill-conditioned faddist, and unscrupulous at that.",
+   "source_book": "gutenberg:139",
+   "attribution": "《The Lost World》 · Arthur Conan Doyle",
+   "stratum": {
+    "group": "new",
+    "senses": 2,
+    "separable": false,
+    "phase": "new_multi_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "一组"
+    },
+    {
+     "rank": 2,
+     "zh": "一套"
+    }
+   ],
+   "acceptable_ranks": null,
+   "expected_show": false,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "g0_type": "no_fit",
+   "annotator_a": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "annotator_b": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-082",
+   "phrase_key": "in the area",
+   "sentence": "The parlour floor was covered with stones and dirt, and in the area was a dead dog which had been killed in the street and been thrown down into the first unprotected place that could be found.",
+   "source_book": "gutenberg:2084",
+   "attribution": "《The Way of All Flesh》 · Samuel Butler",
+   "stratum": {
+    "group": "new",
+    "senses": 3,
+    "separable": false,
+    "phase": "new_multi_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "在这个地区"
+    },
+    {
+     "rank": 2,
+     "zh": "在某个区域"
+    },
+    {
+     "rank": 3,
+     "zh": "领域"
+    }
+   ],
+   "acceptable_ranks": null,
+   "expected_show": false,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "g0_type": "no_fit",
+   "annotator_a": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "annotator_b": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-083",
+   "phrase_key": "take advantage of",
+   "sentence": "I often take advantage of the freedom which it gives.",
+   "source_book": "gutenberg:1661",
+   "attribution": "《The Adventures of Sherlock Holmes》 · Arthur Conan Doyle",
+   "stratum": {
+    "group": "new",
+    "senses": 3,
+    "separable": false,
+    "phase": "new_multi_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "利用"
+    },
+    {
+     "rank": 2,
+     "zh": "欺骗"
+    },
+    {
+     "rank": 3,
+     "zh": "占…的便宜"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-084",
+   "phrase_key": "spanish armada",
+   "sentence": "We saw Tilbury Fort and remembered the Spanish Armada, Gravesend, Woolwich, and Greenwich—places which I had heard of even in my country.",
+   "source_book": "gutenberg:84",
+   "attribution": "《Frankenstein; or, The modern Prometheus》 · Mary Wollstonecraft Shelley",
+   "stratum": {
+    "group": "new",
+    "senses": 4,
+    "separable": false,
+    "phase": "new_multi_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "西班牙舰队"
+    },
+    {
+     "rank": 2,
+     "zh": "西班牙无敌舰队"
+    },
+    {
+     "rank": 3,
+     "zh": "西班牙的无敌舰队"
+    },
+    {
+     "rank": 4,
+     "zh": "见西班牙无敌舰队"
+    }
+   ],
+   "acceptable_ranks": [
+    1,
+    2,
+    3
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     2
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1,
+     2,
+     3
+    ]
+   },
+   "adjudicated": true,
+   "adjudicator": "executing-subagent (main-window delegate)",
+   "adjudication_note": "Spanish Armada＝西班牙舰队/无敌舰队；1、2、3 皆可（4 多了「见」不取）"
+  },
+  {
+   "id": "ph2g-085",
+   "phrase_key": "in conformity with",
+   "sentence": "Archer too would have preferred to escape their friends' hospitality: in conformity with the family tradition he had always travelled as a sight-seer and looker-on, affecting a haughty unconsciousness of the presence of his fellow-beings.",
+   "source_book": "gutenberg:541",
+   "attribution": "《The Age of Innocence》 · Edith Wharton",
+   "stratum": {
+    "group": "new",
+    "senses": 4,
+    "separable": false,
+    "phase": "new_multi_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "和…相适应"
+    },
+    {
+     "rank": 2,
+     "zh": "和…一致[符合]"
+    },
+    {
+     "rank": 3,
+     "zh": "遵照"
+    },
+    {
+     "rank": 4,
+     "zh": "本着"
+    }
+   ],
+   "acceptable_ranks": [
+    2,
+    3
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     3
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     2,
+     3
+    ]
+   },
+   "adjudicated": true,
+   "adjudicator": "executing-subagent (main-window delegate)",
+   "adjudication_note": "in conformity with the family tradition＝遵照/符合传统；2 和…一致[符合]、3 遵照皆可"
+  },
+  {
+   "id": "ph2g-086",
+   "phrase_key": "make a compromise",
+   "sentence": "I noticed that after the funeral Joe changed his clothes so far, as to make a compromise between his Sunday dress and working dress; in which the dear fellow looked natural, and like the Man he was.",
+   "source_book": "gutenberg:1400",
+   "attribution": "《Great Expectations》 · Charles Dickens",
+   "stratum": {
+    "group": "new",
+    "senses": 3,
+    "separable": false,
+    "phase": "new_multi_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "妥协"
+    },
+    {
+     "rank": 2,
+     "zh": "折衷"
+    },
+    {
+     "rank": 3,
+     "zh": "做出让步"
+    }
+   ],
+   "acceptable_ranks": [
+    2
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     2
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     2
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-087",
+   "phrase_key": "take charge of",
+   "sentence": "He went to town on business three days ago, and I got him to take charge of some papers which I was wanting to send to John.—He delivered these papers to John, at his chambers, and was asked by him to join their party the same evening to Astley’s.",
+   "source_book": "gutenberg:158",
+   "attribution": "《Emma》 · Jane Austen",
+   "stratum": {
+    "group": "new",
+    "senses": 6,
+    "separable": false,
+    "phase": "new_multi_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "掌管..."
+    },
+    {
+     "rank": 2,
+     "zh": "负责..."
+    },
+    {
+     "rank": 3,
+     "zh": "看管..."
+    },
+    {
+     "rank": 4,
+     "zh": "不受...控制"
+    },
+    {
+     "rank": 5,
+     "zh": "负起管理之责"
+    },
+    {
+     "rank": 6,
+     "zh": "失去控制"
+    }
+   ],
+   "acceptable_ranks": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     2
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     2,
+     3
+    ]
+   },
+   "adjudicated": true,
+   "adjudicator": "executing-subagent (main-window delegate)",
+   "adjudication_note": "take charge of some papers＝掌管/负责/看管/负起管理之责；1、2、3、5 皆可"
+  },
+  {
+   "id": "ph2g-088",
+   "phrase_key": "in the belief",
+   "sentence": "That I sometimes struggled with real people, in the belief that they were murderers, and that I would all at once comprehend that they meant to do me good, and would then sink exhausted in their arms, and suffer them to lay me down, I also knew at the time.",
+   "source_book": "gutenberg:1400",
+   "attribution": "《Great Expectations》 · Charles Dickens",
+   "stratum": {
+    "group": "new",
+    "senses": 2,
+    "separable": false,
+    "phase": "new_multi_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "相信"
+    },
+    {
+     "rank": 2,
+     "zh": "引起状"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-089",
+   "phrase_key": "breach of contract",
+   "sentence": "Hereupon, a choleric gentleman, who had taken the fourth place on that seat, flew into a most violent passion, and said that it was a breach of contract to mix him up with such villainous company, and that it was poisonous, and pernicious, and infamous, and shameful, and I don’t know what else.",
+   "source_book": "gutenberg:1400",
+   "attribution": "《Great Expectations》 · Charles Dickens",
+   "stratum": {
+    "group": "new",
+    "senses": 2,
+    "separable": false,
+    "phase": "new_multi_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "违约"
+    },
+    {
+     "rank": 2,
+     "zh": "违反契约"
+    }
+   ],
+   "acceptable_ranks": [
+    1,
+    2
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1,
+     2
+    ]
+   },
+   "adjudicated": true,
+   "adjudicator": "executing-subagent (main-window delegate)",
+   "adjudication_note": "a breach of contract＝违约/违反契约；1、2 同义皆可"
+  },
+  {
+   "id": "ph2g-090",
+   "phrase_key": "easy access",
+   "sentence": "The pretext she put forward ostensibly was that her doctor said she ought to be a year or two in the country after so many years of London life, and had recommended Roughborough on account of the purity of its air, and its easy access to and from London—for by this time the railway had reached it.",
+   "source_book": "gutenberg:2084",
+   "attribution": "《The Way of All Flesh》 · Samuel Butler",
+   "stratum": {
+    "group": "new",
+    "senses": 2,
+    "separable": false,
+    "phase": "new_multi_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "容易接近"
+    },
+    {
+     "rank": 2,
+     "zh": "便于(检修)"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-091",
+   "phrase_key": "an ambassador",
+   "sentence": "INTIMATIONS BY WINTER: AN AMBASSADOR SUMMONED Among the forces which sweep and play throughout the universe, untutored man is but a wisp in the wind.",
+   "source_book": "gutenberg:233",
+   "attribution": "《Sister Carrie: A Novel》 · Theodore Dreiser",
+   "stratum": {
+    "group": "new",
+    "senses": 2,
+    "separable": false,
+    "phase": "new_multi_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "大使"
+    },
+    {
+     "rank": 2,
+     "zh": "一个中文词语或英文单词"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-092",
+   "phrase_key": "conformity with",
+   "sentence": "In all the rainy desert of autumnal London there were only two people whom the Newland Archers knew; and these two they had sedulously avoided, in conformity with the old New York tradition that it was not \"dignified\" to force one's self on the notice of one's acquaintances in foreign countries.",
+   "source_book": "gutenberg:541",
+   "attribution": "《The Age of Innocence》 · Edith Wharton",
+   "stratum": {
+    "group": "new",
+    "senses": 1,
+    "separable": true,
+    "phase": "new_single_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "与…一致"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-093",
+   "phrase_key": "collide with",
+   "sentence": "More people were run over in the streets upon that one day, than in the previous three months, and a County Council steamboat, the Isaac Walton, collided with a pier of Westminster Bridge, and narrowly escaped disaster by running ashore--it was low water--on the mud on the south side.",
+   "source_book": "gutenberg:780",
+   "attribution": "《The War in the Air》 · H. G. Wells",
+   "stratum": {
+    "group": "new",
+    "senses": 1,
+    "separable": true,
+    "phase": "new_single_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "冲突"
+    }
+   ],
+   "acceptable_ranks": null,
+   "expected_show": false,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "g0_type": "no_fit",
+   "annotator_a": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "annotator_b": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-094",
+   "phrase_key": "adept at",
+   "sentence": "He was too old, too firmly moulded, to become adept at expressing himself in new ways.",
+   "source_book": "gutenberg:910",
+   "attribution": "《White Fang》 · Jack London",
+   "stratum": {
+    "group": "new",
+    "senses": 1,
+    "separable": true,
+    "phase": "new_single_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "熟练于..."
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-095",
+   "phrase_key": "coincide with",
+   "sentence": "I could perceive that the track of blood coincided with the track of his feet.",
+   "source_book": "gutenberg:244",
+   "attribution": "《A Study in Scarlet》 · Arthur Conan Doyle",
+   "stratum": {
+    "group": "new",
+    "senses": 1,
+    "separable": true,
+    "phase": "new_single_sep"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "符合"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-096",
+   "phrase_key": "main body",
+   "sentence": "With regard to the chronology of the events recorded, the reader will do well to bear in mind that the main body of the novel is supposed to have been written in the year 1867, and the last chapter added as a postscript in 1882.",
+   "source_book": "gutenberg:2084",
+   "attribution": "《The Way of All Flesh》 · Samuel Butler",
+   "stratum": {
+    "group": "new",
+    "senses": 1,
+    "separable": false,
+    "phase": "new_single_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "主体"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-097",
+   "phrase_key": "composed of",
+   "sentence": "The community of which the green Martians with whom my lot was cast formed a part was composed of some thirty thousand souls.",
+   "source_book": "gutenberg:62",
+   "attribution": "《A princess of Mars》 · Edgar Rice Burroughs",
+   "stratum": {
+    "group": "new",
+    "senses": 1,
+    "separable": false,
+    "phase": "new_single_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "由…组成"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-098",
+   "phrase_key": "balance of",
+   "sentence": "But he was afraid to say it, or anything else that might disturb the delicate balance of her trust in him.",
+   "source_book": "gutenberg:541",
+   "attribution": "《The Age of Innocence》 · Edith Wharton",
+   "stratum": {
+    "group": "new",
+    "senses": 1,
+    "separable": false,
+    "phase": "new_single_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "当付款项"
+    }
+   ],
+   "acceptable_ranks": null,
+   "expected_show": false,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "g0_type": "no_fit",
+   "annotator_a": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "annotator_b": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-099",
+   "phrase_key": "absence of mind",
+   "sentence": "At length, however, the remarks of her companions on her absence of mind roused her, and she felt the necessity of appearing more like herself.",
+   "source_book": "gutenberg:1342",
+   "attribution": "《Pride and Prejudice》 · Jane Austen",
+   "stratum": {
+    "group": "new",
+    "senses": 1,
+    "separable": false,
+    "phase": "new_single_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "心不在焉"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-100",
+   "phrase_key": "small amount",
+   "sentence": "She is almost entirely in ballast of silver sand, with only a small amount of cargo--a number of great wooden boxes filled with mould.",
+   "source_book": "gutenberg:345",
+   "attribution": "《Dracula》 · Bram Stoker",
+   "stratum": {
+    "group": "new",
+    "senses": 1,
+    "separable": false,
+    "phase": "new_single_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "小批量"
+    }
+   ],
+   "acceptable_ranks": null,
+   "expected_show": false,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "g0_type": "no_fit",
+   "annotator_a": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": true,
+   "adjudicator": "executing-subagent (main-window delegate)",
+   "adjudication_note": "a small amount of cargo＝small+amount 字面组合「少量货物」，唯一候选「小批量」不合 → no_fit"
+  },
+  {
+   "id": "ph2g-101",
+   "phrase_key": "whole body",
+   "sentence": "“No, no, no! ye have not a whole body, sir; do ye but use poor me for your one lost leg; only tread upon me, sir; I ask no more, so I remain a part of ye.”",
+   "source_book": "gutenberg:2701",
+   "attribution": "《Moby Dick; Or, The Whale》 · Herman Melville",
+   "stratum": {
+    "group": "new",
+    "senses": 1,
+    "separable": false,
+    "phase": "new_single_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "整体"
+    }
+   ],
+   "acceptable_ranks": null,
+   "expected_show": false,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "g0_type": "no_fit",
+   "annotator_a": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "annotator_b": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-102",
+   "phrase_key": "contemporary literature",
+   "sentence": "They did not, so far as one can judge from their contemporary literature, think that they meant anything to their personal lives at all.",
+   "source_book": "gutenberg:780",
+   "attribution": "《The War in the Air》 · H. G. Wells",
+   "stratum": {
+    "group": "new",
+    "senses": 1,
+    "separable": false,
+    "phase": "new_single_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "现代文学"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-103",
+   "phrase_key": "blind alley",
+   "sentence": "It stopped one end of the glen or hollow like a blind alley; and it looked like the end of the world.",
+   "source_book": "gutenberg:204",
+   "attribution": "《The innocence of Father Brown》 · G. K. Chesterton",
+   "stratum": {
+    "group": "new",
+    "senses": 1,
+    "separable": false,
+    "phase": "new_single_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "死胡同"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-104",
+   "phrase_key": "in comparison with",
+   "sentence": "Not till then did Miss Bartlett reply: “My own wishes, dearest Lucy, are unimportant in comparison with yours.",
+   "source_book": "gutenberg:2641",
+   "attribution": "《A Room with a View》 · E. M. Forster",
+   "stratum": {
+    "group": "new",
+    "senses": 1,
+    "separable": false,
+    "phase": "new_single_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "与...比较"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-105",
+   "phrase_key": "unfair advantage",
+   "sentence": "I do not wish to take any unfair advantage, and I beg therefore that you will take some days to consider of your determination.’",
+   "source_book": "gutenberg:84",
+   "attribution": "《Frankenstein; or, The modern Prometheus》 · Mary Wollstonecraft Shelley",
+   "stratum": {
+    "group": "new",
+    "senses": 1,
+    "separable": false,
+    "phase": "new_single_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "不当得利"
+    }
+   ],
+   "acceptable_ranks": null,
+   "expected_show": false,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "g0_type": "no_fit",
+   "annotator_a": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": true,
+   "adjudicator": "executing-subagent (main-window delegate)",
+   "adjudication_note": "take any unfair advantage＝占不公平便宜/不正当优势，字面组合；唯一候选「不当得利」法律术语不贴合 → no_fit"
+  },
+  {
+   "id": "ph2g-106",
+   "phrase_key": "barren land",
+   "sentence": "I have told them how the measure of leaving his own barren land--barren of peoples--and coming to a new land where life of man teems till they are like the multitude of standing corn, was the work of centuries.",
+   "source_book": "gutenberg:345",
+   "attribution": "《Dracula》 · Bram Stoker",
+   "stratum": {
+    "group": "new",
+    "senses": 1,
+    "separable": false,
+    "phase": "new_single_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "荒地"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-107",
+   "phrase_key": "in comparison",
+   "sentence": "It was indeed an incubator, but the eggs were very small in comparison with those I had seen hatching in ours at the time of my arrival on Mars.",
+   "source_book": "gutenberg:62",
+   "attribution": "《A princess of Mars》 · Edgar Rice Burroughs",
+   "stratum": {
+    "group": "new",
+    "senses": 1,
+    "separable": false,
+    "phase": "new_single_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "相比之下"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-108",
+   "phrase_key": "subclavian artery",
+   "sentence": "There I was struck on the shoulder by a Jezail bullet, which shattered the bone and grazed the subclavian artery.",
+   "source_book": "gutenberg:244",
+   "attribution": "《A Study in Scarlet》 · Arthur Conan Doyle",
+   "stratum": {
+    "group": "new",
+    "senses": 1,
+    "separable": false,
+    "phase": "new_single_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "锁骨下动脉"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-109",
+   "phrase_key": "every alternate",
+   "sentence": "I insensibly fall into a general mention of these journeys as numerous, because it was at once settled that I should return every alternate day at noon for these purposes, and because I am now going to sum up a period of at least eight or ten months.",
+   "source_book": "gutenberg:1400",
+   "attribution": "《Great Expectations》 · Charles Dickens",
+   "stratum": {
+    "group": "new",
+    "senses": 1,
+    "separable": false,
+    "phase": "new_single_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "每隔"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-110",
+   "phrase_key": "acute phase",
+   "sentence": "He had forgotten the day when, adroitly taking advantage of an acute phase of her dislike to her home surroundings, he crowned his labours with success.",
+   "source_book": "gutenberg:4397",
+   "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+   "stratum": {
+    "group": "new",
+    "senses": 1,
+    "separable": false,
+    "phase": "new_single_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "急性期"
+    }
+   ],
+   "acceptable_ranks": null,
+   "expected_show": false,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "g0_type": "no_fit",
+   "annotator_a": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "annotator_b": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-111",
+   "phrase_key": "mental arithmetic",
+   "sentence": "Martin laid down the letter and worked a problem in mental arithmetic, finding the product of fifteen cents times sixty thousand to be nine thousand dollars.",
+   "source_book": "gutenberg:1056",
+   "attribution": "《Martin Eden》 · Jack London",
+   "stratum": {
+    "group": "new",
+    "senses": 1,
+    "separable": false,
+    "phase": "new_single_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "心算"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-112",
+   "phrase_key": "court of appeal",
+   "sentence": "Instinct then is the ultimate court of appeal.",
+   "source_book": "gutenberg:2084",
+   "attribution": "《The Way of All Flesh》 · Samuel Butler",
+   "stratum": {
+    "group": "new",
+    "senses": 1,
+    "separable": false,
+    "phase": "new_single_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "上诉法庭"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": true,
+   "adjudicator": "executing-subagent (main-window delegate)",
+   "adjudication_note": "Instinct is the ultimate court of appeal＝本能是最终上诉/裁决法庭（比喻沿用该短语本义）；候选 1 上诉法庭可接受"
+  },
+  {
+   "id": "ph2g-113",
+   "phrase_key": "constant practice",
+   "sentence": "I often tell young ladies, that no excellence in music is to be acquired without constant practice.",
+   "source_book": "gutenberg:1342",
+   "attribution": "《Pride and Prejudice》 · Jane Austen",
+   "stratum": {
+    "group": "new",
+    "senses": 1,
+    "separable": false,
+    "phase": "new_single_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "时习"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-114",
+   "phrase_key": "railway bridge",
+   "sentence": "The weight of a six-foot man is not light to steady through miles of crowded streets, and Kim, loaded down with bundles and packages for the way, was glad to reach the shadow of the railway bridge.",
+   "source_book": "gutenberg:2226",
+   "attribution": "《Kim》 · Rudyard Kipling",
+   "stratum": {
+    "group": "new",
+    "senses": 1,
+    "separable": false,
+    "phase": "new_single_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "铁路桥"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-115",
+   "phrase_key": "black bass",
+   "sentence": "But before I start in being a hero I want to shoot out and catch me a big black bass and cuss out you and Sam Clark and Harry Haydock and Will Kennicott and the rest of you pirates.",
+   "source_book": "gutenberg:543",
+   "attribution": "《Main Street》 · Sinclair Lewis",
+   "stratum": {
+    "group": "new",
+    "senses": 1,
+    "separable": false,
+    "phase": "new_single_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "黑鲈"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-116",
+   "phrase_key": "the advent of",
+   "sentence": "The advent of Warmson with fish diverted conversation.",
+   "source_book": "gutenberg:4397",
+   "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+   "stratum": {
+    "group": "new",
+    "senses": 1,
+    "separable": false,
+    "phase": "new_single_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "(重要人物或事件)…的出现(或到来)"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-117",
+   "phrase_key": "any amount of",
+   "sentence": "Fogg at Hong Kong that he could not escape by paying any amount of money.",
+   "source_book": "gutenberg:103",
+   "attribution": "《Around the World in Eighty Days》 · Jules Verne",
+   "stratum": {
+    "group": "new",
+    "senses": 1,
+    "separable": false,
+    "phase": "new_single_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "任何数量的"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-118",
+   "phrase_key": "at an angle",
+   "sentence": "For fifty yards it ran almost straight into the rock, and then it ascended at an angle of forty-five.",
+   "source_book": "gutenberg:139",
+   "attribution": "《The Lost World》 · Arthur Conan Doyle",
+   "stratum": {
+    "group": "new",
+    "senses": 1,
+    "separable": false,
+    "phase": "new_single_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "以…的角度"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-119",
+   "phrase_key": "firm belief",
+   "sentence": "She assured them, too, of her firm belief, that, at some brighter period, when the world should have grown ripe for it, in Heaven’s own time, a new truth would be revealed, in order to establish the whole relation between man and woman on a surer ground of mutual happiness.",
+   "source_book": "gutenberg:25344",
+   "attribution": "《The Scarlet Letter》 · Nathaniel Hawthorne",
+   "stratum": {
+    "group": "new",
+    "senses": 1,
+    "separable": false,
+    "phase": "new_single_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "坚定的信念"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-120",
+   "phrase_key": "circular disk",
+   "sentence": "Once a leash of thin black whips, like the arms of an octopus, flashed across the sunset and was immediately withdrawn, and afterwards a thin rod rose up, joint by joint, bearing at its apex a circular disk that spun with a wobbling motion.",
+   "source_book": "gutenberg:36",
+   "attribution": "《The war of the worlds》 · H. G. Wells",
+   "stratum": {
+    "group": "new",
+    "senses": 1,
+    "separable": false,
+    "phase": "new_single_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "圆盘"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-121",
+   "phrase_key": "spontaneous combustion",
+   "sentence": "All in that region was fire and commotion; the soup and fish were in the last stage of projection, and the cook hung over her crucibles in a frame of mind and body threatening spontaneous combustion.",
+   "source_book": "gutenberg:1260",
+   "attribution": "《Jane Eyre: An Autobiography》 · Charlotte Brontë",
+   "stratum": {
+    "group": "new",
+    "senses": 1,
+    "separable": false,
+    "phase": "new_single_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "自燃"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-122",
+   "phrase_key": "amount of work",
+   "sentence": "Still she slept there, and did a fair amount of work, keeping it in order.",
+   "source_book": "gutenberg:233",
+   "attribution": "《Sister Carrie: A Novel》 · Theodore Dreiser",
+   "stratum": {
+    "group": "new",
+    "senses": 1,
+    "separable": false,
+    "phase": "new_single_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "工作量"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-123",
+   "phrase_key": "olive branch",
+   "sentence": "The idea of the olive branch perhaps is not wholly new, yet I think it is well expressed.”",
+   "source_book": "gutenberg:1342",
+   "attribution": "《Pride and Prejudice》 · Jane Austen",
+   "stratum": {
+    "group": "new",
+    "senses": 1,
+    "separable": false,
+    "phase": "new_single_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "橄榄枝"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-124",
+   "phrase_key": "in body",
+   "sentence": "The only excuse I can make for him is that he was very young—not yet four and twenty—and that in mind as in body, like most of those who in the end come to think for themselves, he was a slow grower.",
+   "source_book": "gutenberg:2084",
+   "attribution": "《The Way of All Flesh》 · Samuel Butler",
+   "stratum": {
+    "group": "new",
+    "senses": 1,
+    "separable": false,
+    "phase": "new_single_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "亲自"
+    }
+   ],
+   "acceptable_ranks": null,
+   "expected_show": false,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "g0_type": "no_fit",
+   "annotator_a": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "annotator_b": {
+    "verdict": "none",
+    "ranks": []
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2g-125",
+   "phrase_key": "beyond belief",
+   "sentence": "The consequences were uproarious beyond belief; but no one seemed to care; on the contrary, the mother and daughter laughed heartily, and enjoyed it very much; and the latter, soon beginning to mingle in the sports, got pillaged by the young brigands most ruthlessly.",
+   "source_book": "gutenberg:46",
+   "attribution": "《A Christmas Carol in Prose; Being a Ghost Story of Christmas》 · Charles Dickens",
+   "stratum": {
+    "group": "new",
+    "senses": 1,
+    "separable": false,
+    "phase": "new_single_cont"
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "难以置信"
+    }
+   ],
+   "acceptable_ranks": [
+    1
+   ],
+   "expected_show": true,
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg",
+   "annotator_a": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "annotator_b": {
+    "verdict": "accept",
+    "ranks": [
+     1
+    ]
+   },
+   "adjudicated": false
+  },
+  {
+   "id": "ph2n-001",
+   "phrase_key": "cipher out",
+   "sentence": "But three of the number can read: none write or cipher.",
+   "source_book": "gutenberg:1260",
+   "attribution": "《Jane Eyre: An Autobiography》 · Charlotte Brontë",
+   "expected_show": false,
+   "expect_no_hit": true,
+   "acceptable_ranks": null,
+   "stratum": {
+    "group": "curated",
+    "senses": 2,
+    "separable": true,
+    "phase": "negative_near_miss",
+    "headWordPresent": true
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "算出；解出（数目／难题）"
+    },
+    {
+     "rank": 2,
+     "zh": "琢磨出；想出（意思／办法）"
+    }
+   ],
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg (negative near-miss; phrase absent)",
+   "g0_type": "negative_near_miss",
+   "annotator_a": null,
+   "annotator_b": null,
+   "adjudicated": false
+  },
+  {
+   "id": "ph2n-002",
+   "phrase_key": "get out",
+   "sentence": "The whole world was at war and it could not get back to peace, it might never recover peace.",
+   "source_book": "gutenberg:780",
+   "attribution": "《The War in the Air》 · H. G. Wells",
+   "expected_show": false,
+   "expect_no_hit": true,
+   "acceptable_ranks": null,
+   "stratum": {
+    "group": "curated",
+    "senses": 3,
+    "separable": true,
+    "phase": "negative_near_miss",
+    "headWordPresent": true
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "出去；离开"
+    },
+    {
+     "rank": 2,
+     "zh": "拿出；取出"
+    },
+    {
+     "rank": 3,
+     "zh": "（消息/真相）传出去；泄露"
+    }
+   ],
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg (negative near-miss; phrase absent)",
+   "g0_type": "negative_near_miss",
+   "annotator_a": null,
+   "annotator_b": null,
+   "adjudicated": false
+  },
+  {
+   "id": "ph2n-003",
+   "phrase_key": "cut back",
+   "sentence": "Three coarse china plates and a broken-nosed milk-jug had been set on a greasy table scored with knife-cuts, and a couple of straw-bottomed chairs and a kitchen dresser of unpainted pine stood meagrely against the plaster walls.",
+   "source_book": "gutenberg:4517",
+   "attribution": "《Ethan Frome》 · Edith Wharton",
+   "expected_show": false,
+   "expect_no_hit": true,
+   "acceptable_ranks": null,
+   "stratum": {
+    "group": "curated",
+    "senses": 4,
+    "separable": true,
+    "phase": "negative_near_miss",
+    "headWordPresent": true
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "削减；缩减（开支／规模）"
+    },
+    {
+     "rank": 2,
+     "zh": "（沿原路）折返；往回走"
+    },
+    {
+     "rank": 3,
+     "zh": "修剪（树枝／灌木）；剪短"
+    },
+    {
+     "rank": 4,
+     "zh": "（叙述）回溯；倒叙（cut back to）"
+    }
+   ],
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg (negative near-miss; phrase absent)",
+   "g0_type": "negative_near_miss",
+   "annotator_a": null,
+   "annotator_b": null,
+   "adjudicated": false
+  },
+  {
+   "id": "ph2n-004",
+   "phrase_key": "try on",
+   "sentence": "But she will be tried today, and you will then hear all.”",
+   "source_book": "gutenberg:84",
+   "attribution": "《Frankenstein; or, The modern Prometheus》 · Mary Wollstonecraft Shelley",
+   "expected_show": false,
+   "expect_no_hit": true,
+   "acceptable_ranks": null,
+   "stratum": {
+    "group": "curated",
+    "senses": 3,
+    "separable": true,
+    "phase": "negative_near_miss",
+    "headWordPresent": true
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "试穿；试戴（衣物／帽子／鞋）"
+    },
+    {
+     "rank": 2,
+     "zh": "试用；试行（办法／手段）"
+    },
+    {
+     "rank": 3,
+     "zh": "耍（花招）；拿…试探／戏弄"
+    }
+   ],
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg (negative near-miss; phrase absent)",
+   "g0_type": "negative_near_miss",
+   "annotator_a": null,
+   "annotator_b": null,
+   "adjudicated": false
+  },
+  {
+   "id": "ph2n-005",
+   "phrase_key": "sit back",
+   "sentence": "One day (they had grub-staked themselves from the proceeds of the raft and left Dawson for the head-waters of the Tanana) the men and dogs were sitting on the crest of a cliff which fell away, straight down, to naked bed-rock three hundred feet below.",
+   "source_book": "gutenberg:215",
+   "attribution": "《The call of the wild》 · Jack London",
+   "expected_show": false,
+   "expect_no_hit": true,
+   "acceptable_ranks": null,
+   "stratum": {
+    "group": "curated",
+    "senses": 2,
+    "separable": true,
+    "phase": "negative_near_miss",
+    "headWordPresent": true
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "靠回（椅背）；往后坐"
+    },
+    {
+     "rank": 2,
+     "zh": "袖手旁观；不插手"
+    }
+   ],
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg (negative near-miss; phrase absent)",
+   "g0_type": "negative_near_miss",
+   "annotator_a": null,
+   "annotator_b": null,
+   "adjudicated": false
+  },
+  {
+   "id": "ph2n-006",
+   "phrase_key": "fill out",
+   "sentence": "When he had been away, he had been filled with terror lest other eyes should look upon it.",
+   "source_book": "gutenberg:174",
+   "attribution": "《The Picture of Dorian Gray》 · Oscar Wilde",
+   "expected_show": false,
+   "expect_no_hit": true,
+   "acceptable_ranks": null,
+   "stratum": {
+    "group": "curated",
+    "senses": 4,
+    "separable": true,
+    "phase": "negative_near_miss",
+    "headWordPresent": true
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "填写（表格）"
+    },
+    {
+     "rank": 2,
+     "zh": "（人/身体）变丰满；长胖"
+    },
+    {
+     "rank": 3,
+     "zh": "使更完整；充实；补充"
+    },
+    {
+     "rank": 4,
+     "zh": "（帆）鼓起；张开"
+    }
+   ],
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg (negative near-miss; phrase absent)",
+   "g0_type": "negative_near_miss",
+   "annotator_a": null,
+   "annotator_b": null,
+   "adjudicated": false
+  },
+  {
+   "id": "ph2n-007",
+   "phrase_key": "get by",
+   "sentence": "Another anchor was got ready and dropped in a fathom and a half of water.",
+   "source_book": "gutenberg:120",
+   "attribution": "《Treasure Island》 · Robert Louis Stevenson",
+   "expected_show": false,
+   "expect_no_hit": true,
+   "acceptable_ranks": null,
+   "stratum": {
+    "group": "curated",
+    "senses": 3,
+    "separable": true,
+    "phase": "negative_near_miss",
+    "headWordPresent": true
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "过得去；勉强应付（生活／收入）"
+    },
+    {
+     "rank": 2,
+     "zh": "从旁走过；让路通过"
+    },
+    {
+     "rank": 3,
+     "zh": "侥幸逃过；未受惩罚"
+    }
+   ],
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg (negative near-miss; phrase absent)",
+   "g0_type": "negative_near_miss",
+   "annotator_a": null,
+   "annotator_b": null,
+   "adjudicated": false
+  },
+  {
+   "id": "ph2n-008",
+   "phrase_key": "wear out",
+   "sentence": "He caught the perfume of the gardenias that she wore, saw the rise and fall of her bosom, the languor in her eyes, her parted lips, and a look on her face that he did not know.",
+   "source_book": "gutenberg:4397",
+   "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+   "expected_show": false,
+   "expect_no_hit": true,
+   "acceptable_ranks": null,
+   "stratum": {
+    "group": "curated",
+    "senses": 3,
+    "separable": true,
+    "phase": "negative_near_miss",
+    "headWordPresent": true
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "穿破；用坏"
+    },
+    {
+     "rank": 2,
+     "zh": "使筋疲力尽"
+    },
+    {
+     "rank": 3,
+     "zh": "（物件）磨损报废"
+    }
+   ],
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg (negative near-miss; phrase absent)",
+   "g0_type": "negative_near_miss",
+   "annotator_a": null,
+   "annotator_b": null,
+   "adjudicated": false
+  },
+  {
+   "id": "ph2n-009",
+   "phrase_key": "butt in",
+   "sentence": "Harry Haydock offered, “Juanita is a great hand for reading high-class stuff, like 'Mid the Magnolias' by this Sara Hetwiggin Butts, and 'Riders of Ranch Reckless.' Books.",
+   "source_book": "gutenberg:543",
+   "attribution": "《Main Street》 · Sinclair Lewis",
+   "expected_show": false,
+   "expect_no_hit": true,
+   "acceptable_ranks": null,
+   "stratum": {
+    "group": "curated",
+    "senses": 2,
+    "separable": true,
+    "phase": "negative_near_miss",
+    "headWordPresent": true
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "插嘴；插一手；干涉"
+    },
+    {
+     "rank": 2,
+     "zh": "（用头）撞入；顶入"
+    }
+   ],
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg (negative near-miss; phrase absent)",
+   "g0_type": "negative_near_miss",
+   "annotator_a": null,
+   "annotator_b": null,
+   "adjudicated": false
+  },
+  {
+   "id": "ph2n-010",
+   "phrase_key": "back off",
+   "sentence": "He would have liked to linger on, watching her tidy up and then settle down to her sewing; but he wanted still more to get the hauling done and be back at the farm before night.",
+   "source_book": "gutenberg:4517",
+   "attribution": "《Ethan Frome》 · Edith Wharton",
+   "expected_show": false,
+   "expect_no_hit": true,
+   "acceptable_ranks": null,
+   "stratum": {
+    "group": "curated",
+    "senses": 2,
+    "separable": true,
+    "phase": "negative_near_miss",
+    "headWordPresent": true
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "退后；往后退（让开）"
+    },
+    {
+     "rank": 2,
+     "zh": "（从主张／承诺上）退缩；放弃"
+    }
+   ],
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg (negative near-miss; phrase absent)",
+   "g0_type": "negative_near_miss",
+   "annotator_a": null,
+   "annotator_b": null,
+   "adjudicated": false
+  },
+  {
+   "id": "ph2n-011",
+   "phrase_key": "see off",
+   "sentence": "“The two McCarthys were seen after the time when William Crowder, the game-keeper, lost sight of them.",
+   "source_book": "gutenberg:1661",
+   "attribution": "《The Adventures of Sherlock Holmes》 · Arthur Conan Doyle",
+   "expected_show": false,
+   "expect_no_hit": true,
+   "acceptable_ranks": null,
+   "stratum": {
+    "group": "curated",
+    "senses": 2,
+    "separable": true,
+    "phase": "negative_near_miss",
+    "headWordPresent": true
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "给…送行；送别"
+    },
+    {
+     "rank": 2,
+     "zh": "赶走；击退（入侵者／追兵）"
+    }
+   ],
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg (negative near-miss; phrase absent)",
+   "g0_type": "negative_near_miss",
+   "annotator_a": null,
+   "annotator_b": null,
+   "adjudicated": false
+  },
+  {
+   "id": "ph2n-012",
+   "phrase_key": "stick around",
+   "sentence": "“Well,” said Hanson, after a while, sticking his hands out before him, “what can you do?”",
+   "source_book": "gutenberg:233",
+   "attribution": "《Sister Carrie: A Novel》 · Theodore Dreiser",
+   "expected_show": false,
+   "expect_no_hit": true,
+   "acceptable_ranks": null,
+   "stratum": {
+    "group": "curated",
+    "senses": 2,
+    "separable": true,
+    "phase": "negative_near_miss",
+    "headWordPresent": true
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "待在原地；不走开"
+    },
+    {
+     "rank": 2,
+     "zh": "留在旁边（等候）；待命"
+    }
+   ],
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg (negative near-miss; phrase absent)",
+   "g0_type": "negative_near_miss",
+   "annotator_a": null,
+   "annotator_b": null,
+   "adjudicated": false
+  },
+  {
+   "id": "ph2n-013",
+   "phrase_key": "call back",
+   "sentence": "“But yes, yes, she would call it so!”",
+   "source_book": "gutenberg:1400",
+   "attribution": "《Great Expectations》 · Charles Dickens",
+   "expected_show": false,
+   "expect_no_hit": true,
+   "acceptable_ranks": null,
+   "stratum": {
+    "group": "curated",
+    "senses": 3,
+    "separable": true,
+    "phase": "negative_near_miss",
+    "headWordPresent": true
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "回喊；大声回答（朝身后）"
+    },
+    {
+     "rank": 2,
+     "zh": "召回；叫回"
+    },
+    {
+     "rank": 3,
+     "zh": "回电话"
+    }
+   ],
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg (negative near-miss; phrase absent)",
+   "g0_type": "negative_near_miss",
+   "annotator_a": null,
+   "annotator_b": null,
+   "adjudicated": false
+  },
+  {
+   "id": "ph2n-014",
+   "phrase_key": "sign up",
+   "sentence": "All this time I saw no human beings, and no signs of the Martians.",
+   "source_book": "gutenberg:36",
+   "attribution": "《The war of the worlds》 · H. G. Wells",
+   "expected_show": false,
+   "expect_no_hit": true,
+   "acceptable_ranks": null,
+   "stratum": {
+    "group": "curated",
+    "senses": 2,
+    "separable": true,
+    "phase": "negative_near_miss",
+    "headWordPresent": true
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "报名参加；签约加入（sign up for/to do）"
+    },
+    {
+     "rank": 2,
+     "zh": "签约；签约聘请（某人）"
+    }
+   ],
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg (negative near-miss; phrase absent)",
+   "g0_type": "negative_near_miss",
+   "annotator_a": null,
+   "annotator_b": null,
+   "adjudicated": false
+  },
+  {
+   "id": "ph2n-015",
+   "phrase_key": "find out",
+   "sentence": "Chapter two was found, and she glanced at its opening sentences.",
+   "source_book": "gutenberg:2641",
+   "attribution": "《A Room with a View》 · E. M. Forster",
+   "expected_show": false,
+   "expect_no_hit": true,
+   "acceptable_ranks": null,
+   "stratum": {
+    "group": "curated",
+    "senses": 2,
+    "separable": true,
+    "phase": "negative_near_miss",
+    "headWordPresent": true
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "查明；弄清楚（经调查）"
+    },
+    {
+     "rank": 2,
+     "zh": "发现；得知（无意中）"
+    }
+   ],
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg (negative near-miss; phrase absent)",
+   "g0_type": "negative_near_miss",
+   "annotator_a": null,
+   "annotator_b": null,
+   "adjudicated": false
+  },
+  {
+   "id": "ph2n-016",
+   "phrase_key": "throw away",
+   "sentence": "“It is permitted,” said Kim, and threw back the very tone.",
+   "source_book": "gutenberg:2226",
+   "attribution": "《Kim》 · Rudyard Kipling",
+   "expected_show": false,
+   "expect_no_hit": true,
+   "acceptable_ranks": null,
+   "stratum": {
+    "group": "curated",
+    "senses": 2,
+    "separable": true,
+    "phase": "negative_near_miss",
+    "headWordPresent": true
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "扔掉；丢弃"
+    },
+    {
+     "rank": 2,
+     "zh": "浪费；白费（机会/钱财）"
+    }
+   ],
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg (negative near-miss; phrase absent)",
+   "g0_type": "negative_near_miss",
+   "annotator_a": null,
+   "annotator_b": null,
+   "adjudicated": false
+  },
+  {
+   "id": "ph2n-017",
+   "phrase_key": "add on",
+   "sentence": "“And now I will add but two things more.",
+   "source_book": "gutenberg:2084",
+   "attribution": "《The Way of All Flesh》 · Samuel Butler",
+   "expected_show": false,
+   "expect_no_hit": true,
+   "acceptable_ranks": null,
+   "stratum": {
+    "group": "curated",
+    "senses": 2,
+    "separable": true,
+    "phase": "negative_near_miss",
+    "headWordPresent": true
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "另外加上；附加（额外之物）"
+    },
+    {
+     "rank": 2,
+     "zh": "扩（建）；在末尾添建"
+    }
+   ],
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg (negative near-miss; phrase absent)",
+   "g0_type": "negative_near_miss",
+   "annotator_a": null,
+   "annotator_b": null,
+   "adjudicated": false
+  },
+  {
+   "id": "ph2n-018",
+   "phrase_key": "run across",
+   "sentence": "He ran into sticks and things.",
+   "source_book": "gutenberg:910",
+   "attribution": "《White Fang》 · Jack London",
+   "expected_show": false,
+   "expect_no_hit": true,
+   "acceptable_ranks": null,
+   "stratum": {
+    "group": "curated",
+    "senses": 2,
+    "separable": true,
+    "phase": "negative_near_miss",
+    "headWordPresent": true
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "偶然碰见；无意发现"
+    },
+    {
+     "rank": 2,
+     "zh": "跑着穿过（字面）"
+    }
+   ],
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg (negative near-miss; phrase absent)",
+   "g0_type": "negative_near_miss",
+   "annotator_a": null,
+   "annotator_b": null,
+   "adjudicated": false
+  },
+  {
+   "id": "ph2n-019",
+   "phrase_key": "go off",
+   "sentence": "I should certainly not have gone, but for the reference to my Uncle Provis.",
+   "source_book": "gutenberg:1400",
+   "attribution": "《Great Expectations》 · Charles Dickens",
+   "expected_show": false,
+   "expect_no_hit": true,
+   "acceptable_ranks": null,
+   "stratum": {
+    "group": "curated",
+    "senses": 3,
+    "separable": true,
+    "phase": "negative_near_miss",
+    "headWordPresent": true
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "爆炸；（枪）走火"
+    },
+    {
+     "rank": 2,
+     "zh": "（闹钟/警报）响起"
+    },
+    {
+     "rank": 3,
+     "zh": "离开；走掉"
+    }
+   ],
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg (negative near-miss; phrase absent)",
+   "g0_type": "negative_near_miss",
+   "annotator_a": null,
+   "annotator_b": null,
+   "adjudicated": false
+  },
+  {
+   "id": "ph2n-020",
+   "phrase_key": "come off",
+   "sentence": "They gave trail to him when he came and went or walked among them, and when he asserted his will they obeyed.",
+   "source_book": "gutenberg:910",
+   "attribution": "《White Fang》 · Jack London",
+   "expected_show": false,
+   "expect_no_hit": true,
+   "acceptable_ranks": null,
+   "stratum": {
+    "group": "curated",
+    "senses": 3,
+    "separable": true,
+    "phase": "negative_near_miss",
+    "headWordPresent": true
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "脱落；掉下"
+    },
+    {
+     "rank": 2,
+     "zh": "（事情）结果；成功"
+    },
+    {
+     "rank": 3,
+     "zh": "举行；发生"
+    }
+   ],
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg (negative near-miss; phrase absent)",
+   "g0_type": "negative_near_miss",
+   "annotator_a": null,
+   "annotator_b": null,
+   "adjudicated": false
+  },
+  {
+   "id": "ph2n-021",
+   "phrase_key": "add up",
+   "sentence": "I hold my pen poised in vain when I would add to Dulcie’s life some of those joys that belong to woman by virtue of all the unwritten, sacred, natural, inactive ordinances of the equity of heaven.",
+   "source_book": "gutenberg:2776",
+   "attribution": "《The Four Million》 · O. Henry",
+   "expected_show": false,
+   "expect_no_hit": true,
+   "acceptable_ranks": null,
+   "stratum": {
+    "group": "curated",
+    "senses": 4,
+    "separable": true,
+    "phase": "negative_near_miss",
+    "headWordPresent": true
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "把…加起来；算出总和"
+    },
+    {
+     "rank": 2,
+     "zh": "加起来（是）；合计（达）"
+    },
+    {
+     "rank": 3,
+     "zh": "（说法／情况）说得通；对得上"
+    },
+    {
+     "rank": 4,
+     "zh": "累积成；最终意味着（add up to）"
+    }
+   ],
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg (negative near-miss; phrase absent)",
+   "g0_type": "negative_near_miss",
+   "annotator_a": null,
+   "annotator_b": null,
+   "adjudicated": false
+  },
+  {
+   "id": "ph2n-022",
+   "phrase_key": "turn down",
+   "sentence": "His eyes turned up at the corners and looked like little slits of onyx.",
+   "source_book": "gutenberg:2226",
+   "attribution": "《Kim》 · Rudyard Kipling",
+   "expected_show": false,
+   "expect_no_hit": true,
+   "acceptable_ranks": null,
+   "stratum": {
+    "group": "curated",
+    "senses": 3,
+    "separable": true,
+    "phase": "negative_near_miss",
+    "headWordPresent": true
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "调低；拧小（灯火/煤气/音量）"
+    },
+    {
+     "rank": 2,
+     "zh": "拒绝；回绝（请求/人）"
+    },
+    {
+     "rank": 3,
+     "zh": "拐入；沿（街）走去"
+    }
+   ],
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg (negative near-miss; phrase absent)",
+   "g0_type": "negative_near_miss",
+   "annotator_a": null,
+   "annotator_b": null,
+   "adjudicated": false
+  },
+  {
+   "id": "ph2n-023",
+   "phrase_key": "cut out",
+   "sentence": "On the way over to the wood-lot one of the greys slipped on a glare of ice and cut his knee; and when they got him up again Jotham had to go back to the barn for a strip of rag to bind the cut.",
+   "source_book": "gutenberg:4517",
+   "attribution": "《Ethan Frome》 · Edith Wharton",
+   "expected_show": false,
+   "expect_no_hit": true,
+   "acceptable_ranks": null,
+   "stratum": {
+    "group": "curated",
+    "senses": 4,
+    "separable": true,
+    "phase": "negative_near_miss",
+    "headWordPresent": true
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "剪下；切掉"
+    },
+    {
+     "rank": 2,
+     "zh": "删掉；去掉"
+    },
+    {
+     "rank": 3,
+     "zh": "停止；戒掉"
+    },
+    {
+     "rank": 4,
+     "zh": "（机器）突然停止运转"
+    }
+   ],
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg (negative near-miss; phrase absent)",
+   "g0_type": "negative_near_miss",
+   "annotator_a": null,
+   "annotator_b": null,
+   "adjudicated": false
+  },
+  {
+   "id": "ph2n-024",
+   "phrase_key": "catch up",
+   "sentence": "The apothecary came; and having examined his patient, said, as might be supposed, that she had caught a violent cold, and that they must endeavour to get the better of it; advised her to return to bed, and promised her some draughts.",
+   "source_book": "gutenberg:1342",
+   "attribution": "《Pride and Prejudice》 · Jane Austen",
+   "expected_show": false,
+   "expect_no_hit": true,
+   "acceptable_ranks": null,
+   "stratum": {
+    "group": "curated",
+    "senses": 2,
+    "separable": true,
+    "phase": "negative_near_miss",
+    "headWordPresent": true
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "追上；赶上"
+    },
+    {
+     "rank": 2,
+     "zh": "补上；了解（最新情况）"
+    }
+   ],
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg (negative near-miss; phrase absent)",
+   "g0_type": "negative_near_miss",
+   "annotator_a": null,
+   "annotator_b": null,
+   "adjudicated": false
+  },
+  {
+   "id": "ph2n-025",
+   "phrase_key": "speed up",
+   "sentence": "“No matter,” replied Forster; “I think that by putting on the very highest speed we might have a chance of getting over.”",
+   "source_book": "gutenberg:103",
+   "attribution": "《Around the World in Eighty Days》 · Jules Verne",
+   "expected_show": false,
+   "expect_no_hit": true,
+   "acceptable_ranks": null,
+   "stratum": {
+    "group": "curated",
+    "senses": 2,
+    "separable": true,
+    "phase": "negative_near_miss",
+    "headWordPresent": true
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "（使）加快；加速（进程）"
+    },
+    {
+     "rank": 2,
+     "zh": "（自身）加速；越走越快"
+    }
+   ],
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg (negative near-miss; phrase absent)",
+   "g0_type": "negative_near_miss",
+   "annotator_a": null,
+   "annotator_b": null,
+   "adjudicated": false
+  },
+  {
+   "id": "ph2n-026",
+   "phrase_key": "get on",
+   "sentence": "“They’ve got to be stopped.",
+   "source_book": "gutenberg:2776",
+   "attribution": "《The Four Million》 · O. Henry",
+   "expected_show": false,
+   "expect_no_hit": true,
+   "acceptable_ranks": null,
+   "stratum": {
+    "group": "curated",
+    "senses": 3,
+    "separable": true,
+    "phase": "negative_near_miss",
+    "headWordPresent": true
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "上车；登上（公交/火车）"
+    },
+    {
+     "rank": 2,
+     "zh": "相处；合得来（get on with）"
+    },
+    {
+     "rank": 3,
+     "zh": "进展；进行（如何）"
+    }
+   ],
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg (negative near-miss; phrase absent)",
+   "g0_type": "negative_near_miss",
+   "annotator_a": null,
+   "annotator_b": null,
+   "adjudicated": false
+  },
+  {
+   "id": "ph2n-027",
+   "phrase_key": "look down on",
+   "sentence": "But let me have one more good round look aloft here at the sea; there’s time for that.",
+   "source_book": "gutenberg:2701",
+   "attribution": "《Moby Dick; Or, The Whale》 · Herman Melville",
+   "expected_show": false,
+   "expect_no_hit": true,
+   "acceptable_ranks": null,
+   "stratum": {
+    "group": "curated",
+    "senses": 2,
+    "separable": true,
+    "phase": "negative_near_miss",
+    "headWordPresent": true
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "蔑视；看不起"
+    },
+    {
+     "rank": 2,
+     "zh": "俯视；往下看（字面）"
+    }
+   ],
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg (negative near-miss; phrase absent)",
+   "g0_type": "negative_near_miss",
+   "annotator_a": null,
+   "annotator_b": null,
+   "adjudicated": false
+  },
+  {
+   "id": "ph2n-028",
+   "phrase_key": "bring up",
+   "sentence": "He would never bring misery upon any one.",
+   "source_book": "gutenberg:174",
+   "attribution": "《The Picture of Dorian Gray》 · Oscar Wilde",
+   "expected_show": false,
+   "expect_no_hit": true,
+   "acceptable_ranks": null,
+   "stratum": {
+    "group": "curated",
+    "senses": 4,
+    "separable": true,
+    "phase": "negative_near_miss",
+    "headWordPresent": true
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "抚养；养大"
+    },
+    {
+     "rank": 2,
+     "zh": "提出（话题/问题）"
+    },
+    {
+     "rank": 3,
+     "zh": "使突然停住；（船）停住"
+    },
+    {
+     "rank": 4,
+     "zh": "（bring up the rear）殿后；走在最后"
+    }
+   ],
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg (negative near-miss; phrase absent)",
+   "g0_type": "negative_near_miss",
+   "annotator_a": null,
+   "annotator_b": null,
+   "adjudicated": false
+  },
+  {
+   "id": "ph2n-029",
+   "phrase_key": "break off",
+   "sentence": "“Oh, Matt, I can’t let you go!” broke from him in the same old cry.",
+   "source_book": "gutenberg:4517",
+   "attribution": "《Ethan Frome》 · Edith Wharton",
+   "expected_show": false,
+   "expect_no_hit": true,
+   "acceptable_ranks": null,
+   "stratum": {
+    "group": "curated",
+    "senses": 3,
+    "separable": true,
+    "phase": "negative_near_miss",
+    "headWordPresent": true
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "突然停止；中止（说话/谈话）"
+    },
+    {
+     "rank": 2,
+     "zh": "掰下；折断（一块/一端）"
+    },
+    {
+     "rank": 3,
+     "zh": "断绝（关系/联系）"
+    }
+   ],
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg (negative near-miss; phrase absent)",
+   "g0_type": "negative_near_miss",
+   "annotator_a": null,
+   "annotator_b": null,
+   "adjudicated": false
+  },
+  {
+   "id": "ph2n-030",
+   "phrase_key": "throw out",
+   "sentence": "Theobald was the perfection of neatness; while his son was ill upstairs, he copied out the school list so that he could throw his comments into a tabular form, which assumed the following shape—only that of course I have changed the names.",
+   "source_book": "gutenberg:2084",
+   "attribution": "《The Way of All Flesh》 · Samuel Butler",
+   "expected_show": false,
+   "expect_no_hit": true,
+   "acceptable_ranks": null,
+   "stratum": {
+    "group": "curated",
+    "senses": 5,
+    "separable": true,
+    "phase": "negative_near_miss",
+    "headWordPresent": true
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "扔掉；丢弃"
+    },
+    {
+     "rank": 2,
+     "zh": "驱逐；赶出"
+    },
+    {
+     "rank": 3,
+     "zh": "提出（建议/想法）"
+    },
+    {
+     "rank": 4,
+     "zh": "驳回；不予受理"
+    },
+    {
+     "rank": 5,
+     "zh": "撵走；罢免"
+    }
+   ],
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg (negative near-miss; phrase absent)",
+   "g0_type": "negative_near_miss",
+   "annotator_a": null,
+   "annotator_b": null,
+   "adjudicated": false
+  },
+  {
+   "id": "ph2n-031",
+   "phrase_key": "brush up",
+   "sentence": "Jolly, the child of sin, pudgy-faced, with his tow-coloured hair brushed off his forehead, and a dimple in his chin, had an air of stubborn amiability, and the eyes of a Forsyte; little Holly, the child of wedlock, was a dark-skinned, solemn soul, with her mother’s grey and wistful eyes.",
+   "source_book": "gutenberg:4397",
+   "attribution": "《The Forsyte saga - Complete》 · John Galsworthy",
+   "expected_show": false,
+   "expect_no_hit": true,
+   "acceptable_ranks": null,
+   "stratum": {
+    "group": "curated",
+    "senses": 3,
+    "separable": true,
+    "phase": "negative_near_miss",
+    "headWordPresent": true
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "温习；复习（brush up on sth）"
+    },
+    {
+     "rank": 2,
+     "zh": "（重新）修饰；使完善；改进"
+    },
+    {
+     "rank": 3,
+     "zh": "刷亮；掸净；梳齐（胡须／衣服）"
+    }
+   ],
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg (negative near-miss; phrase absent)",
+   "g0_type": "negative_near_miss",
+   "annotator_a": null,
+   "annotator_b": null,
+   "adjudicated": false
+  },
+  {
+   "id": "ph2n-032",
+   "phrase_key": "bulk up",
+   "sentence": "I have already described the appearance of that colossal bulk, embedded in the ground.",
+   "source_book": "gutenberg:36",
+   "attribution": "《The war of the worlds》 · H. G. Wells",
+   "expected_show": false,
+   "expect_no_hit": true,
+   "acceptable_ranks": null,
+   "stratum": {
+    "group": "curated",
+    "senses": 2,
+    "separable": true,
+    "phase": "negative_near_miss",
+    "headWordPresent": true
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "（使）变厚实／增大；（练）长肌肉"
+    },
+    {
+     "rank": 2,
+     "zh": "膨出；鼓起来"
+    }
+   ],
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg (negative near-miss; phrase absent)",
+   "g0_type": "negative_near_miss",
+   "annotator_a": null,
+   "annotator_b": null,
+   "adjudicated": false
+  },
+  {
+   "id": "ph2n-033",
+   "phrase_key": "use up",
+   "sentence": "When we used to go to the galleries together, you would far rather have been at your club.”",
+   "source_book": "gutenberg:8164",
+   "attribution": "《My man Jeeves》 · P. G. Wodehouse",
+   "expected_show": false,
+   "expect_no_hit": true,
+   "acceptable_ranks": null,
+   "stratum": {
+    "group": "curated",
+    "senses": 2,
+    "separable": true,
+    "phase": "negative_near_miss",
+    "headWordPresent": true
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "用光；耗尽；用完"
+    },
+    {
+     "rank": 2,
+     "zh": "占掉；消耗（时间/空间）"
+    }
+   ],
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg (negative near-miss; phrase absent)",
+   "g0_type": "negative_near_miss",
+   "annotator_a": null,
+   "annotator_b": null,
+   "adjudicated": false
+  },
+  {
+   "id": "ph2n-034",
+   "phrase_key": "follow up",
+   "sentence": "They were English hands that dragged him up to the tree of shame; the hands of men that had adored him and followed him to victory.",
+   "source_book": "gutenberg:204",
+   "attribution": "《The innocence of Father Brown》 · G. K. Chesterton",
+   "expected_show": false,
+   "expect_no_hit": true,
+   "acceptable_ranks": null,
+   "stratum": {
+    "group": "curated",
+    "senses": 2,
+    "separable": true,
+    "phase": "negative_near_miss",
+    "headWordPresent": true
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "跟进；追查（后续）"
+    },
+    {
+     "rank": 2,
+     "zh": "（把…）进行到底；贯彻"
+    }
+   ],
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg (negative near-miss; phrase absent)",
+   "g0_type": "negative_near_miss",
+   "annotator_a": null,
+   "annotator_b": null,
+   "adjudicated": false
+  },
+  {
+   "id": "ph2n-035",
+   "phrase_key": "pass down",
+   "sentence": "“Have you seen anyone pass?”",
+   "source_book": "gutenberg:204",
+   "attribution": "《The innocence of Father Brown》 · G. K. Chesterton",
+   "expected_show": false,
+   "expect_no_hit": true,
+   "acceptable_ranks": null,
+   "stratum": {
+    "group": "curated",
+    "senses": 2,
+    "separable": true,
+    "phase": "negative_near_miss",
+    "headWordPresent": true
+   },
+   "senses": [
+    {
+     "rank": 1,
+     "zh": "传下来；传给后代"
+    },
+    {
+     "rank": 2,
+     "zh": "沿（过道/楼梯）走下去；走过"
+    }
+   ],
+   "held_out": true,
+   "origin": "corpus-scan-42-gutenberg (negative near-miss; phrase absent)",
+   "g0_type": "negative_near_miss",
+   "annotator_a": null,
+   "annotator_b": null,
+   "adjudicated": false
+  }
+ ]
+}

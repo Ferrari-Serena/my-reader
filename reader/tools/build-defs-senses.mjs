@@ -13,8 +13,8 @@
  *   - 拆分：每条 def 去掉开头词性／领域标（n.／un.／【医学】／[电]／<喻> 等），按顶层（括号外）逗号／分号／顿号
  *     切成原子义项；括号内的逗号不切。若切出单字片段（<2 字）或切后为空，该 def 不切、整条保留。
  *   - 去重：同一条目内 zh 完全相同的义项只留最先出现的。rank 按原 defs 顺序 1..n（≤12，云端口径上限）。
- *   - cue：单义项条目给「短语词形」正则（与 320 既有单义项条目同法：短语出现即唯一义项）→ 本地 L1 可判 unique；
- *     多义项条目 cue 留空（本地 L1 判 zero → 交给云端终判，与既有 320 多义项同路）。
+ *   - cue：单义项条目给「短语词形」正则并标 `cue_kind:'literal'`（A′ 2026-12-28：字面出现不等于义项证据 →
+ *     本地不再判 unique，交给云端二选一）；多义项条目 cue 留空（本地 L1 判 zero → 交云端，与既有 320 多义项同路）。
  *   - 不新增例句／搭配：examples:[]，examples_gap 点名（2,977 不承诺例句，§7.5.2）。
  *   - 不碰既有 320 条（带 senses 的条目原样）。
  *   - 一键下线开关：reader/src/utils/phraseDisplay.js 的 PHRASE_EXISTING_SENSES_APPROVED
@@ -141,6 +141,7 @@ function toSenses(phrase, entry, src) {
     en: '',
     pattern: '',
     cue: capped.length === 1 ? cue : '',
+    ...(capped.length === 1 ? { cue_kind: 'literal' } : {}),
     tier: i + 1 <= 5 ? 'core' : 'extended',
     wn: null,
     rank_basis: 'defs-order',

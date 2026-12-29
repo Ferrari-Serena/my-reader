@@ -1542,8 +1542,9 @@ async function openWordLookup(word, paraId, tokenIdx) {
         split: span.split,
         match: span.match,
       }
-      // B4（RT 前置审）：P0 本地链路不自动外发；P1 于 2026-12-25（L5/O-7＋律师 A1–A5 最小整改＋LG 复核通过）开启。
-      // 交互（2026-12-25 简化）：点词组就直接在弹窗显示词典义并后台判断本句义，不再弹首次预览框；
+      // 2026-12-28 恢复「★ 仅供参考」形态：点词组仍自动后台判断本句义并显示 ★，
+      // 但弹窗在 ★／本句义旁标明「仅供参考」，不再把模型判定说成确定；
+      // 用户本机纠正（cloudSource='corrected'）不标「仅供参考」。
       // 设置里「句义判断」关闭（phraseConsent='never'）时不再发送。
       const PHRASE_CLOUD_AUTO_ENABLED = true
       const phraseConsent = readerSettings.value?.phraseConsent || 'on'

@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import {
   buildPopupModel,
+  DEFAULT_DISPLAY_FLAGS,
   gateCurrentSense,
   shownSenses,
   foldModel,
@@ -35,6 +36,7 @@ import {
   PHRASE_FOLD_COLLAPSE,
 } from './src/utils/phraseDisplay.js'
 import { separablePatternFor, buildMatchIndex, resolvePhraseSense } from './src/utils/phraseSolve.js'
+import { cloudNeeded } from './src/utils/phraseCloud.js'
 import { GUTENBERG_BOOKS, gutenbergAttribution } from './src/utils/gutenbergAttribution.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -132,10 +134,18 @@ t('unique 显示本句义', gateCurrentSense({ state: 'unique', rank: 1, hits: [
 for (const state of ['fallback', 'multi', 'zero']) {
   t(`${state} 不显示本句义`, gateCurrentSense({ state, rank: 1, hits: [] }, SENSES, OPEN) === null)
 }
-t('cloud 校准关时不显示本句义',
-  gateCurrentSense({ state: 'cloud', rank: 1, cloudStatus: 'cloud' }, SENSES, { ...OPEN, cloudCalibrated: false }) === null)
-t('cloud 校准开启后显示本句义（P1 开闸 2026-12-25）',
+t('cloudCalibrated 默认 true（★ 照常显示，弹窗标「仅供参考」）',
+  DEFAULT_DISPLAY_FLAGS.cloudCalibrated === true)
+t('云端模型/缓存/旧版判定默认显示本句义（★ 仅供参考）',
+  gateCurrentSense({ state: 'cloud', rank: 1, cloudStatus: 'cloud', cloudSource: 'model' }, SENSES, OPEN)?.rank === 1 &&
+  gateCurrentSense({ state: 'cloud', rank: 1, cloudStatus: 'cloud', cloudSource: 'cache' }, SENSES, OPEN)?.rank === 1 &&
+  gateCurrentSense({ state: 'cloud', rank: 1, cloudStatus: 'cloud', cloudSource: 'legacy' }, SENSES, OPEN)?.rank === 1 &&
   gateCurrentSense({ state: 'cloud', rank: 1, cloudStatus: 'cloud' }, SENSES, OPEN)?.rank === 1)
+t('用户本机纠正（cloudSource=corrected）显示本句义，不受 cloudCalibrated 影响',
+  gateCurrentSense({ state: 'cloud', rank: 1, cloudStatus: 'cloud', cloudSource: 'corrected' }, SENSES, OPEN)?.rank === 1 &&
+  gateCurrentSense({ state: 'cloud', rank: 1, cloudStatus: 'cloud', cloudSource: 'corrected' }, SENSES, { ...OPEN, cloudCalibrated: false })?.rank === 1)
+t('cloudCalibrated=false 时云端模型判定不显示本句义（开关仍有效）',
+  gateCurrentSense({ state: 'cloud', rank: 1, cloudStatus: 'cloud', cloudSource: 'model' }, SENSES, { ...OPEN, cloudCalibrated: false }) === null)
 t('显示门也服从闸 B（drafted rank 门不过）',
   gateCurrentSense({ state: 'unique', rank: 2, hits: [] }, SENSES, WN_ONLY) === null)
 
@@ -175,12 +185,19 @@ t('回落句逐字', PHRASE_FALLBACK_LINE === '本句义暂未确定，以下为
     phrase: 'look up', defs: ['查阅'], senses: SENSES,
     resolution: { state: 'cloud', rank: 1, cloudStatus: 'cloud', cloudSource: 'model' },
   }, OPEN)
-  t('cloud（校准开）→ 显示本句义', cloudM.currentSense?.rank === 1)
+  t('cloud 模型判定 → 显示本句义（★ 仅供参考）',
+    cloudM.currentSense?.rank === 1 && cloudM.fallbackLine === '' && cloudM.senses.length === 2)
+  const correctedM = buildPopupModel({
+    phrase: 'look up', defs: ['查阅'], senses: SENSES,
+    resolution: { state: 'cloud', rank: 1, cloudStatus: 'cloud', cloudSource: 'corrected' },
+  }, OPEN)
+  t('本机纠正（cloudSource=corrected）→ 显示本句义', correctedM.currentSense?.rank === 1)
   const cloudOff = buildPopupModel({
     phrase: 'look up', defs: ['查阅'], senses: SENSES,
     resolution: { state: 'cloud', rank: 1, cloudStatus: 'cloud', cloudSource: 'model' },
   }, { ...OPEN, cloudCalibrated: false })
-  t('cloud 未校准→回落句（不显示本句义）', cloudOff.currentSense === null && cloudOff.fallbackLine === PHRASE_FALLBACK_LINE)
+  t('cloudCalibrated=false → 回落句（不显示本句义）',
+    cloudOff.currentSense === null && cloudOff.fallbackLine === PHRASE_FALLBACK_LINE && cloudOff.senses.length === 2)
 }
 
 // ═══ 5. 折叠区（闸 B） ═══
@@ -306,6 +323,16 @@ console.log('\n[UI 源码]')
     cloudNoteVisible({ cloudStatus: 'offline' }) === false &&
     cloudNoteVisible({ cloudStatus: 'rate_limited' }) === false &&
     popup.includes('cloudNoteVisible(resolution.value)'))
+  t('WordPopup 显示「正在确定本句义…」加载提示（显示门不过且 cloudStatus=loading）',
+    popup.includes('正在确定本句义') && popup.includes('cloudLoading') &&
+    /v-else-if="cloudLoading"/.test(popup) &&
+    /const cloudLoading = computed\(\(\) => resolution\.value\.cloudStatus === 'loading'\)/.test(popup))
+  t('★ 旁标「仅供参考」：本句义标题＋★ 行都有；corrected 情形不标',
+    popup.includes('本句义<span v-if="showReferenceNote">（仅供参考）</span>') &&
+    popup.includes('（★ ＝ 本句用的这条<template v-if="showReferenceNote">，仅供参考</template>）') &&
+    /const showReferenceNote = computed\(\(\) => resolution\.value\.cloudSource !== 'corrected'\)/.test(popup))
+  t('ReaderView 开启自动云端调用（PHRASE_CLOUD_AUTO_ENABLED=true；runPhraseCloud 保留）',
+    /const PHRASE_CLOUD_AUTO_ENABLED = true/.test(rv) && rv.includes('async function runPhraseCloud'))
 }
 
 // ═══ 7.5 Wave 2：失败态文案分流／缺义弱提示／纠正入口（2026-12-25） ═══
@@ -393,21 +420,29 @@ console.log('\n[2,977 新 senses（defs 拆分 · src ecdict/legacy）]')
           badNew.push(`${base}: cue 不可编译`)
         }
       }
+      if (e.senses[0].cue_kind !== 'literal') badNew.push(`${base}: 单义项 cue_kind 应为 literal`)
     } else if (e.senses.some(s => s.cue)) {
       badNew.push(`${base}: 多义项不该带 cue`)
+    } else if (e.senses.some(s => s.cue_kind)) {
+      badNew.push(`${base}: 多义项不该带 cue_kind`)
     }
   }
-  t('新 senses 形状：rank 连续唯一／id 稳定／zh 非空／单义项 cue 可编译、多义项无 cue',
+  t('新 senses 形状：rank 连续唯一／id 稳定／zh 非空／单义项 cue 可编译＋cue_kind=literal、多义项无 cue',
     badNew.length === 0, badNew.slice(0, 5).join(' | '))
   t('单义项 2,150／多义项 827', single === 2150 && multi === 827, `单 ${single} 多 ${multi}`)
   const singleEntry = phrases['face up to']
   const multiEntry = phrases['fall behind']
   const r1 = resolvePhraseSense(singleEntry, 'She had to face up to the truth.')
   const r2 = resolvePhraseSense(multiEntry, 'They fall behind in school.')
-  t('单义项新条目本地 L1 → unique 且 rank=1', r1.state === 'unique' && r1.rank === 1)
+  t('单义项新条目（literal cue）本地 L1 → literal 且 rank=null（不再直接判 unique）',
+    r1.state === 'literal' && r1.rank === null)
   t('多义项新条目本地 L1 → zero（交云端终判）', r2.state === 'zero')
-  t('新 senses 走显示门：单义项 unique → 本句义显示',
-    gateCurrentSense(r1, singleEntry.senses)?.rank === 1)
+  t('literal 不直接显示本句义；云端模型判定显示 ★（仅供参考）；本机纠正后显示',
+    gateCurrentSense(r1, singleEntry.senses) === null &&
+    gateCurrentSense({ state: 'cloud', rank: 1, cloudStatus: 'cloud', cloudSource: 'model' }, singleEntry.senses)?.rank === 1 &&
+    gateCurrentSense({ state: 'cloud', rank: 1, cloudStatus: 'cloud', cloudSource: 'corrected' }, singleEntry.senses)?.rank === 1)
+  t('单义项 literal → cloudNeeded=true（A′ 放松 ≥2 义项限制）',
+    cloudNeeded(singleEntry.senses, r1) === true)
   t('一键下线开关：existingSensesApproved=false → 新 senses 全隐藏，回落 词组义＋defs',
     shownSenses(singleEntry.senses, { existingSensesApproved: false }).length === 0 &&
     buildPopupModel({

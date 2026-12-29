@@ -76,11 +76,15 @@ for (const row of l1.rows) {
     continue
   }
   const got = resolvePhraseSense(entry, hit.sentence)
-  if (got.state !== row.state || got.rank !== row.rank) {
+  // A′（2026-12-28）：单义项纯字面 cue 不再本地判 unique（返回 literal，交云端二选一）→
+  // 与 Python l1_probe（旧口径 unique）对比时，允许这处对应。
+  const literalUnderA2 = got.state === 'literal' && row.state === 'unique' &&
+    entry.senses.length === 1 && entry.senses[0].cue_kind === 'literal'
+  if (!literalUnderA2 && (got.state !== row.state || got.rank !== row.rank)) {
     jsMismatch.push(`${row.base}: 得 ${got.state}/${got.rank}，期望 ${row.state}/${row.rank}`)
   }
 }
-t('ch.01 16 处 JS L1 与 Python 三态/rank 全同', jsMismatch.length === 0, jsMismatch.join(' | '))
+t('ch.01 16 处 JS L1 与 Python 三态/rank 全同（单义项 literal 按 A′ 对应 Python unique）', jsMismatch.length === 0, jsMismatch.join(' | '))
 
 // ═══ 3. dr-jekyll ch.01 基准门 ═══
 console.log('\n[ch.01 基准门]')

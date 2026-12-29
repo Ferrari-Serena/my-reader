@@ -17,8 +17,8 @@ export const CLOUD_CACHE_PREFIX = 'mr.phrase.cloud.v4.'
 export const CLOUD_CACHE_MAX = 200
 export const CLOUD_CACHE_SCHEMA_VERSION = 'v4'
 export const CLOUD_CACHE_MODEL_VERSION = 'qwen4:35b-a3b-ctx16k'
-export const CLOUD_CACHE_PROMPT_VERSION = 'p2-abstain-anchor'
-export const CLOUD_CACHE_LEXICON_VERSION = 'l3'
+export const CLOUD_CACHE_PROMPT_VERSION = 'p3-abstain-literal'
+export const CLOUD_CACHE_LEXICON_VERSION = 'l4'
 export const CLOUD_VERSIONS_STORAGE_KEY = 'mr.phrase.cloudVersions.v1'
 export const CLOUD_VERSIONS_TTL_MS = 60 * 60 * 1000
 export const CLOUD_READY_TTL_MS = 60 * 1000
@@ -43,9 +43,13 @@ const MAX_SENTENCE = 1200
 const MAX_SENSES = 12
 const MAX_SENSE_ID = 200
 
-/** 云端只解决「有多个义项、且 L1/静态标注没给出唯一答案」的情况。 */
+/**
+ * 云端解决「本地 L1/静态标注没给出唯一答案」的情况：多义项（zero/multi/fallback）＋
+ * A′（2026-12-28）后包含单义项字面 cue 命中（state='literal'）：字面出现不算义项证据，
+ * 交云端二选一（rank1 / ABSTAIN）。单义项若已 unique/annotated 仍不问云端。
+ */
 export function cloudNeeded(senses, resolution) {
-  if (!Array.isArray(senses) || senses.length < 2) return false
+  if (!Array.isArray(senses) || senses.length < 1) return false
   if (!resolution) return true
   return !['unique', 'annotated'].includes(resolution.state)
 }
@@ -82,7 +86,7 @@ function boundedString(v, max) {
 export function buildCloudPayload(input) {
   if (!input || typeof input !== 'object') return null
   const senses = cleanSenses(input.senses)
-  if (senses.length < 2) return null
+  if (senses.length < 1) return null
   const bookId = boundedString(input.bookId, MAX_ID)
   const phrase = boundedString(input.phrase, MAX_PHRASE)
   const sentence = boundedString(input.sentence, MAX_SENTENCE)

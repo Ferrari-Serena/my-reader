@@ -113,6 +113,7 @@ function maskOtherOccurrences(sentence, phrase, forms, anchor) {
 /**
  * 用命中 token 所在句子跑 L1（`cue` 正则），与 generator/l1_probe.py 同口径。
  * 返回 `unique`（唯一显式 marker）/ `fallback`（唯一兜底，只排序、不打 ★）/
+ * `literal`（命中义项的 cue 标了 `cue_kind:'literal'`：只是短语字面出现，不算 unique，交云端二选一）/
  * `multi`（≥2）/ `zero`（0）；空 cue 不命中。
  * opts.phrase/opts.anchor：给了就只认覆盖被点击 occurrence 的 cue 命中（span 锚定）。
  */
@@ -125,9 +126,10 @@ export function resolvePhraseSense(entry, sentence, opts = {}) {
   for (const s of senses) {
     if (!s.cue) continue
     const tier = cueTier(s.cue)
-    if (cueRegex(s.cue).test(text)) hits.push({ rank: s.rank, tier })
+    if (cueRegex(s.cue).test(text)) hits.push({ rank: s.rank, tier, literal: s.cue_kind === 'literal' })
   }
   if (hits.length === 1) {
+    if (hits[0].literal) return { state: 'literal', rank: null, hits }
     return { state: hits[0].tier === 'high' ? 'unique' : 'fallback', rank: hits[0].rank, hits }
   }
   if (hits.length >= 2) return { state: 'multi', rank: null, hits }

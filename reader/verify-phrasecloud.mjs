@@ -69,7 +69,7 @@ function fakeStorage(initial = {}) {
   }
 }
 
-console.log('\n[cloudNeeded — 只有多义且未被静态/L1 解决时才问云端]')
+console.log('\n[cloudNeeded — 本地没给出唯一答案就问云端（多义项＋A′ 单义项 literal/未决）]')
 {
   t('多义 + 无 resolution → 需要', cloudNeeded(SENSES, null) === true)
   t('多义 + zero → 需要', cloudNeeded(SENSES, { state: 'zero', rank: null, hits: [] }) === true)
@@ -77,7 +77,9 @@ console.log('\n[cloudNeeded — 只有多义且未被静态/L1 解决时才问�
   t('多义 + fallback → 需要（fallback 不打星）', cloudNeeded(SENSES, { state: 'fallback', rank: 1, hits: [] }) === true)
   t('已 unique → 不需要', cloudNeeded(SENSES, { state: 'unique', rank: 1, hits: [] }) === false)
   t('已 annotated → 不需要', cloudNeeded(SENSES, { state: 'annotated', rank: 1, hits: [] }) === false)
-  t('单义项 → 不需要', cloudNeeded([SENSES[0]], { state: 'zero' }) === false)
+  t('单义项 + zero → 需要（A′ 放松 ≥2 义项限制）', cloudNeeded([SENSES[0]], { state: 'zero' }) === true)
+  t('单义项 + literal（字面 cue 命中）→ 需要（交云二选一）', cloudNeeded([SENSES[0]], { state: 'literal', rank: null, hits: [] }) === true)
+  t('单义项 + unique → 不需要', cloudNeeded([SENSES[0]], { state: 'unique', rank: 1, hits: [] }) === false)
 }
 
 console.log('\n[buildCloudPayload — 前端净化]')
@@ -90,9 +92,10 @@ console.log('\n[buildCloudPayload — 前端净化]')
   t('书内定位字段不上送（无 chapterId/paragraphId）',
     p && !('chapterId' in p) && !('paragraphId' in p) && !cloudCacheKey(p).includes('p-25-003'))
   t('缺 start/end 拒', buildCloudPayload({ ...INPUT, start: undefined }) === null)
-  t('单义项拒', buildCloudPayload({ ...INPUT, senses: [SENSES[0]] }) === null)
-  t('重复 rank 拒', buildCloudPayload({ ...INPUT, senses: [SENSES[0], SENSES[0]] }) === null)
-  t('重复 sense id 拒', buildCloudPayload({ ...INPUT, senses: [SENSES[0], { ...SENSES[1], id: SENSES[0].id }] }) === null)
+  t('单义项可（A′：单义项 literal 交云端二选一）',
+    (() => { const q = buildCloudPayload({ ...INPUT, senses: [SENSES[0]] }); return q && q.senses.length === 1 && q.senses[0].rank === 1 })())
+  t('重复 rank 去重后剩单义项 → 可', (() => { const q = buildCloudPayload({ ...INPUT, senses: [SENSES[0], SENSES[0]] }); return q && q.senses.length === 1 })())
+  t('重复 sense id 去重后剩单义项 → 可', (() => { const q = buildCloudPayload({ ...INPUT, senses: [SENSES[0], { ...SENSES[1], id: SENSES[0].id }] }); return q && q.senses.length === 1 })())
   t('sentence 超长被截断', buildCloudPayload({ ...INPUT, sentence: 'a'.repeat(2000) }).sentence.length === 1200)
   const withAnchor = buildCloudPayload({ ...INPUT, anchor: { start: 14, end: 25 } })
   t('anchor 合法带进载荷（句内被点 occurrence）',

@@ -22,6 +22,8 @@ import {
   PHRASE_CACHE_TTL_CRON,
   runPhraseCacheTtl,
   SYSTEM_PROMPT,
+  SYSTEM_PROMPT_SINGLE,
+  systemPromptFor,
   USER_PROMPT_TEMPLATE,
   markedPhraseSentence,
   phraseUserMessage,
@@ -54,15 +56,21 @@ const sha256Text = (text) => sha256(String(text).replace(/\r\n/g, '\n'))
 const PROMPT_HASHES = {
   'p2-abstain': '0066503ff24262cd585e9e8b2bb565652fb847e79681c1288127fb8c01a095ad',
   'p2-abstain-anchor': 'd7245e689a3504d87ded68fce58d803e23b2a93778addfdfbad8ebd7ad9614b7',
+  'p3-abstain-literal': {
+    base: 'd7245e689a3504d87ded68fce58d803e23b2a93778addfdfbad8ebd7ad9614b7',
+    single: '6bef1d45b51db06727655c4631775f9a7e63c9e0f185b0728a3a37c9bec4581d',
+  },
 }
 const USER_PROMPT_HASHES = {
   'p2-abstain': 'ae24e30d46f0f697e0db640bd9e98d41d807f82a14ffee53d8ce294b263d3408',
   'p2-abstain-anchor': 'ae24e30d46f0f697e0db640bd9e98d41d807f82a14ffee53d8ce294b263d3408',
+  'p3-abstain-literal': 'ae24e30d46f0f697e0db640bd9e98d41d807f82a14ffee53d8ce294b263d3408',
 }
 const LEXICON_HASHES = {
   l1: '5def0a2d79694f5e47ede5f81c7e290ffe5984dc574e6110a1523ab8dd089955',
   l2: 'a2a1d6bcaa919b71710f7bd333535e4cd93dac8e1eddeebb7a179bda9c748503',
   l3: '70a4f783e1dc09d0e7fb9aacdd63a838ecb24c9d38e3d8c418435a3daeb9dd2f',
+  l4: 'c6c3b4bb06f93cbc7b005dbe9519e4ca623cabf2cefff786c64a41ae8f5f7eae',
 }
 
 const GOOD_SENSES = [
@@ -102,7 +110,7 @@ console.log('\n[parsePhrasePayload — 非法形状]')
 {
   t('空 body 拒', parsePhrasePayload(null).error)
   t('少 senses 拒', parsePhrasePayload({ ...GOOD_BODY, senses: [] }).error)
-  t('单义项拒', parsePhrasePayload({ ...GOOD_BODY, senses: [GOOD_SENSES[0]] }).error)
+  t('单义项可（A′：字面 cue 单义项交云端二选一）', !parsePhrasePayload({ ...GOOD_BODY, senses: [GOOD_SENSES[0]] }).error)
   t('重复 rank 拒', parsePhrasePayload({ ...GOOD_BODY, senses: [GOOD_SENSES[0], GOOD_SENSES[0]] }).error)
   const noIdPayload = parsePhrasePayload({
     ...GOOD_BODY,
@@ -285,14 +293,19 @@ console.log('\n[parseModelDecision — 只认精确输出]')
     parseModelDecision('', senses).confidence === 'parse_fail' &&
     parseModelDecision('ABSTAIN', senses).confidence === 'uncertain' &&
     parseModelDecision('INSUFFICIENT_CONTEXT', senses).confidence === 'insufficient_context')
-  t('版本常量已定义', CACHE_SCHEMA_VERSION === 'v4' && PROMPT_VERSION === 'p2-abstain-anchor' && LEXICON_VERSION === 'l3')
+  t('版本常量已定义', CACHE_SCHEMA_VERSION === 'v4' && PROMPT_VERSION === 'p3-abstain-literal' && LEXICON_VERSION === 'l4')
   t('system 提示词说明 ⟦ ⟧ 标出被点 occurrence', SYSTEM_PROMPT.includes('⟦ ⟧'))
   t('markedPhraseSentence 用 ⟦⟧ 框住 anchor；无 anchor 原样',
     markedPhraseSentence({ sentence: 'He put on his fur coat.', anchor: { start: 3, end: 9 } }) === 'He ⟦put on⟧ his fur coat.' &&
     markedPhraseSentence({ sentence: 'He put on his fur coat.' }) === 'He put on his fur coat.')
   t('phraseUserMessage 带上 ⟦⟧ 标记',
     phraseUserMessage({ phrase: 'put on', sentence: 'He put on his fur coat.', anchor: { start: 3, end: 9 }, senses: [{ rank: 1, zh: '穿上' }, { rank: 2, zh: '开灯' }] }).includes('He ⟦put on⟧ his fur coat.'))
-  t('prompt 内容与 PROMPT_VERSION 同源', PROMPT_HASHES[PROMPT_VERSION] === sha256(SYSTEM_PROMPT))
+  const pHash = PROMPT_HASHES[PROMPT_VERSION]
+  t('prompt 内容与 PROMPT_VERSION 同源（base＋single 两份）',
+    pHash && pHash.base === sha256(SYSTEM_PROMPT) && pHash.single === sha256(SYSTEM_PROMPT_SINGLE))
+  t('systemPromptFor：单义项用 single 提示（带 ABSTAIN 规则），多义项用 base',
+    systemPromptFor({ senses: [{ rank: 1, zh: 'x' }] }) === SYSTEM_PROMPT_SINGLE &&
+    systemPromptFor({ senses: [{ rank: 1, zh: 'x' }, { rank: 2, zh: 'y' }] }) === SYSTEM_PROMPT)
   t('user prompt 内容与 PROMPT_VERSION 同源', USER_PROMPT_HASHES[PROMPT_VERSION] === sha256(USER_PROMPT_TEMPLATE))
   t('词表内容与 LEXICON_VERSION 同源',
     LEXICON_HASHES[LEXICON_VERSION] ===
@@ -321,7 +334,7 @@ console.log('\n[callPhraseLlm — 用替身 fetch 走 OpenAI-compatible 协议]'
   t('system 提示词允许 ABSTAIN', seenBody.messages[0].content.includes('ABSTAIN'))
   t('system 提示词声明句子只是数据', seenBody.messages[0].content.includes('quoted data'))
   t('user 消息带句子与候选义项', seenBody.messages[1].content.includes('account for') && seenBody.messages[1].content.includes('解释'))
-  t('max_tokens 收到 128（给 thinking 留余量；根因：8 时 content 恒空）', seenBody.max_tokens === 128)
+  t('max_tokens 收到 512（thinking 常占 150–400 token；128 时 parse_fail 47.7%→512 后 2–3/65）', seenBody.max_tokens === 512)
   t('带 reasoning_effort=low（压推理长度）', seenBody.reasoning_effort === 'low')
   t('无 CF_ACCESS secret 时不带 Access 头',
     seenHeaders && !('CF-Access-Client-Id' in seenHeaders) && !('CF-Access-Client-Secret' in seenHeaders))

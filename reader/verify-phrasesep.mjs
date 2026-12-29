@@ -230,7 +230,7 @@ console.log('\n[ReaderView 接线]')
     /const chapterPhraseSpans = computed/.test(rv) &&
     /const paraPhraseSpans = computed\(\(\) => chapterPhraseSpans\.value\)/.test(rv) &&
     !/phrases\.scanParagraph\(para\.text\)[\s\S]{0,200}paraPhraseSpans/.test(rv.replace(/const chapterPhraseSpans[\s\S]*?\n\}\)/, '')))
-  t('P1 自动外发开（PHRASE_CLOUD_AUTO_ENABLED=true；LG 复核通过 2026-12-25）', /const PHRASE_CLOUD_AUTO_ENABLED = true/.test(rv))
+  t('自动云端调用开启（PHRASE_CLOUD_AUTO_ENABLED=true，★ 仅供参考形态）', /const PHRASE_CLOUD_AUTO_ENABLED = true/.test(rv))
 }
 
 // ═══ 6.5 span 锚定（2026-12-25 P0 修复：同句多处同词组只认被点那一处） ═══

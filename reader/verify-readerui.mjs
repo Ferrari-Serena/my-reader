@@ -130,10 +130,15 @@ t('P1 句义判断设置（ReadingSettings）：开关＋清缓存（无预览�
   settings.includes('句义判断') && settings.includes('phraseConsentEnabled') &&
   settings.includes('清除已保存的句义判断记录') &&
   !settings.includes('发送本句帮助判断本句义？'))
-t('P1 点词组直接判断（ReaderView）：无首次预览框；consent===on 自动发送（LG 复核通过 2026-12-25）',
+t('点词组自动后台判断（ReaderView）：无首次预览框；PHRASE_CLOUD_AUTO_ENABLED=true；★ 仅供参考',
   !reader.includes('发送本句帮助判断本句义？') && !reader.includes('phraseCloudPrompt') &&
-  reader.includes("phraseConsent === 'on'") && reader.includes('void runPhraseCloud(payload)') &&
-  reader.includes('PHRASE_CONSENT_UI_READY = true'))
+  /const PHRASE_CLOUD_AUTO_ENABLED = true/.test(reader) &&
+  reader.includes('void runPhraseCloud(payload)') &&
+  reader.includes('async function runPhraseCloud') &&
+  reader.includes('PHRASE_CONSENT_UI_READY = true') &&
+  popup.includes('（仅供参考）') && popup.includes('，仅供参考') &&
+  popup.includes('正在确定本句义') && popup.includes('cloudLoading') &&
+  /const showReferenceNote = computed\(\(\) => resolution\.value\.cloudSource !== 'corrected'\)/.test(popup))
 
 // B＋C：顶栏一行＋「更多」菜单；单章不显示整本播放（2026-12-12）
 t('顶栏更多：单章不显示整本播放（audioQueueSize > 1 才出）',

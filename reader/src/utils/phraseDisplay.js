@@ -44,7 +44,8 @@ export const DEFAULT_DISPLAY_FLAGS = Object.freeze({
   assetGateBPassed: PHRASE_ASSET_GATE_B_PASSED,
   existingSensesApproved: PHRASE_EXISTING_SENSES_APPROVED,
   wordnetAttributionReady: PHRASE_WORDNET_ATTRIBUTION_READY,
-  // 2026-12-25：P1 开闸后 cloud 判定直接显示「本句义」（来源标签为「模型判断」）。
+  // 2026-12-28 恢复「★ 仅供参考」形态：云端判定（模型/缓存/旧版）重新进入 ★ 显示门，
+  // 弹窗在 ★／本句义旁标注「仅供参考」（用户本机纠正 corrected 不标）。
   cloudCalibrated: true,
 })
 
@@ -69,7 +70,10 @@ export function shownSenses(senses, opts = {}) {
 
 /**
  * 显示门：返回本句要显示的义项，门不过返回 null。
- * 本地只认 `annotated`／`unique`；`fallback` 不算；`cloud` 在校准字段/阈值契约前一律不算。
+ * 2026-12-28「★ 仅供参考」：本地 `annotated`／`unique`、用户本机纠正
+ * （`state==='cloud'` 且 `cloudSource==='corrected'`）以及云端判定
+ * （其余 `state==='cloud'`，需 `cloudCalibrated:true`）都可亮 ★；`fallback` 不算。
+ * 云端/规则的 ★ 在弹窗旁标「仅供参考」，用户本机纠正的 ★ 不标（见 WordPopup）。
  */
 export function gateCurrentSense(resolution, senses, opts = {}) {
   const o = flagsOf(opts)
@@ -77,8 +81,9 @@ export function gateCurrentSense(resolution, senses, opts = {}) {
   const r = resolution || {}
   if (!Number.isInteger(r.rank)) return null
   const localOk = r.state === 'annotated' || r.state === 'unique'
+  const correctedOk = r.state === 'cloud' && r.cloudSource === 'corrected'
   const cloudOk = r.state === 'cloud' && o.cloudCalibrated === true
-  if (!localOk && !cloudOk) return null
+  if (!localOk && !correctedOk && !cloudOk) return null
   const sense = senses.find(s => s.rank === r.rank) || null
   if (!sense) return null
   return senseSourceAllowed(sense, o) ? sense : null

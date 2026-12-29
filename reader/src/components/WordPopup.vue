@@ -19,7 +19,7 @@
           <!-- 词组义项弹窗（细案 v3 §5.4 三分支）：有可见 senses 时替代单词义区域 -->
           <div v-if="hasSenses" class="phrase-sense-panel">
             <section v-if="currentSense" class="sense-block">
-              <h4 class="sense-label">本句义</h4>
+              <h4 class="sense-label">本句义<span v-if="showReferenceNote">（仅供参考）</span></h4>
               <p class="sense-current">{{ currentSense.zh }}</p>
               <p v-if="cloudSourceText" class="sense-source">{{ cloudSourceText }}</p>
             </section>
@@ -59,7 +59,7 @@
                   :class="{ 'sense-hit': isHitSense(s), 'sense-current': isCurrentSense(s) }"
                 >
                   <span>{{ s.zh }}</span>
-                  <span v-if="isCurrentSense(s)" class="sense-star">（★ ＝ 本句用的这条）</span>
+                  <span v-if="isCurrentSense(s)" class="sense-star">（★ ＝ 本句用的这条<template v-if="showReferenceNote">，仅供参考</template>）</span>
                 </li>
               </ol>
             </section>
@@ -240,6 +240,8 @@ const resolution = computed(() =>
   props.phraseInfo?.resolution || { state: 'zero', rank: null, hits: [] }
 )
 const cloudLoading = computed(() => resolution.value.cloudStatus === 'loading')
+// 「★ 仅供参考」：模型/规则判定都只是参考；用户自己纠正义项（corrected）不标。
+const showReferenceNote = computed(() => resolution.value.cloudSource !== 'corrected')
 const cloudUsed = computed(() => cloudNoteVisible(resolution.value))
 const debugDetail = computed(() => {
   const r = resolution.value || {}
