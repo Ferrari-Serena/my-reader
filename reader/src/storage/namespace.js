@@ -68,6 +68,7 @@ export function isNamespacedDataKey(key) {
   if (key === 'reader-sync-code' || key === 'reader-sync-conflicts') return true
   if (key === 'reader-books-retired' || key === 'reader-books-to-publish') return true
   if (key === 'reader-audio-index' || key === 'reader-last-export-at') return true
+  if (key === 'reader-progress-resets' || key === 'reader-progress-watermark') return true
   if (key === 'mr.phrase.corrections.v1') return true
   if (key.startsWith('reader-vocab-') || key.startsWith('reader-records-')) return true
   if (key.startsWith('reader-reading-pos:') || key.startsWith('reader-audio-pos:')) return true

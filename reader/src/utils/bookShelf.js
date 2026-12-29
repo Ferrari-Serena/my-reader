@@ -121,7 +121,10 @@ export function metaOf(record) {
     chapterIds,
     chapterRoles,
     charCount: Number(record.charCount) || 0,
-    addedAt: String(record.addedAt || '')
+    addedAt: String(record.addedAt || ''),
+    // 2026-12-29：云端书体版本（上次从云端落盘时的来源 updatedAt；本机新导入＝保存时刻）。
+    // 书架索引要带着它，对账时才能判断「云端书体是否比本机新」（见 bookSync.planBodyRefresh）。
+    cloudUpdatedAt: String(record.cloudUpdatedAt || '')
   }
 }
 

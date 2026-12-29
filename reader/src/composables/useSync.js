@@ -19,7 +19,7 @@ import { reactive, computed, watch } from 'vue'
 import { useVocabulary } from './useVocabulary.js'
 import { planMerge } from '../sync/merge.js'
 import { syncClock } from '../sync/clock.js'
-import { collectLocalProgress, applyRemoteProgress } from '../sync/progress.js'
+import { collectLocalProgress, applyRemoteProgress, clearPendingProgressResets } from '../sync/progress.js'
 import { budgetKeepaliveParts } from '../sync/budget.js'
 import { nextRetryDelay, RETRY_BASE_MS } from '../sync/retry.js'
 import { planRecordMerge, splitRecordKey } from '../sync/records.js'
@@ -449,6 +449,8 @@ async function pushNow(options = {}) {
         body: JSON.stringify({ entries: pushProgress })
       })
       if (currentNs() !== ns) return
+      // 复位标记送出即划掉（失败会走 catch / 下次重推；服务端按时间戳幂等）
+      clearPendingProgressResets(Object.keys(pushProgress).filter((k) => k.startsWith('reset:')))
       state.lastSync = new Date()
     }
   } catch (e) {

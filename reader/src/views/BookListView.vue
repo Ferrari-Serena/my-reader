@@ -113,6 +113,7 @@ import {
 } from '../utils/genApi.js'
 import { loadPosition } from '../composables/useReadingPosition.js'
 import { progressOfBook } from '../utils/readingProgress.js'
+import { queueProgressReset } from '../sync/progress.js'
 
 // 数据源在组合式里：静态 book-index.json（公开书库，已退役）＋ IndexedDB 书库（我的书架），
 // 合成与排序口径全在 utils/bookShelf.js，这里只负责画。
@@ -302,6 +303,9 @@ async function clearAudio(book) {
     if (r.ok) {
       // 本机那份「有音频」当场过期：删掉缓存再重问一次台账，入口才会退回「去生成音频」
       clearAudioIndex(book.id)
+      // 2026-12-29：清空音频连带清该书的音频续播位置（本地 + 排复位标记给别的设备）；
+      // 阅读位置不动（正文没变）
+      if (queueProgressReset(book.id, 'audio')) useSync().pushSoon()
       refreshCachedCounts()
       await loadGenInfo(book.id)
     }

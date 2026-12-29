@@ -28,6 +28,7 @@ import { loadRetiredBooks, clearBookRetired, markBookRetired } from './bookRetir
 import { fetchCloudIndex, indexUsable } from '../utils/audioCloud.js'
 import { saveAudioIndex, clearAudioIndex } from './audioIndexCache.js'
 import { nsKey, currentNs, nsOfCode, onNamespaceChange } from '../storage/namespace.js'
+import { clearBookLocalProgress, queueProgressReset } from './progress.js'
 
 export const BOOK_ROUTE = '/api/sync/book/'
 /** 书体可达 8 MB，同步通道那档 8 s 不够用 */
@@ -260,6 +261,35 @@ export function planPrefetch(metas, localIds, retired) {
     && !have.has(m.bookId) && !gone.has(m.bookId))
 }
 
+/**
+ * 本机已有、但**云端书体更新过**的书（2026-12-29 真机：删后重导同一 PDF → 同 bookId，
+ * 另一台设备一直停在旧分章）。仅靠 `planPrefetch`（只补本机没有的）永远轮不到这本，
+ * 所以另算一份「要重拉覆盖」的名单。
+ *
+ * 版本用记录通道里 meta 的 `updatedAt`（来源机保存书体的时刻）对本地书体的
+ * `cloudUpdatedAt`（上次从云端落盘时记下的来源版本）：
+ *   · 本地没有 cloudUpdatedAt（旧数据/旧版本落的盘）→ 视为旧，刷新一次；
+ *   · 云端 meta.updatedAt 严格更大 → 刷新；相等或更旧 → 不动作。
+ * 纯函数，便于单测（真对账要会话 + IndexedDB）。
+ * @param {{localIds?: string[], localVersions?: Record<string,string>, records?: object}} [opts]
+ * @returns {Array<{bookId:string, remoteUpdatedAt:string, localUpdatedAt:string}>}
+ */
+export function planBodyRefresh({ localIds, localVersions, records } = {}) {
+  const recs = records || {}
+  const vers = localVersions || {}
+  const out = []
+  for (const id of localIds || []) {
+    if (!isByoBookId(id)) continue
+    const meta = bookMetaPayload(recs['book:' + id])
+    if (!meta || !meta.updatedAt) continue
+    const local = String(vers[id] || '')
+    if (!local || meta.updatedAt > local) {
+      out.push({ bookId: id, remoteUpdatedAt: meta.updatedAt, localUpdatedAt: local })
+    }
+  }
+  return out
+}
+
 /** GET 书体。恒不抛；不是一整本的也算失败（宁可下次再拉，不落半本） */
 export async function fetchBookBody(bookId, {
   fetchImpl = globalThis.fetch, timeoutMs = BOOK_UPLOAD_TIMEOUT_MS
@@ -402,7 +432,8 @@ const _reconcileFlight = createSingleFlight(async () => {
     // 只有「当前分区就是该账号」才对账：认领/接管还没切区时先不做（避免把别区数据当本账号补发）
     if (!accountCode || currentNs() !== nsOfCode(accountCode)) return
 
-    const localIds = (await listByoBooks()).map((m) => m.id)
+    const localMetas = await listByoBooks()
+    const localIds = localMetas.map((m) => m.id)
     if (currentNs() !== ns) return
 
     // ② 本机 → 账号：补发。候选 = 台账欠着的 ∪ 本机有、账号没有的（功能上线前导入的书），
@@ -450,6 +481,32 @@ const _reconcileFlight = createSingleFlight(async () => {
     bookSyncState.missingIds = Array.isArray(r.missing) ? r.missing : [] // 404 的：重试不会好，界面提示可移除
     bookSyncState.queued = 0
     bookSyncState.prefetching = false
+
+    // ①b 本机已有、但云端更新过的书体 → 重拉覆盖（2026-12-29 真机：删后重导同一 PDF，
+    //     同 bookId，另一台设备只认「本机已有」→ 永远停在旧分章）。判据见 planBodyRefresh。
+    if (currentNs() !== ns) return
+    const localVersions = {}
+    for (const m of localMetas) localVersions[m.id] = m.cloudUpdatedAt || ''
+    const stale = planBodyRefresh({
+      localIds,
+      localVersions,
+      records: loadRecordsMap()
+    })
+    if (stale.length) {
+      let refreshed = 0
+      for (const { bookId } of stale) {
+        if (currentNs() !== ns) return
+        const body = await fetchBookBody(bookId)
+        if (!body.ok || !body.record) continue // 404 / 网络抖：下次对账再来，不动本地
+        try {
+          if (currentNs() !== ns) return
+          await saveBook(body.record) // normalizeRecord 会把来源版本记成 cloudUpdatedAt
+          await stashCloudIndex(bookId)
+          refreshed++
+        } catch { /* 单本落盘失败不影响其余 */ }
+      }
+      if (refreshed) bookSyncState.revision++ // 书架据此重列（新章数/新章表）
+    }
 
     // ③ 收尾：墓碑/退役名单上的书，再删一次云端对象（幂等）。覆盖「上次删的时候离线、或 R2
     //    打了个嗝」—— 那些正文会变成账号目录里看不见的残留；墓碑推成功后会被清掉，所以只靠
@@ -525,6 +582,9 @@ export async function purgeLocallyDeletedBooks(list, { deleteLocal = null } = {}
       let didDelete = false
       if (typeof del === 'function') didDelete = !!(await del(id))
       clearAudioIndex(id)
+      // 2026-12-29：删书连带清本地旧进度（只删 ≤ 墓碑时刻的；删后重新读过的不动）。
+      // 不排复位标记 —— 发起删除的那台已排；这里再排一条「现在」的会误伤别的设备的新位置。
+      clearBookLocalProgress(id, { scope: 'book', upTo: deletedAt || null })
       clearPendingPublish(id)
       markBookRetired(id) // 防「本机有、账号没有」补发复活（退役名单不被同步协议清掉）
       if (didDelete) deleted.push(id)
@@ -573,6 +633,9 @@ export async function removeByoBookEverywhere(bookId, { fetchImpl = globalThis.f
   removeRecord('book', bookId, { record: true, dirty: true })
   clearPendingPublish(bookId)
   clearAudioIndex(bookId) // 块 E：删书连带清本机缓存的那份就绪清单（云端的由服务端 DELETE 同趟清）
+  // 2026-12-29：删书连带清阅读/音频位置（同 bookId 重导时旧位置会原样复活），并排一条
+  // 进度复位标记推给账号 —— 别的设备 pull 到时把本地旧位置也清掉、不再被旧 sync_progress 写回
+  queueProgressReset(bookId, 'book')
   let localDeleted = false
   try { if (deleteLocal) localDeleted = !!(await deleteLocal(bookId)) } catch { localDeleted = false }
   const cloud = await deleteCloudBookBody(bookId, { fetchImpl })

@@ -41,6 +41,12 @@ export function normalizeRecord(raw) {
   if (!chapters.length) throw new BookStoreError('NO_CHAPTERS', bookId)
   const charCount = chapters.reduce(
     (n, ch) => n + ch.paragraphs.reduce((m, p) => m + p.text.length, 0), 0)
+  const stamp = nowIso()
+  // 2026-12-29：cloudUpdatedAt ＝ 这册书体的「来源版本」（来自云端书体里带的 updatedAt，
+  // 也就是来源机保存该书的时刻）。本机新导入/重存没有 raw.updatedAt → 就用本次保存时刻。
+  // 它与本机 `updatedAt`（每次 saveBook 都改成现在）分开记：对账时拿它和云端 meta 的
+  // updatedAt 比，才知道云端有没有更新过书体（如删后重导同一本、分章变了）。
+  const sourceUpdatedAt = typeof raw.updatedAt === 'string' && raw.updatedAt ? raw.updatedAt : ''
   return {
     bookId,
     title: String(raw.title || '').trim() || 'Untitled',
@@ -51,8 +57,9 @@ export function normalizeRecord(raw) {
     chapterCount: chapters.length,
     charCount,
     // addedAt 是书架的排序键：5C 导入时给一次，缺了就用当前时刻补 —— 绝不留空
-    addedAt: typeof raw.addedAt === 'string' && raw.addedAt ? raw.addedAt : nowIso(),
-    updatedAt: nowIso()
+    addedAt: typeof raw.addedAt === 'string' && raw.addedAt ? raw.addedAt : stamp,
+    updatedAt: stamp,
+    cloudUpdatedAt: sourceUpdatedAt || stamp
   }
 }
 

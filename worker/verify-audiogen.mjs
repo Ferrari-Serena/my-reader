@@ -28,7 +28,7 @@ import {
   frameSize, locateFrames, scanFrames, stripBlock, mergeAudioIndex, dayStart,
   ROUTE_PREFIX, TICK_CRON, PURGE_CRON, BLOCK_CHARS, MAX_CHAPTER_CHARS, MAX_CHAPTER_BYTES,
   DAILY_CHAPTERS, DAILY_CHARS, MAX_ATTEMPTS, STALE_MS, K_PER_TICK, CHAPTER_ID_RE,
-  purgeBookTasks, isPendingStatus, TASK_PURGED, SQL_PURGE_BOOK_TASKS, SQL_TASK_REPURGE, quotaLeft,
+  purgeBookTasks, isPendingStatus, TASK_PURGED, SQL_PURGE_BOOK_TASKS, SQL_TASK_REPURGE, SQL_TASK_HEAL_DONE, quotaLeft,
   campaignMonth, campaignQuotaLeft, campaignQuotaUsed, SQL_CAMPAIGN_FOR_BOOK, SQL_CAMPAIGN_INSERT, SQL_CAMPAIGN_CANCEL,
   SQL_CAMPAIGN_BLOCK, SQL_TASK_PROMOTE, SQL_CAMPAIGN_PROMOTE_SET, SQL_CAMPAIGN_SET_CHAPTERS,
 } from './src/audiogen.js'
@@ -801,6 +801,75 @@ console.log('\n[audiogen — D25-f 清空该书音频：行作废成 purged，�
       SQL_PURGE_BOOK_TASKS.includes("status IN ('done', 'failed')") && SQL_PURGE_BOOK_TASKS.includes('NOT EXISTS')
       && SQL_TASK_REPURGE.includes("status = 'purged'") && SQL_TASK_REPURGE.includes('created_at = ?'))
   }
+}
+
+console.log('\n[audiogen — done 无音频自愈（2026-12-29：done 行 + 索引里没有 → 允许重新入队）]')
+{
+  const R = Date.now()
+  const TODAY = dayStart(R)
+  const YDAY = TODAY - 86400000
+  const INS = `INSERT INTO audio_tasks (code, book_id, chapter_id, title, char_count, status, attempts,
+      created_at, updated_at, error, bytes, audio_ms)
+      VALUES (?, ?, ?, 'C', 100, 'done', 1, ?, ?, NULL, 12345, 456)`
+
+  // ── 正控：done 行但索引里没有这一章（索引为空/不存在）→ 重新排队，不判 already-done ──
+  {
+    const { env, db, bucket } = await newEnv({ withBook: false })
+    await bucket.put(bookObjectKey(CODE_A, BID), JSON.stringify(bookWithChars(2, 100)))
+    db.prepare(INS).run(CODE_A, BID, 'ch-01', YDAY, YDAY) // 昨天 done、无 mp3/索引
+    // 索引里只有 ch-02（换句话说 ch-01 的 done 是坏账）
+    await bucket.put(audioObjectKey(CODE_A, BID, INDEX_FILE), JSON.stringify({ book: BID, withAudio: ['ch-02'], missing: {} }))
+
+    const r = await handleAudioGen(req('POST', genPath(BID), { cookie: TOKEN_A, body: JSON.stringify({ chapters: ['ch-01'] }) }), env)
+    const b = await r.json()
+    t('done 但索引无此章 → requeued（不是 already-done 死胡同）',
+      r.status === 200 && eq(b.requeued, [{ chapterId: 'ch-01', chars: 100 }]) && b.skipped.length === 0)
+    const row = one(db, "SELECT status, attempts, bytes, audio_ms, created_at FROM audio_tasks WHERE code=? AND chapter_id='ch-01'", CODE_A)
+    t('那一行：回到 pending、attempts 归零、bytes/audio_ms 清空、created_at 重置到今天',
+      row.status === 'pending' && row.attempts === 0 && row.bytes === null && row.audio_ms === null && row.created_at >= R)
+    t('自愈重提占今天一天配额（昨日 done 的假账不能让今天白拿一格）', b.quota.chaptersUsed === 1)
+
+    const r2 = await handleAudioGen(req('POST', genPath(BID), { cookie: TOKEN_A, body: JSON.stringify({ chapters: ['ch-01'] }) }), env)
+    const b2 = await r2.json()
+    t('再提交同一章 → already-queued（幂等，不会重复排队）', eq(b2.skipped, [{ chapterId: 'ch-01', reason: 'already-queued' }]))
+  }
+
+  // ── 反控：done 行 + 索引里确实有这一章 → 仍然 already-done（正常幂等）──
+  {
+    const { env, db, bucket } = await newEnv({ withBook: false })
+    await bucket.put(bookObjectKey(CODE_A, BID), JSON.stringify(bookWithChars(2, 100)))
+    db.prepare(INS).run(CODE_A, BID, 'ch-01', YDAY, YDAY)
+    await bucket.put(audioObjectKey(CODE_A, BID, INDEX_FILE), JSON.stringify({ book: BID, withAudio: ['ch-01'], missing: {} }))
+    const r = await handleAudioGen(req('POST', genPath(BID), { cookie: TOKEN_A, body: JSON.stringify({ chapters: ['ch-01'] }) }), env)
+    const b = await r.json()
+    t('done 且索引有 → 仍旧 already-done（不重复生成）',
+      b.requeued.length === 0 && eq(b.skipped, [{ chapterId: 'ch-01', reason: 'already-done' }]))
+  }
+
+  // ── 索引读不到 → 保守回退旧行为 already-done（宁可不错杀，不凭空重生成）──
+  {
+    const { env, db } = await newEnv({ withBook: false })
+    await env.AUDIO.put(bookObjectKey(CODE_A, BID), JSON.stringify(bookWithChars(2, 100)))
+    db.prepare(INS).run(CODE_A, BID, 'ch-01', YDAY, YDAY)
+    const envBrokenIdx = {
+      ...env,
+      AUDIO: {
+        ...env.AUDIO,
+        async get(key) {
+          if (String(key).includes(INDEX_FILE)) throw new Error('r2 busted')
+          return env.AUDIO.get(key)
+        },
+      },
+    }
+    const r = await handleAudioGen(req('POST', genPath(BID), { cookie: TOKEN_A, body: JSON.stringify({ chapters: ['ch-01'] }) }), envBrokenIdx)
+    const b = await r.json()
+    t('索引读失败 → 保守回 already-done（不把 done 当坏账重跑）',
+      b.requeued.length === 0 && eq(b.skipped, [{ chapterId: 'ch-01', reason: 'already-done' }]))
+  }
+
+  t('SQL_TASK_HEAL_DONE 形状对得上（只认 done、created_at 重置、status 回 pending）',
+    SQL_TASK_HEAL_DONE.includes("status = 'done'") && SQL_TASK_HEAL_DONE.includes("status = 'pending'")
+    && SQL_TASK_HEAL_DONE.includes('created_at = ?'))
 }
 
 console.log('\n[audiogen — 僵尸回收（心跳超 5 分钟判死）]')

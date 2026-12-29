@@ -22,7 +22,8 @@ globalThis.localStorage = {
 }
 
 const { planMerge, mergeEntries, entryTime, computeClockOffset, adjustedNowIso } = await import('./src/sync/merge.js')
-const { readingStorageKey, audioStorageKey, collectLocalProgress, applyRemoteProgress } =
+const { readingStorageKey, audioStorageKey, collectLocalProgress, applyRemoteProgress,
+  queueProgressReset, clearBookLocalProgress, clearPendingProgressResets, loadPendingProgressResets } =
   await import('./src/sync/progress.js')
 const { sanitizeEntry } = await import('./src/storage/schema.js')
 const storage = await import('./src/storage/localAdapter.js')
@@ -316,6 +317,73 @@ console.log('\n[progress.js — 收集与回写]')
   const capped = collectLocalProgress()
   t('推送窗口有上限', Object.keys(capped).length === 300)
   t('截断保留的是最新的那批', 'reading:bk319' in capped && !('reading:bk0' in capped))
+}
+
+console.log('\n[progress.js — 进度复位（删书/清空音频后旧位置不再复活）]')
+{
+  store.clear()
+  const R1 = '2026-02-01T00:00:00.000Z'
+  const R2 = '2026-02-02T00:00:00.000Z'
+  const R3 = '2026-02-03T00:00:00.000Z'
+  localStorage.setItem(readingStorageKey('bR'), JSON.stringify({ chapterId: 'ch-02', paragraphIndex: 4, updatedAt: T3 }))
+  localStorage.setItem(audioStorageKey('bR', 'ch-02'), JSON.stringify({ seconds: 55, updatedAt: T3 }))
+  const key = queueProgressReset('bR', 'book', { at: R1 })
+  t('复位标记键形如 reset:<bookId>:<ts>', typeof key === 'string' && key.startsWith('reset:bR:'))
+  t('queueProgressReset(book) 当场清掉该书阅读+音频本地键',
+    localStorage.getItem(readingStorageKey('bR')) === null && localStorage.getItem(audioStorageKey('bR', 'ch-02')) === null)
+  t('复位标记进了待推清单，collectLocalProgress 会带上',
+    !!loadPendingProgressResets()[key] && collectLocalProgress()[key]?.payload?.kind === 'reset')
+  clearPendingProgressResets([key])
+  t('推送成功后复位标记被划掉（不再重复带）', !loadPendingProgressResets()[key])
+
+  // 另一台设备：已有旧位置，pull 到复位标记 + 旧条目（在水位线以前）→ 删本地、旧条目不再写回
+  store.clear()
+  localStorage.setItem(readingStorageKey('bR'), JSON.stringify({ chapterId: 'ch-02', paragraphIndex: 4, updatedAt: T1 }))
+  localStorage.setItem(audioStorageKey('bR', 'ch-02'), JSON.stringify({ seconds: 55, updatedAt: T1 }))
+  const wrote = applyRemoteProgress({
+    ['reset:bR:' + R2]: { kind: 'reset', bookId: 'bR', scope: 'book', updatedAt: R2 },
+    'reading:bR': { chapterId: 'ch-02', paragraphIndex: 4, updatedAt: T1 },
+    'audio:bR/ch-02': { seconds: 55, updatedAt: T1 },
+  })
+  t('远端复位标记删掉本地旧键',
+    localStorage.getItem(readingStorageKey('bR')) === null && localStorage.getItem(audioStorageKey('bR', 'ch-02')) === null)
+  t('同一次 pull 里排在后面的旧条目被水位线挡住（不写回）', wrote.length === 0)
+
+  const wrote2 = applyRemoteProgress({
+    'reading:bR': { chapterId: 'ch-01', paragraphIndex: 0, updatedAt: R3 },
+  })
+  t('晚于水位线的新位置照常写回',
+    wrote2.includes(readingStorageKey('bR'))
+    && JSON.parse(localStorage.getItem(readingStorageKey('bR'))).chapterId === 'ch-01')
+
+  // scope='audio' 只清音频，不动阅读位置
+  store.clear()
+  localStorage.setItem(readingStorageKey('bA'), JSON.stringify({ chapterId: 'ch-01', paragraphIndex: 2, updatedAt: T2 }))
+  localStorage.setItem(audioStorageKey('bA', 'ch-01'), JSON.stringify({ seconds: 12, updatedAt: T2 }))
+  queueProgressReset('bA', 'audio', { at: R1 })
+  t('清空音频：只清音频位置，阅读位置保留',
+    localStorage.getItem(audioStorageKey('bA', 'ch-01')) === null
+    && JSON.parse(localStorage.getItem(readingStorageKey('bA'))).chapterId === 'ch-01')
+
+  // clearBookLocalProgress upTo：只删 ≤ 截止时刻的（删书后重新读过的位置保留）
+  store.clear()
+  localStorage.setItem(readingStorageKey('bU'), JSON.stringify({ chapterId: 'ch-01', paragraphIndex: 0, updatedAt: T1 }))
+  localStorage.setItem(audioStorageKey('bU', 'ch-01'), JSON.stringify({ seconds: 1, updatedAt: T3 }))
+  const removed = clearBookLocalProgress('bU', { scope: 'book', upTo: T2 })
+  t('upTo 截止：更旧的删、更新的留',
+    removed.length === 1 && localStorage.getItem(readingStorageKey('bU')) === null
+    && localStorage.getItem(audioStorageKey('bU', 'ch-01')) !== null)
+
+  // 复位标记不会混进推送窗口上限（320 条普通进度 + 1 条复位）
+  store.clear()
+  for (let i = 0; i < 320; i++) {
+    const ts = new Date(Date.parse(T0) + i * 60000).toISOString()
+    localStorage.setItem(readingStorageKey('bk' + i), JSON.stringify({ chapterId: 'ch-001', paragraphIndex: 0, updatedAt: ts }))
+  }
+  const rk = queueProgressReset('bCap', 'book', { at: T3 })
+  const capped2 = collectLocalProgress()
+  t('复位标记与 300 条窗口并存（不被截断掉）',
+    Object.keys(capped2).length === 301 && !!capped2[rk])
 }
 
 console.log('\n[mergeAndApply — 批量落盘（一次写，不是每条一次）]')

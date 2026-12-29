@@ -68,6 +68,7 @@
         </template>
 
         <template v-else>
+          <p class="gen-line">{{ campaignQuotaLine }}</p>
           <p class="gen-line">
             一次提交这本书里所有未生成的章（最多 {{ CAMPAIGN_MAX_CHAPTERS }} 章），整本一起生成。
           </p>
@@ -88,9 +89,12 @@
 
       <!-- 章节多选（D21-c）：单章／多章／连续区间／全选未生成 -->
       <section class="gen-card">
+        <p class="gen-line">
+          逐章生成：每天最多 {{ MAX_CHAPTERS_PER_SUBMIT }} 章（{{ quotaText }}），一次最多提交 {{ MAX_CHAPTERS_PER_SUBMIT }} 章。
+        </p>
         <div class="gen-tools">
           <button type="button" class="gen-btn gen-btn-ghost" @click="selectAllTodo">
-            全选未生成（{{ selectableIds.length }} 章）
+            {{ selectAllTodoText }}
           </button>
           <button
             type="button"
@@ -192,7 +196,7 @@ import { isBookId } from '../utils/bookId.js'
 import { useAuth } from '../composables/useAuth.js'
 import {
   CH_STATE, CH_STATE_LABEL, GEN_PAGE_NOTES, GEN_POLL_MS, MAX_CHAPTERS_PER_SUBMIT,
-  CAMPAIGN_MAX_CHAPTERS,
+  CAMPAIGN_MAX_CHAPTERS, CAMPAIGN_MONTH_BOOKS,
   chapterRowState, chapterSelectable, fetchGenStatus, normalizeQuota, quotaLeftText,
   queueLine, rangeSelection, skipReasonText, submitGenChapters, submitResultLine,
   storageLine, submitErrorText, QUOTA_RESET_NOTE, SPACE_VS_QUOTA_NOTE,
@@ -271,6 +275,25 @@ const campaignTooMany = computed(() => chapters.value.length > CAMPAIGN_MAX_CHAP
 const campaignPickCount = computed(() => selectableIds.value.length)
 const campaignButtonText = computed(() =>
   (campaignBusy.value ? '提交中…' : `整本生成（${campaignPickCount.value} 章）`))
+/** 月度整本额度（GET 的 campaignQuota；旧 worker 没这个字段 → null，不编数字） */
+const campaignBooksLeft = computed(() => {
+  const q = genStatus.value && genStatus.value.campaignQuota
+  return q && typeof q.booksLeft === 'number' && Number.isFinite(q.booksLeft) ? q.booksLeft : null
+})
+/** 整本卡的额度说明：把「月度整本」与「每日逐章」两套额度在文案上分开（2026-12-29） */
+const campaignQuotaLine = computed(() => {
+  const left = campaignBooksLeft.value
+  if (left === null) {
+    return `整本生成不受每天 ${MAX_CHAPTERS_PER_SUBMIT} 章限制：每月 ${CAMPAIGN_MONTH_BOOKS} 本、每本 ≤${CAMPAIGN_MAX_CHAPTERS} 章。`
+  }
+  return `本月整本额度还剩 ${left} 本（每月 ${CAMPAIGN_MONTH_BOOKS} 本、每本 ≤${CAMPAIGN_MAX_CHAPTERS} 章）；不受每天 ${MAX_CHAPTERS_PER_SUBMIT} 章限制。`
+})
+/** 「全选未生成（N 章）」按按钮的真实行为写：能一次勾完才叫全选，否则写清只勾前 5 章 */
+const selectAllTodoText = computed(() => {
+  const n = selectableIds.value.length
+  if (n <= MAX_CHAPTERS_PER_SUBMIT) return `全选未生成（${n} 章）`
+  return `勾选前 ${MAX_CHAPTERS_PER_SUBMIT} 章（共 ${n} 章未生成）`
+})
 
 // ── 进度（服务端任务表：done／pending／running／failed 的行）──────────────────
 

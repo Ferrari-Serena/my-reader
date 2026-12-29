@@ -145,6 +145,8 @@ export function normalizeGenStatus(body, bookId = '') {
     storage: normalizeStorage(b.storage),
     /** 整本 campaign（W11-5b）：旧 worker 没这个字段 → null，不编一个空任务 */
     campaign: normalizeCampaign(b.campaign),
+    /** 月度整本额度（worker 回 campaignQuota；旧 worker 没这个字段 → null，不编数字） */
+    campaignQuota: normalizeCampaignQuota(b.campaignQuota),
   }
 }
 

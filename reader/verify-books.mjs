@@ -169,6 +169,9 @@ console.log('\n[utils/bookShelf.js — 书架聚合口径]')
   tEq('metaOf：脏封面丢掉', metaOf({ id: 'bk_ffffffffffffffff', coverUrl: 'http://x/y.png' }).coverUrl, '')
   tEq('metaOf：已是书架 meta 时保留 chapterIds', metaOf({ id: 'bk_ffffffffffffffff', chapterIds: ['c1', 'c2'] }).chapterIds, ['c1', 'c2'])
   tEq('metaOf：旧记录无 chapterIds ⇒ []', metaOf({ id: 'bk_ffffffffffffffff' }).chapterIds, [])
+  tEq('metaOf：cloudUpdatedAt 带出来（旧记录缺省空串）',
+    [metaOf({ id: 'bk_ffffffffffffffff', cloudUpdatedAt: '2026-03-01T00:00:00.000Z' }).cloudUpdatedAt,
+      metaOf({ id: 'bk_ffffffffffffffff' }).cloudUpdatedAt], ['2026-03-01T00:00:00.000Z', ''])
 
   const sorted = sortByAddedAtDesc([
     { id: 'a', addedAt: '2026-01-01T00:00:00.000Z' },
@@ -244,7 +247,7 @@ console.log('\n[storage/bookAdapter.js — 入库净化]')
   tEq('顶层未知字段被剪裁', 'junk' in withJunk, false)
   tEq('段上未知字段被剪裁', 'junk' in withJunk.chapters[0].paragraphs[0], false)
   tEq('产出键就是白名单', Object.keys(withJunk).sort(),
-    ['addedAt', 'author', 'bookId', 'chapterCount', 'charCount', 'chapters', 'coverUrl', 'title', 'updatedAt'].sort())
+    ['addedAt', 'author', 'bookId', 'chapterCount', 'charCount', 'chapters', 'cloudUpdatedAt', 'coverUrl', 'title', 'updatedAt'].sort())
 
   // 封面白名单（第 7 步 7.4）：只认自己产的 image data URL
   tEq('合法封面原样保留', normalizeRecord(sampleBook({ coverUrl: GOOD_COVER })).coverUrl, GOOD_COVER)
@@ -282,6 +285,15 @@ console.log('\n[storage/bookAdapter.js — 入库净化]')
   t('addedAt / updatedAt 都是 ISO 串',
     /^\d{4}-\d{2}-\d{2}T/.test(dirty.addedAt) && /^\d{4}-\d{2}-\d{2}T/.test(dirty.updatedAt))
   tEq('显式 addedAt 被原样保留', normalizeRecord(sampleBook({ addedAt: '2026-01-01T00:00:00.000Z' })).addedAt, '2026-01-01T00:00:00.000Z')
+  // 2026-12-29：cloudUpdatedAt ＝ 来源书体的 updatedAt（云端下载时带来源版本；本机新导入＝本次保存时刻）
+  {
+    const fromCloud = normalizeRecord(sampleBook({ updatedAt: '2026-02-01T00:00:00.000Z' }))
+    const fresh = normalizeRecord(sampleBook())
+    tEq('从云端落盘：cloudUpdatedAt 保留来源 updatedAt（本机 updatedAt 仍是现在）',
+      [fromCloud.cloudUpdatedAt, fromCloud.updatedAt === fromCloud.cloudUpdatedAt], ['2026-02-01T00:00:00.000Z', false])
+    tEq('本机新导入（无来源 updatedAt）：cloudUpdatedAt 取本次保存时刻',
+      [fresh.cloudUpdatedAt === fresh.updatedAt, /^\d{4}-/.test(fresh.cloudUpdatedAt)], [true, true])
+  }
   tEq('BookStoreError 是 Error 子类', new BookStoreError('BAD_ID') instanceof Error, true)
 }
 

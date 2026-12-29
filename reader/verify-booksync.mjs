@@ -27,6 +27,7 @@ const R = await import('./src/sync/records.js')
 const B = await import('./src/sync/bookSync.js')
 const RS = await import('./src/sync/recordStore.js')
 const BR = await import('./src/sync/bookRetire.js')
+const PG = await import('./src/sync/progress.js')
 
 let pass = 0, fail = 0
 function t(name, cond) {
@@ -257,6 +258,23 @@ console.log('\n[第 16 步块 3 — 账号里的书：从记录通道挑出来]'
   tEq('本机 id 里有非指纹（内置书）不影响', B.planPrefetch(metas, ['the-giver']).length, 2)
 }
 
+console.log('\n[2026-12-29 — 云端书体更新 → 本机已有也要重拉（planBodyRefresh）]')
+{
+  const OLD = '2026-01-02T00:00:00.000Z'
+  const NEW = '2026-03-01T00:00:00.000Z'
+  const rec = sampleRecord({ updatedAt: NEW })
+  const records = { ['book:' + ID]: B.bookMetaPayload(rec) }
+  tEq('云端 meta 更新（NEW > 本地 cloudUpdatedAt）→ 列入重拉',
+    B.planBodyRefresh({ localIds: [ID], localVersions: { [ID]: OLD }, records }).map((x) => x.bookId), [ID])
+  tEq('版本相同 → 不重拉（避免每次对账都下载整本）',
+    B.planBodyRefresh({ localIds: [ID], localVersions: { [ID]: NEW }, records }), [])
+  tEq('本地没有 cloudUpdatedAt（旧版本落的盘）→ 视为旧，刷新一次',
+    B.planBodyRefresh({ localIds: [ID], localVersions: {}, records }).map((x) => x.bookId), [ID])
+  tEq('云端没有这本 meta → 不碰', B.planBodyRefresh({ localIds: [ID], localVersions: {}, records: {} }), [])
+  tEq('内置书 slug 跳过', B.planBodyRefresh({ localIds: ['the-giver'], localVersions: {}, records }), [])
+  tEq('空入参不抛', B.planBodyRefresh(), [])
+}
+
 console.log('\n[第 16 步块 3 — GET 书体]')
 {
   const calls = []
@@ -399,6 +417,9 @@ console.log('\n[第 16 步块 4 — 删一本自带书：本机先删、云端�
   }
 
   seed()
+  // 2026-12-29：删书连带清阅读/音频位置（同 bookId 重导时旧位置会复活）
+  localStorage.setItem(PG.readingStorageKey(ID), JSON.stringify({ chapterId: 'ch-01', paragraphIndex: 0, updatedAt: '2026-01-02T00:00:00.000Z' }))
+  localStorage.setItem(PG.audioStorageKey(ID, 'ch-01'), JSON.stringify({ seconds: 30, updatedAt: '2026-01-02T00:00:00.000Z' }))
   const calls = []
   const del = async (url, init) => { calls.push({ url, method: init && init.method }); return { ok: true, status: 200 } }
   const deletedLocal = []
@@ -407,6 +428,11 @@ console.log('\n[第 16 步块 4 — 删一本自带书：本机先删、云端�
   })
   tEq('一次删除：本机删了、云端也删了', [r.ok, r.localDeleted, r.cloud, r.cloudStatus], [true, true, true, 200])
   tEq('本机正文删除收的是这本书 id', deletedLocal, [ID])
+  t('删书顺带清本地阅读/音频位置',
+    localStorage.getItem(PG.readingStorageKey(ID)) === null && localStorage.getItem(PG.audioStorageKey(ID, 'ch-01')) === null)
+  t('删书排了一条待推的进度复位标记（别的设备 pull 到也清）',
+    Object.values(PG.loadPendingProgressResets()).some((x) => x && x.payload && x.payload.kind === 'reset'
+      && x.payload.bookId === ID && x.payload.scope === 'book'))
   tEq('云端打的是 DELETE 同一本', [calls[0].url, calls[0].method], ['/api/sync/book/' + ID, 'DELETE'])
   tEq('本机记录通道：meta 没了、留墓碑（别的设备据此跟着丢）',
     [Object.keys(RS.loadRecordsMap()), Object.keys(RS.loadRecordTombstones())], [[], ['book:' + ID]])

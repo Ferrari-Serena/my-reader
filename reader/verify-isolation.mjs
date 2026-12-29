@@ -58,7 +58,8 @@ console.log('\n[namespace — 分区键]')
     ['reader-vocab-v1', 'reader-vocab-tombstones', 'reader-vocab-dirty', 'reader-records-v1',
       'reader-records-tombstones', 'reader-records-dirty', 'reader-books-retired', 'reader-books-to-publish',
       'reader-reading-pos:b1', 'reader-audio-pos:b1/c1', 'reader-sync-code', 'reader-sync-conflicts',
-      'reader-audio-index', 'reader-last-export-at', 'mr.phrase.cloud.v4.abc', 'mr.phrase.corrections.v1']
+      'reader-audio-index', 'reader-last-export-at', 'reader-progress-resets', 'reader-progress-watermark',
+      'mr.phrase.cloud.v4.abc', 'mr.phrase.corrections.v1']
       .every((k) => NS.isNamespacedDataKey(k)))
   t('设备级键不分区（mr.ns.* / auth-seen / gen 提示 / feedback / 配置版本）',
     ['mr.ns.current', 'mr.ns.migrated.v1', 'mr-auth-seen', 'reader-gen-note-seen', 'reader-gen-note-open',
@@ -280,6 +281,7 @@ console.log('\n[删书跨设备 — 云墓碑 → 删本机副本 / 较新保留
   const BR = await import('./src/sync/bookRetire.js')
   const BS = await import('./src/sync/bookSync.js')
   const AI = await import('./src/sync/audioIndexCache.js')
+  const PG = await import('./src/sync/progress.js')
   NS4.setNamespace('')
   for (const k of [...store.keys()]) store.delete(k)
 
@@ -294,6 +296,10 @@ console.log('\n[删书跨设备 — 云墓碑 → 删本机副本 / 较新保留
   RS.addRecords([{ kind: 'book', id: ID1, payload: { bookId: ID1, title: 'Old', addedAt: T0, updatedAt: T0 } }])
   AI.saveAudioIndex(ID1, { withAudio: ['c1'] })
   BS.markPendingPublish(ID1)
+  // 2026-12-29：删书跨设备也清本地旧进度（只删 ≤ 墓碑时刻的；较新书保留）
+  localStorage.setItem(PG.readingStorageKey(ID1), JSON.stringify({ chapterId: 'ch-01', paragraphIndex: 1, updatedAt: T0 }))
+  localStorage.setItem(PG.audioStorageKey(ID1, 'ch-01'), JSON.stringify({ seconds: 20, updatedAt: T0 }))
+  localStorage.setItem(PG.readingStorageKey(ID2), JSON.stringify({ chapterId: 'ch-01', paragraphIndex: 1, updatedAt: T0 }))
   // ID2：设备 B 本机较新（删后重导入，T2）→ 云墓碑 T1 更早 → 保留
   RS.addRecords([{ kind: 'book', id: ID2, payload: { bookId: ID2, title: 'New', addedAt: T1, updatedAt: T2 } }])
   // ID3：本机没有 meta（记录表已清）但有书体（隐式：deleteLocal 返回 true）→ 按云墓碑删
@@ -313,6 +319,10 @@ console.log('\n[删书跨设备 — 云墓碑 → 删本机副本 / 较新保留
   t('保留的不进退役名单（ID2）', !BR.loadRetiredBooks().includes(ID2))
   t('ID1 音频就绪缓存被清', AI.loadAudioIndex(ID1) === null)
   t('ID1 待发布台账被清', !BS.loadPendingPublish().includes(ID1))
+  t('ID1 本地阅读/音频位置也被清（旧进度不跟着复活）',
+    localStorage.getItem(PG.readingStorageKey(ID1)) === null && localStorage.getItem(PG.audioStorageKey(ID1, 'ch-01')) === null)
+  t('ID2（本机较新、保留）的本地位置不动',
+    localStorage.getItem(PG.readingStorageKey(ID2)) !== null)
 
   // 防复活：退役名单上的书，即使本机还有正文也不会被「本机有、账号没有」补发
   const plan1 = BS.planLocalPublish({

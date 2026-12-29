@@ -135,6 +135,16 @@ export const SQL_TASK_REPURGE = `UPDATE audio_tasks
     finished_at = NULL, bytes = NULL, audio_ms = NULL, purged_at = NULL,
     title = ?, char_count = ?, created_at = ?, updated_at = ?
   WHERE code = ? AND book_id = ? AND chapter_id = ? AND status = 'purged'`
+/** done 但索引里没有音频的自愈重提（2026-12-29）：`done` → `pending`，attempts 归零，
+ *  `created_at` 重置到本次（与 REPURGE 同一本配额账）。
+ *  为什么有这个状态：D1 行 `done` 但音频索引 `withAudio` 里没有该章（删书没作废台账、
+ *  或音频对象丢了）—— 生成页判 stale 允许勾，提交却按 done 回 already-done，成了死胡同。
+ *  判据在 genSubmit：行 done 且索引里确实没有这一章才走本语句（索引读不到时仍回 already-done）。 */
+export const SQL_TASK_HEAL_DONE = `UPDATE audio_tasks
+  SET status = 'pending', attempts = 0, error = NULL, started_at = NULL, heartbeat = NULL,
+    finished_at = NULL, bytes = NULL, audio_ms = NULL, purged_at = NULL,
+    title = ?, char_count = ?, created_at = ?, updated_at = ?
+  WHERE code = ? AND book_id = ? AND chapter_id = ? AND status = 'done'`
 /** 清空该书音频：`done`／`failed` 的行作废成 `purged` ＋ 落 `purged_at`（**不删行**，配额靠行记）。
  *  `NOT EXISTS` 守卫让「读到没有在跑的、写之前被 cron 抢先认领」这种时序也伤不到在跑的任务。 */
 export const SQL_PURGE_BOOK_TASKS = `UPDATE audio_tasks
@@ -1318,6 +1328,24 @@ async function genStatus(env, cors, code, bookId, now) {
   }, 200, { 'Cache-Control': NO_STORE })
 }
 
+/**
+ * 读这本书的音频就绪索引 → withAudio 章 id 的 Set。
+ * 读不到/坏 JSON → null（调用方据此保守回退旧行为，**不**凭空判 stale）。
+ * 2026-12-29：给 genSubmit 判「done 但索引里没有音频」用。
+ */
+async function readWithAudioSet(env, code, bookId) {
+  try {
+    const obj = await env.AUDIO.get(audioObjectKey(code, bookId, INDEX_FILE))
+    if (!obj) return new Set()
+    const idx = JSON.parse(await obj.text())
+    const arr = Array.isArray(idx && idx.withAudio) ? idx.withAudio : []
+    return new Set(arr.map(String))
+  } catch (e) {
+    console.error('gen submit index read failed:', e && e.message)
+    return null
+  }
+}
+
 /** POST /api/gen/book/<bookId> —— 提交章节（写表 ＋ 立即返回；首章起跑 ≤60 s） */
 async function genSubmit(request, env, cors, code, bookId, now) {
   let payload
@@ -1355,6 +1383,8 @@ async function genSubmit(request, env, cors, code, bookId, now) {
   const fresh = []
   const requeue = []
   const repurge = []
+  // 只有真的要判 done 章时才去读索引（多数提交不碰 R2）；undefined = 还没读，null = 读失败
+  let withAudioSet
   for (const id of ids) {
     const ch = chapterOfBook(body, id)
     if (!ch) { skipped.push({ chapterId: id, reason: 'unknown-chapter' }); continue }
@@ -1366,13 +1396,23 @@ async function genSubmit(request, env, cors, code, bookId, now) {
     }
     const prev = byId.get(id)
     const st = prev ? String(prev.status) : ''
-    if (st === 'done') { skipped.push({ chapterId: id, reason: 'already-done' }); continue }
+    if (st === 'done') {
+      if (withAudioSet === undefined) withAudioSet = await readWithAudioSet(env, code, bookId)
+      // 索引里有音频（或索引读不到 → 保守按旧行为）→ already-done（幂等）
+      if (!withAudioSet || withAudioSet.has(id)) {
+        skipped.push({ chapterId: id, reason: 'already-done' })
+        continue
+      }
+      // 索引里确实没有这一章：done 行是坏账 → 允许重新入队（heal，走 SQL_TASK_HEAL_DONE）
+      repurge.push({ chapterId: id, chars, title: ch.title, createdAt: Number(prev.created_at) || 0, heal: true })
+      continue
+    }
     if (st === 'pending') { skipped.push({ chapterId: id, reason: 'already-queued' }); continue }
     if (st === 'running') { skipped.push({ chapterId: id, reason: 'already-running' }); continue }
     if (st === 'failed') { requeue.push({ chapterId: id, chars }); continue }
     if (st === 'purged') {
       // 清空后再生成（D25-f）：同一行改回 pending ＝ 「重新排队」；带上它的创建日供配额算
-      repurge.push({ chapterId: id, chars, title: ch.title, createdAt: Number(prev.created_at) || 0 })
+      repurge.push({ chapterId: id, chars, title: ch.title, createdAt: Number(prev.created_at) || 0, heal: false })
       continue
     }
     fresh.push({ chapterId: id, chars, title: ch.title })
@@ -1431,10 +1471,12 @@ async function genSubmit(request, env, cors, code, bookId, now) {
       console.error('task requeue failed:', e && e.message)
     }
   }
-  // 清空后重提（D25-f）：与失败重提**同一个回执字段**（前端那句「重新排队 N 章」对两者都对）
+  // 清空后重提（D25-f）＋ done 坏账自愈（2026-12-29）：与失败重提**同一个回执字段**
+  // （前端那句「重新排队 N 章」对两者都对）
   for (const c of repurge) {
     try {
-      const r = await env.DB.prepare(SQL_TASK_REPURGE)
+      const sql = c.heal ? SQL_TASK_HEAL_DONE : SQL_TASK_REPURGE
+      const r = await env.DB.prepare(sql)
         .bind(c.title || '', c.chars, now, now, code, bookId, c.chapterId).run()
       if (r && r.meta && r.meta.changes) requeued.push({ chapterId: c.chapterId, chars: c.chars })
       else skipped.push({ chapterId: c.chapterId, reason: 'already-queued' })
