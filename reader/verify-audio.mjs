@@ -276,8 +276,16 @@ console.log('\n[audioCloud — D25 清空音频后的读侧口径：正文仍可
     /document\.visibilityState === 'hidden'\) \{[\s\S]{0,80}stopClock\(\)/.test(apSrc))
   t('rAF 时钟：隐藏时 stopClock，回前台 playing 时 startClock',
     /document\.visibilityState === 'hidden'\) \{[\s\S]{0,60}stopClock\(\)[\s\S]{0,900}syncPlaybackFromElement\(\)[\s\S]{0,120}startClock\(\)/.test(apSrc))
-  t('timeupdate 降为兜底与存盘（rAF 在跑时不重复更新高亮）',
-    /if \(state\.value !== 'playing'\) return[\s\S]{0,300}if \(!rafActive\) \{[\s\S]{0,300}emit\('time'/.test(apSrc))
+  t('timeupdate 降为兜底与存盘（rAF 在跑时不重复更新高亮；rAF 停摆 >500ms 时由 timeupdate 顶上）',
+    /if \(state\.value !== 'playing'\) return[\s\S]{0,300}if \(!rafActive \|\| Date\.now\(\) - rafLastAt > 500\) \{[\s\S]{0,300}emit\('time'/.test(apSrc))
+  t('软暂停／就地续播：⏸ 不删 src（pauseInPlace）、同章 ▶ 走 startFromLoaded 不重新加载+seek',
+    /function pauseInPlace\(\)[\s\S]{0,700}emit\('time', -1\)/.test(apSrc) &&
+    /function togglePlay\(\)[\s\S]{0,600}pauseInPlace\(\)/.test(apSrc) &&
+    /function hasLoadedCurrentAudio\(\)[\s\S]{0,300}readyState >= 1/.test(apSrc) &&
+    /if \(hasLoadedCurrentAudio\(\)\) startFromLoaded\(\)[\s\S]{0,80}else startStaticAudio\(\)/.test(apSrc) &&
+    /function playFrom\(seconds\)[\s\S]{0,500}if \(hasLoadedCurrentAudio\(\)\) \{ startFromLoaded\(seconds\); return \}/.test(apSrc))
+  t('真暂停（系统/锁屏 pause 事件且 src 还在）也 emit time -1（清高亮 + 续播重新武装跟随）',
+    /function onAudioPauseEvent\(\)[\s\S]{0,500}if \(el && el\.src\) emit\('time', -1\)/.test(apSrc))
   t('起播/热切/自愈后都启动 rAF 时钟',
     /state\.value = 'playing'[\s\S]{0,900}startClock\(\)/.test(apSrc) &&
     apSrc.includes('startClock() // P2′：热切完成后同样走 rAF 帧级时钟') &&

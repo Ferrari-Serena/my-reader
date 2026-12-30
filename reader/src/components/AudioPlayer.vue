@@ -168,6 +168,7 @@ function syncDuration() {
 // timeupdate 降为兜底与存盘（3 秒一次）；rAF 只在 playing + 可见时循环。
 let rafId = 0
 let rafActive = false
+let rafLastAt = 0
 
 function rafTick() {
   rafId = 0
@@ -178,6 +179,7 @@ function rafTick() {
   if (!duration.value && Number.isFinite(el.duration)) duration.value = el.duration
   if (Number.isFinite(el.currentTime)) emit('time', el.currentTime)
   rafActive = true
+  rafLastAt = Date.now()
   rafId = requestAnimationFrame(rafTick)
 }
 
@@ -227,15 +229,103 @@ function togglePlay() {
   const el = audioEl.value
   const elPlaying = !!(el && el.src && !el.paused && !el.ended)
   if (state.value === 'playing' || state.value === 'loading' || elPlaying) {
-    stopAll()
+    pauseInPlace()
     return
   }
   if (props.hasAudio && props.audioUrl) {
-    startStaticAudio()
+    if (hasLoadedCurrentAudio()) startFromLoaded()
+    else startStaticAudio()
   } else {
     stopAll()
     startBrowserTTS()
   }
+}
+
+/**
+ * 元素上是否已加载着「当前这一章」的音频（软暂停／系统暂停之后）。
+ * 是 → 同章续播直接 el.play() 就地接着播，不再走「删 src 重新加载 + loadedmetadata 里 seek」。
+ * 为什么：Android Chrome 上重新赋 src 后在 loadedmetadata 里 seek，会让 currentTime 与实际出声
+ * 错开（2026-12-30 真机：暂停→续播后高亮／自动翻页一直落后音频 2-3 句）。元素还在＝位置就对。
+ */
+function hasLoadedCurrentAudio() {
+  const el = audioEl.value
+  if (!el || !props.audioUrl) return false
+  if (el.getAttribute('src') !== props.audioUrl) return false
+  if (el.error) return false
+  return el.readyState >= 1 // HAVE_METADATA：时间轴可用
+}
+
+/** 就地起播／续播（元素已加载本章音频）；seekTo 非空先就地定位（段落 ▶ 等）。 */
+function startFromLoaded(seekTo = null) {
+  const el = audioEl.value
+  if (!el) return
+  clearLoadTimer()
+  clearPendingSeek()
+  stopClock()
+  const mySid = ++sessionId
+  state.value = 'loading'
+  source.value = 'Cloud voice'
+  playingIds = { bookId: props.bookId, chapterId: props.chapterId }
+  if (seekTo !== null && Number.isFinite(seekTo)) {
+    try {
+      el.currentTime = seekTo
+      if (!dragging) currentTime.value = el.currentTime
+      emit('time', el.currentTime)
+    } catch { /* 元素不可用：交给 play().then 兜底 */ }
+  }
+  el.play().then(() => {
+    if (mySid !== sessionId) return
+    clearLoadTimer()
+    state.value = 'playing'
+    currentTime.value = Number.isFinite(el.currentTime) ? el.currentTime : 0
+    if (Number.isFinite(el.duration)) duration.value = el.duration
+    startClock()
+    try {
+      setupMediaSession()
+      safeSetPlaybackState('playing')
+      updatePositionState(true)
+    } catch { /* Media Session 只是增强，不影响播放 */ }
+    emit('time', el.currentTime)
+  }).catch((err) => {
+    if (mySid !== sessionId) return
+    clearLoadTimer()
+    console.error('Cloud voice failed:', err && err.name, err && err.message)
+    state.value = 'error'
+    source.value = (err && err.name === 'NotAllowedError')
+      ? '播放被拦截，请点「用浏览器朗读」'
+      : '找不到音频，请改用浏览器朗读'
+  })
+}
+
+/**
+ * 轻暂停（软暂停）：保留元素已加载的音频与位置，只 pause。
+ * · 同章再播：hasLoadedCurrentAudio() → startFromLoaded()，el.play() 接着播（位置不经过 seek）；
+ * · 切章／换书／卸载：仍由 stopAll() 删 src（那里需要清干净）；
+ * · 真暂停时 emit('time', -1) 清高亮，续播第一帧重新武装「跟读自动翻页」（ReaderView.onAudioTime）。
+ */
+function pauseInPlace() {
+  const el = audioEl.value
+  if (!el || !el.src) { stopAll(); return }
+  sessionId++
+  clearLoadTimer()
+  clearPendingSeek()
+  stopClock()
+  const wasPlaying = isElementPlaying({
+    hasSrc: !!el.src, paused: !!el.paused, ended: !!el.ended,
+  })
+  stopBrowserTTS()
+  if (playingIds && shouldPersistOnStop({
+    hasSrc: !!el.src, ended: el.ended, currentTime: el.currentTime, state: state.value, wasPlaying,
+  })) {
+    saveAt(playingIds.bookId, playingIds.chapterId, el.currentTime, true)
+  }
+  state.value = 'idle'
+  currentTime.value = 0
+  duration.value = 0
+  dragging = false
+  el.pause()
+  emit('time', -1)
+  safeSetPlaybackState('paused')
 }
 
 // ---- static chapter MP3 (primary) ----
@@ -446,7 +536,7 @@ function bindMediaSessionActions() {
     if (state.value === 'playing' || (el && el.src && !el.paused)) return
     togglePlay()
   })
-  safeSetActionHandler('pause', () => stopAll())
+  safeSetActionHandler('pause', () => pauseInPlace())
   safeSetActionHandler('stop', () => stopAll()) // Issue F fix
   safeSetActionHandler('previoustrack', () => emit('prev-track'))
   safeSetActionHandler('nexttrack', () => emit('next-track'))
@@ -566,6 +656,7 @@ function onAudioPauseEvent() {
   }
   if (state.value === 'playing') state.value = 'idle'
   stopClock() // P2′：暂停后不再跑 rAF
+  if (el && el.src) emit('time', -1) // 真暂停（非 stopAll）：清高亮，续播时重新武装跟随
   safeSetPlaybackState('paused')
 }
 
@@ -583,8 +674,9 @@ function onTimeUpdate() {
     if (next === 'playing') startClock()
   }
   if (state.value !== 'playing') return
-  // timeupdate 降为兜底与存盘：rAF 时钟在跑时不重复更新高亮（可见且播放中）
-  if (!rafActive) {
+  // timeupdate 降为兜底与存盘：rAF 时钟在跑时不重复更新高亮（可见且播放中）；
+  // 但 rAF 静默停摆超过 500ms（个别移动浏览器）时由 timeupdate 顶上，防高亮卡在旧位置。
+  if (!rafActive || Date.now() - rafLastAt > 500) {
     if (!dragging) currentTime.value = el.currentTime
     if (!duration.value && Number.isFinite(el.duration)) duration.value = el.duration
     emit('time', el.currentTime)
@@ -606,6 +698,8 @@ function playFrom(seconds) {
     savePosition(seconds, true)
     return
   }
+  // 软暂停后同章仍在元素上：就地把位置挪过去再播（不走重新加载 + pendingSeek）
+  if (hasLoadedCurrentAudio()) { startFromLoaded(seconds); return }
   startStaticAudio(seconds)
 }
 
